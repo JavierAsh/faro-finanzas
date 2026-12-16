@@ -11,10 +11,17 @@ updates:
     labels:
       - dependencies
     groups:
-      development-dependencies:
+      # Solo agrupamos minor y patch; las actualizaciones mayores llegan como PRs individuales.
+      development-minor-patch:
         dependency-type: development
-      production-dependencies:
+        update-types:
+          - minor
+          - patch
+      production-minor-patch:
         dependency-type: production
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: 'chore(deps)'
 
