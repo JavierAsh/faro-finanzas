@@ -1,0 +1,1403 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import type { User } from '@supabase/supabase-js';
+import { parseISO } from 'date-fns';
+import type {
+  AccountType,
+  AppData,
+  CategoryType,
+  DebtType,
+  Frequency,
+  Settings,
+  SyncStatus,
+  ThemeMode,
+  Transaction,
+  TxType,
+} from '../types';
+import { deleteCloudState, pullCloudState, pushCloudState } from '../lib/cloud';
+import {
+  accountTransactionsCount,
+  advanceRecurringDate,
+  processRecurring,
+  todayISO,
+} from '../lib/finance';
+import { fetchLiveRates } from '../lib/rates';
+import { createDemoState, createEmptyState, normalizeAppData } from '../lib/seed';
+import {
+  clearCachedState,
+  loadCachedState,
+  loadTheme,
+  saveCachedState,
+  saveTheme,
+} from '../lib/storage';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { formatMoney, roundTo, uid } from '../lib/utils';
+
+/* ------------------------------- Tipos de entrada ------------------------------- */
+
+export interface AccountInput {
+  name: string;
+  type: AccountType;
+  currency: string;
+  initialBalance: number;
+  color: string;
+  icon: string;
+  includeInNetWorth: boolean;
+}
+
+export interface TransactionInput {
+  type: TxType;
+  amount: number;
+  currency: string;
+  accountId: string;
+  toAccountId?: string;
+  toAmount?: number;
+  toCurrency?: string;
+  categoryId?: string;
+  date: string;
+  note?: string;
+}
+
+export interface CategoryInput {
+  name: string;
+  type: CategoryType;
+  emoji: string;
+  color: string;
+}
+
+export interface BudgetInput {
+  categoryId: string;
+  limit: number;
+  currency: string;
+}
+
+export interface GoalInput {
+  name: string;
+  target: number;
+  currency: string;
+  deadline?: string;
+  emoji: string;
+  color: string;
+}
+
+export interface GoalContributionInput {
+  amount: number;
+  date: string;
+  note?: string;
+}
+
+export interface DebtInput {
+  type: DebtType;
+  person: string;
+  description?: string;
+  amount: number;
+  currency: string;
+  date: string;
+  dueDate?: string;
+}
+
+export interface DebtPaymentInput {
+  amount: number;
+  date: string;
+  note?: string;
+  accountId?: string;
+}
+
+export interface RecurringInput {
+  name: string;
+  type: 'income' | 'expense';
+  accountId: string;
+  categoryId?: string;
+  amount: number;
+  currency: string;
+  frequency: Frequency;
+  nextDate: string;
+  anchorDay?: number;
+  autoPost: boolean;
+  active: boolean;
+  note?: string;
+}
+
+export type ToastType = 'success' | 'error' | 'info';
+
+export interface ToastItem {
+  id: string;
+  message: string;
+  type: ToastType;
+}
+
+interface AppContextValue {
+  // Estado general
+  state: AppData | null;
+  loading: boolean;
+  theme: ThemeMode;
+  setTheme: (theme: ThemeMode) => void;
+  toasts: ToastItem[];
+  toast: (message: string, type?: ToastType) => void;
+  dismissToast: (id: string) => void;
+
+  // Nube / auth
+  cloudEnabled: boolean;
+  user: User | null;
+  syncStatus: SyncStatus;
+  syncError: string | null;
+  lastSyncedAt: string | null;
+  cloudLoadError: string | null;
+  authReady: boolean;
+  signIn: (email: string, password: string) => Promise<string | null>;
+  signUp: (email: string, password: string) => Promise<{ error: string | null; needsConfirmation: boolean }>;
+  signOut: () => Promise<void>;
+  syncNow: () => Promise<void>;
+  retryLoad: () => void;
+
+  // Onboarding / datos
+  completeOnboarding: (name: string, baseCurrency: string, withDemo: boolean) => void;
+  resetAll: () => Promise<void>;
+  loadDemo: () => void;
+  importState: (raw: unknown) => boolean;
+
+  // Ajustes
+  updateProfile: (patch: { name?: string }) => void;
+  updateSettings: (patch: Partial<Settings>) => void;
+  setHideBalances: (hide: boolean) => void;
+  refreshRates: (opts?: { silent?: boolean }) => Promise<boolean>;
+  addCurrency: (currency: { code: string; name: string; symbol: string; usdRate: number; suffix?: boolean; decimals?: number }) => boolean;
+  updateCurrency: (code: string, patch: Partial<{ name: string; symbol: string; usdRate: number; enabled: boolean; suffix: boolean; decimals: number }>) => boolean;
+  removeCurrency: (code: string) => boolean;
+
+  // Cuentas
+  saveAccount: (input: AccountInput, id?: string) => void;
+  deleteAccount: (id: string) => boolean;
+  setAccountArchived: (id: string, archived: boolean) => void;
+
+  // Transacciones
+  saveTransaction: (input: TransactionInput, id?: string) => void;
+  deleteTransaction: (id: string) => void;
+
+  // Categorías
+  saveCategory: (input: CategoryInput, id?: string) => void;
+  deleteCategory: (id: string) => boolean;
+
+  // Presupuestos
+  saveBudget: (input: BudgetInput, id?: string) => void;
+  deleteBudget: (id: string) => void;
+
+  // Metas
+  saveGoal: (input: GoalInput, id?: string) => void;
+  deleteGoal: (id: string) => void;
+  addGoalContribution: (goalId: string, input: GoalContributionInput) => boolean;
+
+  // Deudas
+  saveDebt: (input: DebtInput, id?: string) => void;
+  deleteDebt: (id: string) => void;
+  addDebtPayment: (debtId: string, input: DebtPaymentInput) => boolean;
+
+  // Recurrentes
+  saveRecurring: (input: RecurringInput, id?: string) => void;
+  deleteRecurring: (id: string) => void;
+  postRecurring: (id: string) => boolean;
+  setRecurringActive: (id: string, active: boolean) => void;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+function authErrorEs(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes('invalid login credentials')) return 'Correo o contraseña incorrectos.';
+  if (m.includes('email not confirmed')) return 'Debes confirmar tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.';
+  if (m.includes('user already registered') || m.includes('already been registered')) return 'Ese correo ya está registrado. Inicia sesión.';
+  if (m.includes('password should be at least') || m.includes('password is too short')) return 'La contraseña debe tener al menos 6 caracteres.';
+  if (m.includes('unable to validate email') || m.includes('invalid email')) return 'El correo no es válido.';
+  if (m.includes('email rate limit') || m.includes('too many requests')) return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
+  if (m.includes('signups not allowed')) return 'El registro de nuevos usuarios está desactivado en tu proyecto de Supabase.';
+  if (m.includes('failed to fetch') || m.includes('networkerror')) return 'No se pudo conectar con Supabase. Revisa tu conexión.';
+  return message;
+}
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const cloudEnabled = isSupabaseConfigured;
+
+  const [state, setState] = useState<AppData | null>(null);
+  const stateRef = useRef<AppData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [theme, setThemeState] = useState<ThemeMode>(() => loadTheme());
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const toastTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  const [user, setUser] = useState<User | null>(null);
+  const userRef = useRef<User | null>(null);
+  const [authReady, setAuthReady] = useState(!cloudEnabled);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(cloudEnabled ? 'idle' : 'disabled');
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [cloudLoadError, setCloudLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const pushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pushInFlightRef = useRef(false);
+  const pendingPushRef = useRef<AppData | null>(null);
+  const pushErrorToastShownRef = useRef(false);
+  const refreshingRatesRef = useRef(false);
+  const lastRatesAttemptRef = useRef(0);
+  const localInitRef = useRef(false);
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
+  /* ------------------------------- Toasts ------------------------------- */
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+    const timer = toastTimers.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      toastTimers.current.delete(id);
+    }
+  }, []);
+
+  const toast = useCallback(
+    (message: string, type: ToastType = 'success') => {
+      const id = uid();
+      setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
+      const timer = setTimeout(() => dismissToast(id), 4200);
+      toastTimers.current.set(id, timer);
+    },
+    [dismissToast],
+  );
+
+  useEffect(() => {
+    const timers = toastTimers.current;
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
+
+  /* ------------------------------- Tema ------------------------------- */
+
+  const setTheme = useCallback((next: ThemeMode) => {
+    setThemeState(next);
+    saveTheme(next);
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const dark = theme === 'dark' || (theme === 'system' && media.matches);
+      document.documentElement.classList.toggle('dark', dark);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', dark ? '#070f1e' : '#f5f3ee');
+    };
+    apply();
+    if (theme === 'system') {
+      media.addEventListener('change', apply);
+      return () => media.removeEventListener('change', apply);
+    }
+  }, [theme]);
+
+  /* ------------------------------- Persistencia + nube ------------------------------- */
+
+  const pushToCloud = useCallback(
+    async (snapshot: AppData): Promise<void> => {
+      const userId = userRef.current?.id;
+      if (!cloudEnabled || !userId) return;
+      if (pushInFlightRef.current) {
+        pendingPushRef.current = snapshot;
+        return;
+      }
+      pushInFlightRef.current = true;
+      setSyncStatus('syncing');
+      try {
+        await pushCloudState(userId, snapshot);
+        if (stateRef.current?.updatedAt === snapshot.updatedAt) {
+          setSyncStatus('synced');
+          setSyncError(null);
+          setLastSyncedAt(new Date().toISOString());
+          pushErrorToastShownRef.current = false;
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Error al guardar en la nube.';
+        if (stateRef.current?.updatedAt === snapshot.updatedAt) {
+          setSyncStatus('error');
+          setSyncError(message);
+        }
+        if (!pushErrorToastShownRef.current) {
+          pushErrorToastShownRef.current = true;
+          toast(`No se pudo guardar en la nube: ${message}`, 'error');
+        }
+      } finally {
+        pushInFlightRef.current = false;
+        const pending = pendingPushRef.current;
+        pendingPushRef.current = null;
+        if (pending && pending.updatedAt !== snapshot.updatedAt) {
+          void pushToCloud(pending);
+        }
+      }
+    },
+    [cloudEnabled, toast],
+  );
+
+  const schedulePush = useCallback(
+    (snapshot: AppData) => {
+      if (!cloudEnabled || !userRef.current) return;
+      if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
+      pushTimerRef.current = setTimeout(() => {
+        pushTimerRef.current = null;
+        void pushToCloud(snapshot);
+      }, 700);
+    },
+    [cloudEnabled, pushToCloud],
+  );
+
+  const setAndPersist = useCallback(
+    (next: AppData, sync = true) => {
+      stateRef.current = next;
+      setState(next);
+      saveCachedState(userRef.current?.id ?? null, next);
+      if (sync) schedulePush(next);
+    },
+    [schedulePush],
+  );
+
+  const mutate = useCallback(
+    (updater: (draft: AppData) => void) => {
+      const current = stateRef.current;
+      if (!current) return;
+      const draft = structuredClone(current);
+      updater(draft);
+      draft.updatedAt = new Date().toISOString();
+      setAndPersist(draft);
+    },
+    [setAndPersist],
+  );
+
+  /* ------------------------------- Inicialización local ------------------------------- */
+
+  useEffect(() => {
+    if (cloudEnabled) return;
+    if (localInitRef.current) return;
+    localInitRef.current = true;
+
+    const cached = loadCachedState(null);
+    if (cached) {
+      const { data: processed, created } = processRecurring(cached);
+      stateRef.current = processed;
+      setState(processed);
+      if (created > 0) {
+        saveCachedState(null, processed);
+        toast(
+          `Se registraron ${created} movimiento${created === 1 ? '' : 's'} recurrente${created === 1 ? '' : 's'}.`,
+          'info',
+        );
+      }
+    }
+    setLoading(false);
+  }, [cloudEnabled, toast]);
+
+  /* ------------------------------- Auth (Supabase) ------------------------------- */
+
+  useEffect(() => {
+    if (!cloudEnabled || !supabase) return;
+    let active = true;
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        const u = data.session?.user ?? null;
+        userRef.current = u;
+        setUser(u);
+        setAuthReady(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        setAuthReady(true);
+      });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      const u = session?.user ?? null;
+      userRef.current = u;
+      setUser(u);
+      setAuthReady(true);
+      if (event === 'SIGNED_OUT' || !u) {
+        if (pushTimerRef.current) {
+          clearTimeout(pushTimerRef.current);
+          pushTimerRef.current = null;
+        }
+        stateRef.current = null;
+        setState(null);
+        setLoading(false);
+        setCloudLoadError(null);
+        setSyncError(null);
+        setSyncStatus('idle');
+      }
+    });
+
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [cloudEnabled]);
+
+  /* ------------------------------- Cargar datos del usuario ------------------------------- */
+
+  useEffect(() => {
+    if (!cloudEnabled) return;
+    if (!authReady) return;
+    const userId = user?.id ?? null;
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    setCloudLoadError(null);
+    setSyncStatus('syncing');
+
+    (async () => {
+      const cached = loadCachedState(userId);
+      try {
+        const remote = await pullCloudState(userId);
+        if (cancelled) return;
+
+        // Si la caché local es más reciente que la nube (cambios hechos sin conexión),
+        // se conserva la caché y se sube; en caso contrario manda la nube.
+        const cachedIsNewer = Boolean(
+          cached && (!remote.data || cached.updatedAt > remote.data.updatedAt),
+        );
+        const source = cachedIsNewer ? cached : (remote.data ?? cached);
+        if (source) {
+          const { data: processed, created } = processRecurring(source);
+          stateRef.current = processed;
+          setState(processed);
+          saveCachedState(userId, processed);
+          setSyncStatus('synced');
+          setSyncError(null);
+          setLastSyncedAt(new Date().toISOString());
+
+          if (created > 0) {
+            toast(
+              `Se registraron ${created} movimiento${created === 1 ? '' : 's'} recurrente${created === 1 ? '' : 's'}.`,
+              'info',
+            );
+          }
+          // Subir si venía de caché, si la caché era más nueva, o si se generaron recurrentes.
+          if (cachedIsNewer || created > 0) {
+            try {
+              await pushCloudState(userId, processed);
+            } catch (pushErr) {
+              if (cancelled) return;
+              const msg = pushErr instanceof Error ? pushErr.message : 'Error al guardar en la nube.';
+              setSyncStatus('error');
+              setSyncError(msg);
+            }
+          }
+        } else {
+          stateRef.current = null;
+          setState(null);
+          setSyncStatus('idle');
+        }
+      } catch (err) {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : 'No se pudieron cargar tus datos.';
+        setCloudLoadError(msg);
+        setSyncStatus('error');
+        setSyncError(msg);
+        if (cached) {
+          const { data: processed } = processRecurring(cached);
+          stateRef.current = processed;
+          setState(processed);
+        } else {
+          stateRef.current = null;
+          setState(null);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudEnabled, authReady, user?.id, reloadKey, toast]);
+
+  useEffect(() => {
+    return () => {
+      if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
+    };
+  }, []);
+
+  const retryLoad = useCallback(() => {
+    setCloudLoadError(null);
+    setReloadKey((k) => k + 1);
+  }, []);
+
+  /* ------------------------------- Auth actions ------------------------------- */
+
+  const signIn = useCallback(async (email: string, password: string): Promise<string | null> => {
+    if (!supabase) return 'Supabase no está configurado.';
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    return error ? authErrorEs(error.message) : null;
+  }, []);
+
+  const signUp = useCallback(
+    async (email: string, password: string): Promise<{ error: string | null; needsConfirmation: boolean }> => {
+      if (!supabase) return { error: 'Supabase no está configurado.', needsConfirmation: false };
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { emailRedirectTo: window.location.origin },
+      });
+      if (error) return { error: authErrorEs(error.message), needsConfirmation: false };
+      return { error: null, needsConfirmation: !data.session };
+    },
+    [],
+  );
+
+  const signOut = useCallback(async () => {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+  }, []);
+
+  const syncNow = useCallback(async () => {
+    const userId = userRef.current?.id;
+    const current = stateRef.current;
+    if (!cloudEnabled) {
+      toast('Estás en modo local. Configura Supabase para sincronizar.', 'info');
+      return;
+    }
+    if (!userId || !current) return;
+    setSyncStatus('syncing');
+    setSyncError(null);
+    try {
+      const remote = await pullCloudState(userId);
+      const latest = stateRef.current ?? current;
+      if (remote.data && remote.data.updatedAt > latest.updatedAt) {
+        const { data: processed } = processRecurring(remote.data);
+        setAndPersist(processed, false);
+        setSyncStatus('synced');
+        setLastSyncedAt(new Date().toISOString());
+        toast('Datos actualizados desde la nube.', 'success');
+      } else {
+        await pushCloudState(userId, latest);
+        setSyncStatus('synced');
+        setLastSyncedAt(new Date().toISOString());
+        toast('Datos sincronizados.', 'success');
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error al sincronizar.';
+      setSyncError(msg);
+      setSyncStatus('error');
+      toast(msg, 'error');
+    }
+  }, [cloudEnabled, setAndPersist, toast]);
+
+  /* ------------------------------- Onboarding / datos ------------------------------- */
+
+  const completeOnboarding = useCallback(
+    (name: string, baseCurrency: string, withDemo: boolean) => {
+      const next = withDemo ? createDemoState(name, baseCurrency) : createEmptyState(name, baseCurrency);
+      if (userRef.current?.email) next.profile.email = userRef.current.email ?? undefined;
+      next.updatedAt = new Date().toISOString();
+      setAndPersist(next);
+      setCloudLoadError(null);
+      setLoading(false);
+    },
+    [setAndPersist],
+  );
+
+  const resetAll = useCallback(async () => {
+    const userId = userRef.current?.id ?? null;
+    if (cloudEnabled && userId) {
+      try {
+        await deleteCloudState(userId);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'No se pudieron restablecer los datos.';
+        toast(msg, 'error');
+        return;
+      }
+    }
+    if (pushTimerRef.current) {
+      clearTimeout(pushTimerRef.current);
+      pushTimerRef.current = null;
+    }
+    pendingPushRef.current = null;
+    pushErrorToastShownRef.current = false;
+    clearCachedState(userId);
+    stateRef.current = null;
+    setState(null);
+    setSyncStatus(cloudEnabled ? 'idle' : 'disabled');
+    setSyncError(null);
+    setLastSyncedAt(null);
+    setCloudLoadError(null);
+  }, [cloudEnabled, toast]);
+
+  const loadDemo = useCallback(() => {
+    const current = stateRef.current;
+    const name = current?.profile.name ?? '';
+    const base = current?.settings.baseCurrency ?? 'USD';
+    const demo = createDemoState(name, base);
+    if (userRef.current?.email) demo.profile.email = userRef.current.email ?? undefined;
+    setAndPersist(demo);
+    toast('Datos de ejemplo cargados.', 'success');
+  }, [setAndPersist, toast]);
+
+  const importState = useCallback(
+    (raw: unknown): boolean => {
+      const normalized = normalizeAppData(raw);
+      if (!normalized) {
+        toast('El archivo no tiene un formato válido de respaldo de Faro.', 'error');
+        return false;
+      }
+      const { data: processed, created } = processRecurring(normalized);
+      if (userRef.current?.email) processed.profile.email = userRef.current.email ?? undefined;
+      processed.updatedAt = new Date().toISOString();
+      setAndPersist(processed);
+      toast(
+        created > 0
+          ? `Datos importados. Se registraron ${created} recurrente${created === 1 ? '' : 's'}.`
+          : 'Datos importados correctamente.',
+        'success',
+      );
+      return true;
+    },
+    [setAndPersist, toast],
+  );
+
+  /* ------------------------------- Ajustes ------------------------------- */
+
+  const updateProfile = useCallback(
+    (patch: { name?: string }) => {
+      mutate((d) => {
+        if (patch.name !== undefined) d.profile.name = patch.name.trim();
+      });
+    },
+    [mutate],
+  );
+
+  const updateSettings = useCallback(
+    (patch: Partial<Settings>) => {
+      mutate((d) => {
+        d.settings = { ...d.settings, ...patch };
+      });
+    },
+    [mutate],
+  );
+
+  const setHideBalances = useCallback(
+    (hide: boolean) => {
+      mutate((d) => {
+        d.settings.hideBalances = hide;
+      });
+    },
+    [mutate],
+  );
+
+  const refreshRates = useCallback(
+    async (opts?: { silent?: boolean }): Promise<boolean> => {
+      if (refreshingRatesRef.current) return false;
+      refreshingRatesRef.current = true;
+      try {
+        const rates = await fetchLiveRates();
+        if (!rates) {
+          if (!opts?.silent) {
+            toast('No se pudieron obtener las tasas. Revisa tu conexión e inténtalo de nuevo.', 'error');
+          }
+          return false;
+        }
+        mutate((d) => {
+          d.settings.lastRatesUpdate = new Date().toISOString();
+          for (const c of d.settings.currencies) {
+            if (c.code === 'VES' && rates.VES > 0) c.usdRate = roundTo(rates.VES, 6);
+            if (c.code === 'EUR' && rates.EUR && rates.EUR > 0) c.usdRate = roundTo(rates.EUR, 6);
+          }
+        });
+        if (!opts?.silent) toast('Tasas actualizadas desde ve.dolarapi.com.', 'success');
+        return true;
+      } finally {
+        refreshingRatesRef.current = false;
+      }
+    },
+    [mutate, toast],
+  );
+
+  // Autoactualización de tasas al cargar (máximo una vez cada 12 h)
+  useEffect(() => {
+    if (!state || !state.settings.autoUpdateRates) return;
+    const last = state.settings.lastRatesUpdate ? new Date(state.settings.lastRatesUpdate).getTime() : 0;
+    const stale = Date.now() - last > 12 * 60 * 60 * 1000;
+    if (!stale) return;
+    if (Date.now() - lastRatesAttemptRef.current < 30 * 60 * 1000) return;
+    lastRatesAttemptRef.current = Date.now();
+    void refreshRates({ silent: true });
+  }, [state, refreshRates]);
+
+  const addCurrency = useCallback(
+    (currency: { code: string; name: string; symbol: string; usdRate: number; suffix?: boolean; decimals?: number }): boolean => {
+      const code = currency.code.trim().toUpperCase();
+      if (!code) {
+        toast('Escribe un código de moneda.', 'error');
+        return false;
+      }
+      if (!/^[A-Z0-9]{2,8}$/.test(code)) {
+        toast('El código debe tener entre 2 y 8 letras o números (ej. COP, BTC).', 'error');
+        return false;
+      }
+      if (stateRef.current?.settings.currencies.some((c) => c.code === code)) {
+        toast(`La moneda ${code} ya existe.`, 'error');
+        return false;
+      }
+      if (!(currency.usdRate > 0)) {
+        toast('La tasa debe ser mayor que cero.', 'error');
+        return false;
+      }
+      mutate((d) => {
+        d.settings.currencies.push({
+          code,
+          name: currency.name.trim() || code,
+          symbol: currency.symbol.trim() || code,
+          usdRate: currency.usdRate,
+          enabled: true,
+          suffix: currency.suffix,
+          decimals: currency.decimals ?? 2,
+        });
+      });
+      toast(`Moneda ${code} agregada.`, 'success');
+      return true;
+    },
+    [mutate, toast],
+  );
+
+  const updateCurrency = useCallback(
+    (
+      code: string,
+      patch: Partial<{ name: string; symbol: string; usdRate: number; enabled: boolean; suffix: boolean; decimals: number }>,
+    ): boolean => {
+      const current = stateRef.current;
+      if (!current) return false;
+      const currency = current.settings.currencies.find((c) => c.code === code);
+      if (!currency) return false;
+      if (patch.enabled === false) {
+        if (code === current.settings.baseCurrency) {
+          toast('No puedes desactivar la moneda base. Cambia primero la moneda base.', 'error');
+          return false;
+        }
+        const usedInAccounts = current.accounts.some((a) => a.currency === code && !a.archived);
+        if (usedInAccounts) {
+          toast('No puedes desactivar una moneda que tienes en cuentas activas.', 'error');
+          return false;
+        }
+      }
+      if (patch.usdRate !== undefined && !(patch.usdRate > 0)) {
+        toast('La tasa debe ser mayor que cero.', 'error');
+        return false;
+      }
+      mutate((d) => {
+        const c = d.settings.currencies.find((x) => x.code === code);
+        if (!c) return;
+        Object.assign(c, patch);
+        if (c.code === 'USD') c.usdRate = 1;
+      });
+      return true;
+    },
+    [mutate, toast],
+  );
+
+  const removeCurrency = useCallback(
+    (code: string): boolean => {
+      const current = stateRef.current;
+      if (!current) return false;
+      if (code === current.settings.baseCurrency) {
+        toast('No puedes eliminar la moneda base.', 'error');
+        return false;
+      }
+      const inUse =
+        current.accounts.some((a) => a.currency === code) ||
+        current.budgets.some((b) => b.currency === code) ||
+        current.goals.some((g) => g.currency === code) ||
+        current.debts.some((x) => x.currency === code) ||
+        current.recurring.some((r) => r.currency === code);
+      if (inUse) {
+        toast('No puedes eliminar una moneda que está en uso. Desactívala en su lugar.', 'error');
+        return false;
+      }
+      mutate((d) => {
+        d.settings.currencies = d.settings.currencies.filter((c) => c.code !== code);
+      });
+      return true;
+    },
+    [mutate, toast],
+  );
+
+  /* ------------------------------- Cuentas ------------------------------- */
+
+  const saveAccount = useCallback(
+    (input: AccountInput, id?: string) => {
+      mutate((d) => {
+        if (id) {
+          const acc = d.accounts.find((a) => a.id === id);
+          if (acc) Object.assign(acc, input);
+        } else {
+          d.accounts.push({
+            ...input,
+            id: uid(),
+            archived: false,
+            createdAt: new Date().toISOString(),
+          });
+        }
+      });
+    },
+    [mutate],
+  );
+
+  const deleteAccount = useCallback(
+    (id: string): boolean => {
+      const current = stateRef.current;
+      if (!current) return false;
+      const count = accountTransactionsCount(id, current);
+      const acc = current.accounts.find((a) => a.id === id);
+      if (!acc) return false;
+      if (count > 0) {
+        toast('Esta cuenta tiene movimientos. Archívala para ocultarla sin perder el historial.', 'error');
+        return false;
+      }
+      const recCount = current.recurring.filter((r) => r.accountId === id).length;
+      mutate((d) => {
+        d.accounts = d.accounts.filter((a) => a.id !== id);
+        d.recurring = d.recurring.filter((r) => r.accountId !== id);
+      });
+      if (recCount > 0) {
+        toast(`Cuenta eliminada. También se eliminaron ${recCount} recurrente${recCount === 1 ? '' : 's'} asociado${recCount === 1 ? '' : 's'}.`, 'info');
+      }
+      return true;
+    },
+    [mutate, toast],
+  );
+
+  const setAccountArchived = useCallback(
+    (id: string, archived: boolean) => {
+      mutate((d) => {
+        const acc = d.accounts.find((a) => a.id === id);
+        if (!acc) return;
+        acc.archived = archived;
+        if (archived) {
+          for (const r of d.recurring) {
+            if (r.accountId === id) r.active = false;
+          }
+        }
+      });
+    },
+    [mutate],
+  );
+
+  /* ------------------------------- Transacciones ------------------------------- */
+
+  const saveTransaction = useCallback(
+    (input: TransactionInput, id?: string) => {
+      mutate((d) => {
+        const base: Omit<Transaction, 'id' | 'createdAt'> = {
+          type: input.type,
+          amount: roundTo(input.amount, 2),
+          currency: input.currency,
+          accountId: input.accountId,
+          categoryId: input.type === 'transfer' ? undefined : input.categoryId,
+          date: input.date,
+          note: input.note?.trim() || undefined,
+          toAccountId: input.type === 'transfer' ? input.toAccountId : undefined,
+          toAmount:
+            input.type === 'transfer'
+              ? roundTo(input.toAmount ?? input.amount, 2)
+              : undefined,
+          toCurrency: input.type === 'transfer' ? input.toCurrency : undefined,
+        };
+        if (id) {
+          const existing = d.transactions.find((t) => t.id === id);
+          if (existing) {
+            const preserved = {
+              id: existing.id,
+              createdAt: existing.createdAt,
+              recurringId: existing.recurringId,
+              debtId: existing.debtId,
+              goalId: existing.goalId,
+            };
+            Object.assign(existing, base, preserved);
+          }
+        } else {
+          d.transactions.push({
+            ...base,
+            id: uid(),
+            createdAt: new Date().toISOString(),
+          });
+        }
+      });
+    },
+    [mutate],
+  );
+
+  const deleteTransaction = useCallback(
+    (id: string) => {
+      mutate((d) => {
+        d.transactions = d.transactions.filter((t) => t.id !== id);
+      });
+    },
+    [mutate],
+  );
+
+  /* ------------------------------- Categorías ------------------------------- */
+
+  const saveCategory = useCallback(
+    (input: CategoryInput, id?: string) => {
+      mutate((d) => {
+        if (id) {
+          const cat = d.categories.find((c) => c.id === id);
+          if (cat) Object.assign(cat, input);
+        } else {
+          d.categories.push({ ...input, id: uid() });
+        }
+      });
+    },
+    [mutate],
+  );
+
+  const deleteCategory = useCallback(
+    (id: string): boolean => {
+      const current = stateRef.current;
+      if (!current) return false;
+      const cat = current.categories.find((c) => c.id === id);
+      if (!cat) return false;
+      const sameType = current.categories.filter((c) => c.type === cat.type && c.id !== id);
+      const fallback =
+        sameType.find((c) => c.name.toLowerCase().startsWith('otros')) ?? sameType[0];
+      if (!fallback) {
+        toast('Necesitas al menos otra categoría de este tipo antes de eliminar esta.', 'error');
+        return false;
+      }
+      mutate((d) => {
+        for (const t of d.transactions) {
+          if (t.categoryId === id) t.categoryId = fallback.id;
+        }
+        for (const r of d.recurring) {
+          if (r.categoryId === id) r.categoryId = fallback.id;
+        }
+        const remapped: typeof d.budgets = [];
+        for (const b of d.budgets) {
+          if (b.categoryId !== id) {
+            remapped.push(b);
+          } else {
+            const duplicate = d.budgets.some((x) => x.id !== id && x.categoryId === fallback.id);
+            if (!duplicate) remapped.push({ ...b, categoryId: fallback.id });
+          }
+        }
+        d.budgets = remapped;
+        d.categories = d.categories.filter((c) => c.id !== id);
+      });
+      return true;
+    },
+    [mutate, toast],
+  );
+
+  /* ------------------------------- Presupuestos ------------------------------- */
+
+  const saveBudget = useCallback(
+    (input: BudgetInput, id?: string) => {
+      mutate((d) => {
+        if (id) {
+          const b = d.budgets.find((x) => x.id === id);
+          if (b) Object.assign(b, input);
+        } else {
+          const existing = d.budgets.find((x) => x.categoryId === input.categoryId);
+          if (existing) Object.assign(existing, input);
+          else d.budgets.push({ ...input, id: uid(), createdAt: new Date().toISOString() });
+        }
+      });
+    },
+    [mutate],
+  );
+
+  const deleteBudget = useCallback(
+    (id: string) => {
+      mutate((d) => {
+        d.budgets = d.budgets.filter((b) => b.id !== id);
+      });
+    },
+    [mutate],
+  );
+
+  /* ------------------------------- Metas ------------------------------- */
+
+  const saveGoal = useCallback(
+    (input: GoalInput, id?: string) => {
+      mutate((d) => {
+        if (id) {
+          const g = d.goals.find((x) => x.id === id);
+          if (g) Object.assign(g, input, { deadline: input.deadline || undefined });
+        } else {
+          d.goals.push({
+            ...input,
+            deadline: input.deadline || undefined,
+            id: uid(),
+            contributions: [],
+            createdAt: new Date().toISOString(),
+          });
+        }
+      });
+    },
+    [mutate],
+  );
+
+  const deleteGoal = useCallback(
+    (id: string) => {
+      mutate((d) => {
+        d.goals = d.goals.filter((g) => g.id !== id);
+      });
+    },
+    [mutate],
+  );
+
+  const addGoalContribution = useCallback(
+    (goalId: string, input: GoalContributionInput): boolean => {
+      const current = stateRef.current;
+      if (!current) return false;
+      const goal = current.goals.find((g) => g.id === goalId);
+      if (!goal) return false;
+      if (!(input.amount !== 0)) {
+        toast('Escribe un monto distinto de cero.', 'error');
+        return false;
+      }
+      const saved = goal.contributions.reduce((s, c) => s + c.amount, 0);
+      if (saved + input.amount < -0.005) {
+        toast('No puedes retirar más de lo que llevas ahorrado en esta meta.', 'error');
+        return false;
+      }
+      mutate((d) => {
+        const g = d.goals.find((x) => x.id === goalId);
+        if (!g) return;
+        g.contributions.push({
+          id: uid(),
+          amount: roundTo(input.amount, 2),
+          date: input.date,
+          note: input.note?.trim() || undefined,
+        });
+      });
+      return true;
+    },
+    [mutate, toast],
+  );
+
+  /* ------------------------------- Deudas ------------------------------- */
+
+  const saveDebt = useCallback(
+    (input: DebtInput, id?: string) => {
+      mutate((d) => {
+        if (id) {
+          const debt = d.debts.find((x) => x.id === id);
+          if (debt) Object.assign(debt, input, { dueDate: input.dueDate || undefined, description: input.description?.trim() || undefined });
+        } else {
+          d.debts.push({
+            ...input,
+            description: input.description?.trim() || undefined,
+            dueDate: input.dueDate || undefined,
+            id: uid(),
+            payments: [],
+            createdAt: new Date().toISOString(),
+          });
+        }
+      });
+    },
+    [mutate],
+  );
+
+  const deleteDebt = useCallback(
+    (id: string) => {
+      mutate((d) => {
+        d.debts = d.debts.filter((x) => x.id !== id);
+      });
+    },
+    [mutate],
+  );
+
+  const addDebtPayment = useCallback(
+    (debtId: string, input: DebtPaymentInput): boolean => {
+      const current = stateRef.current;
+      if (!current) return false;
+      const debt = current.debts.find((x) => x.id === debtId);
+      if (!debt) return false;
+      const paid = debt.payments.reduce((s, p) => s + p.amount, 0);
+      const remaining = Math.max(0, debt.amount - paid);
+      if (!(input.amount > 0)) {
+        toast('El monto debe ser mayor que cero.', 'error');
+        return false;
+      }
+      if (input.amount > remaining + 0.005) {
+        toast(`El monto no puede superar el saldo pendiente (${formatMoney(remaining, debt.currency, current.settings.currencies)}).`, 'error');
+        return false;
+      }
+      if (input.accountId) {
+        const acc = current.accounts.find((a) => a.id === input.accountId);
+        if (!acc || acc.archived) {
+          toast('La cuenta seleccionada no está disponible.', 'error');
+          return false;
+        }
+      }
+      mutate((d) => {
+        const target = d.debts.find((x) => x.id === debtId);
+        if (!target) return;
+        const paymentId = uid();
+        let transactionId: string | undefined;
+        if (input.accountId) {
+          const acc = d.accounts.find((a) => a.id === input.accountId);
+          if (acc) {
+            const txType: 'income' | 'expense' = target.type === 'receivable' ? 'income' : 'expense';
+            const category =
+              txType === 'income'
+                ? d.categories.find((c) => c.id === 'cat-collections') ??
+                  d.categories.find((c) => c.type === 'income' && c.name.toLowerCase().includes('cobro')) ??
+                  d.categories.find((c) => c.type === 'income')
+                : d.categories.find((c) => c.id === 'cat-debt') ??
+                  d.categories.find((c) => c.type === 'expense' && c.name.toLowerCase().includes('deuda')) ??
+                  d.categories.find((c) => c.type === 'expense');
+            const converted = roundTo(
+              (input.amount / (d.settings.currencies.find((c) => c.code === target.currency)?.usdRate || 1)) *
+                (d.settings.currencies.find((c) => c.code === acc.currency)?.usdRate || 1),
+              2,
+            );
+            transactionId = uid();
+            d.transactions.push({
+              id: transactionId,
+              type: txType,
+              amount: converted > 0 ? converted : input.amount,
+              currency: acc.currency,
+              accountId: acc.id,
+              categoryId: category?.id,
+              date: input.date,
+              note:
+                input.note?.trim() ||
+                (target.type === 'receivable'
+                  ? `Cobro de ${target.person}`
+                  : `Abono a ${target.person}`),
+              createdAt: new Date().toISOString(),
+              debtId: target.id,
+            });
+          }
+        }
+        target.payments.push({
+          id: paymentId,
+          amount: roundTo(input.amount, 2),
+          date: input.date,
+          note: input.note?.trim() || undefined,
+          accountId: input.accountId,
+          transactionId,
+        });
+      });
+      return true;
+    },
+    [mutate, toast],
+  );
+
+  /* ------------------------------- Recurrentes ------------------------------- */
+
+  const saveRecurring = useCallback(
+    (input: RecurringInput, id?: string) => {
+      const anchor =
+        input.anchorDay ??
+        (() => {
+          const d = parseISO(input.nextDate);
+          return Number.isNaN(d.getTime()) ? new Date().getDate() : d.getDate();
+        })();
+      mutate((d) => {
+        if (id) {
+          const r = d.recurring.find((x) => x.id === id);
+          if (r) Object.assign(r, input, { anchorDay: anchor, note: input.note?.trim() || undefined });
+        } else {
+          d.recurring.push({
+            ...input,
+            note: input.note?.trim() || undefined,
+            anchorDay: anchor,
+            id: uid(),
+            createdAt: new Date().toISOString(),
+          });
+        }
+      });
+    },
+    [mutate],
+  );
+
+  const deleteRecurring = useCallback(
+    (id: string) => {
+      mutate((d) => {
+        d.recurring = d.recurring.filter((r) => r.id !== id);
+      });
+    },
+    [mutate],
+  );
+
+  const postRecurring = useCallback(
+    (id: string): boolean => {
+      const current = stateRef.current;
+      if (!current) return false;
+      const rec = current.recurring.find((r) => r.id === id);
+      if (!rec) return false;
+      const acc = current.accounts.find((a) => a.id === rec.accountId);
+      if (!acc || acc.archived) {
+        toast('La cuenta de este recurrente no está disponible.', 'error');
+        return false;
+      }
+      const today = todayISO();
+      const txDate = rec.nextDate <= today ? rec.nextDate : today;
+      mutate((d) => {
+        const r = d.recurring.find((x) => x.id === id);
+        if (!r) return;
+        d.transactions.push({
+          id: uid(),
+          type: r.type,
+          amount: r.amount,
+          currency: r.currency,
+          accountId: r.accountId,
+          categoryId: r.categoryId,
+          date: txDate,
+          note: r.note?.trim() || r.name,
+          createdAt: new Date().toISOString(),
+          recurringId: r.id,
+        });
+        r.nextDate = advanceRecurringDate(r.nextDate, r.frequency, r.anchorDay);
+      });
+      toast(`"${rec.name}" registrado.`, 'success');
+      return true;
+    },
+    [mutate, toast],
+  );
+
+  const setRecurringActive = useCallback(
+    (id: string, active: boolean) => {
+      mutate((d) => {
+        const r = d.recurring.find((x) => x.id === id);
+        if (r) r.active = active;
+      });
+    },
+    [mutate],
+  );
+
+  const value = useMemo<AppContextValue>(
+    () => ({
+      state,
+      loading,
+      theme,
+      setTheme,
+      toasts,
+      toast,
+      dismissToast,
+      cloudEnabled,
+      user,
+      syncStatus,
+      syncError,
+      lastSyncedAt,
+      cloudLoadError,
+      authReady,
+      signIn,
+      signUp,
+      signOut,
+      syncNow,
+      retryLoad,
+      completeOnboarding,
+      resetAll,
+      loadDemo,
+      importState,
+      updateProfile,
+      updateSettings,
+      setHideBalances,
+      refreshRates,
+      addCurrency,
+      updateCurrency,
+      removeCurrency,
+      saveAccount,
+      deleteAccount,
+      setAccountArchived,
+      saveTransaction,
+      deleteTransaction,
+      saveCategory,
+      deleteCategory,
+      saveBudget,
+      deleteBudget,
+      saveGoal,
+      deleteGoal,
+      addGoalContribution,
+      saveDebt,
+      deleteDebt,
+      addDebtPayment,
+      saveRecurring,
+      deleteRecurring,
+      postRecurring,
+      setRecurringActive,
+    }),
+    [
+      state,
+      loading,
+      theme,
+      setTheme,
+      toasts,
+      toast,
+      dismissToast,
+      cloudEnabled,
+      user,
+      syncStatus,
+      syncError,
+      lastSyncedAt,
+      cloudLoadError,
+      authReady,
+      signIn,
+      signUp,
+      signOut,
+      syncNow,
+      retryLoad,
+      completeOnboarding,
+      resetAll,
+      loadDemo,
+      importState,
+      updateProfile,
+      updateSettings,
+      setHideBalances,
+      refreshRates,
+      addCurrency,
+      updateCurrency,
+      removeCurrency,
+      saveAccount,
+      deleteAccount,
+      setAccountArchived,
+      saveTransaction,
+      deleteTransaction,
+      saveCategory,
+      deleteCategory,
+      saveBudget,
+      deleteBudget,
+      saveGoal,
+      deleteGoal,
+      addGoalContribution,
+      saveDebt,
+      deleteDebt,
+      addDebtPayment,
+      saveRecurring,
+      deleteRecurring,
+      postRecurring,
+      setRecurringActive,
+    ],
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp debe usarse dentro de <AppProvider>.');
+  return ctx;
+}

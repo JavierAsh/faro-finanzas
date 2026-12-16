@@ -1,0 +1,14 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+playwright-report
+test-results
+screenshots
+.vercel
+.agents
+supabase/.temp
