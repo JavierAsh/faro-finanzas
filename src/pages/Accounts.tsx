@@ -1,8 +1,11 @@
+import { Plus, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Wallet } from 'lucide-react';
-import type { Account } from '../types';
-import { useApp } from '../store/AppProvider';
+import { AccountIcon } from '../components/AccountIcon';
+import { AccountModal } from '../components/AccountModal';
+import { Money } from '../components/Money';
+import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/Feedback';
 import { ACCOUNT_TYPES } from '../lib/constants';
 import {
   accountTransactionsCount,
@@ -11,11 +14,8 @@ import {
   totalByCurrency,
 } from '../lib/finance';
 import { cn } from '../lib/utils';
-import { AccountIcon } from '../components/AccountIcon';
-import { Money } from '../components/Money';
-import { AccountModal } from '../components/AccountModal';
-import { Button } from '../components/ui/Button';
-import { EmptyState } from '../components/ui/Feedback';
+import { useApp } from '../store/AppProvider';
+import type { Account } from '../types';
 
 export default function Accounts() {
   const { state } = useApp();
@@ -151,7 +151,9 @@ export default function Accounts() {
                           ≈ <Money value={converted} currency={base} />
                         </span>
                       ) : (
-                        <span>{a.includeInNetWorth ? 'En tu patrimonio' : 'Fuera del patrimonio'}</span>
+                        <span>
+                          {a.includeInNetWorth ? 'En tu patrimonio' : 'Fuera del patrimonio'}
+                        </span>
                       )}
                       <span className="text-faint">
                         {txCount} movimiento{txCount === 1 ? '' : 's'}

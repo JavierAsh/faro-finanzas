@@ -1,7 +1,10 @@
-import { useMemo, useState } from 'react';
 import { CalendarDays, HandCoins, Pencil, Plus } from 'lucide-react';
-import type { Debt, DebtType } from '../types';
-import { useApp } from '../store/AppProvider';
+import { useMemo, useState } from 'react';
+import { DebtModal, DebtPaymentModal } from '../components/DebtModals';
+import { Money } from '../components/Money';
+import { Button } from '../components/ui/Button';
+import { ProgressBar, Segmented } from '../components/ui/Controls';
+import { EmptyState } from '../components/ui/Feedback';
 import {
   daysUntil,
   debtPaid,
@@ -12,13 +15,19 @@ import {
   toBase,
 } from '../lib/finance';
 import { cn, colorAlpha, formatMoney, initials } from '../lib/utils';
-import { Money } from '../components/Money';
-import { DebtModal, DebtPaymentModal } from '../components/DebtModals';
-import { Button } from '../components/ui/Button';
-import { ProgressBar, Segmented } from '../components/ui/Controls';
-import { EmptyState } from '../components/ui/Feedback';
+import { useApp } from '../store/AppProvider';
+import type { Debt, DebtType } from '../types';
 
-const AVATAR_COLORS = ['#0E9F6E', '#3B82F6', '#8B5CF6', '#F59E0B', '#EC4899', '#06B6D4', '#F97316', '#6366F1'];
+const AVATAR_COLORS = [
+  '#0E9F6E',
+  '#3B82F6',
+  '#8B5CF6',
+  '#F59E0B',
+  '#EC4899',
+  '#06B6D4',
+  '#F97316',
+  '#6366F1',
+];
 
 function avatarColor(name: string): string {
   let sum = 0;
@@ -116,7 +125,9 @@ export default function Debts() {
           </div>
         </div>
         <div className="flex flex-col justify-center gap-1 border-t border-border pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
-          <div className="text-[11.5px] font-bold tracking-wide text-faint uppercase">Pendientes</div>
+          <div className="text-[11.5px] font-bold tracking-wide text-faint uppercase">
+            Pendientes
+          </div>
           <div className="text-[22px] font-extrabold text-text">{stats.openCount}</div>
           <div className="text-[11.5px] font-semibold text-muted">
             {stats.paidCount} ya {stats.paidCount === 1 ? 'saldado' : 'saldados'}
@@ -250,18 +261,32 @@ export default function Debts() {
                   <div
                     className={cn(
                       'mt-4 flex items-center gap-1.5 text-[11.5px] font-bold',
-                      settled ? 'text-faint' : overdue ? 'text-danger' : diff !== null && diff <= 7 ? 'text-amber' : 'text-muted',
+                      settled
+                        ? 'text-faint'
+                        : overdue
+                          ? 'text-danger'
+                          : diff !== null && diff <= 7
+                            ? 'text-amber'
+                            : 'text-muted',
                     )}
                   >
                     <CalendarDays className="h-3.5 w-3.5" />
                     {settled ? (
                       <>Vencía el {formatDateShort(d.dueDate)}</>
                     ) : overdue ? (
-                      <>Vencida hace {Math.abs(diff ?? 0)} día{Math.abs(diff ?? 0) === 1 ? '' : 's'} ({formatDateShort(d.dueDate)})</>
+                      <>
+                        Vencida hace {Math.abs(diff ?? 0)} día{Math.abs(diff ?? 0) === 1 ? '' : 's'}{' '}
+                        ({formatDateShort(d.dueDate)})
+                      </>
                     ) : diff === 0 ? (
                       <>Vence hoy ({formatDateShort(d.dueDate)})</>
                     ) : (
-                      <>Vence el {formatDateShort(d.dueDate)}{diff !== null && diff <= 7 ? ` · en ${diff} día${diff === 1 ? '' : 's'}` : ''}</>
+                      <>
+                        Vence el {formatDateShort(d.dueDate)}
+                        {diff !== null && diff <= 7
+                          ? ` · en ${diff} día${diff === 1 ? '' : 's'}`
+                          : ''}
+                      </>
                     )}
                   </div>
                 )}
@@ -284,7 +309,10 @@ export default function Debts() {
                         currencies,
                       )}
                     </span>{' '}
-                    · {formatDateShort([...d.payments].sort((a, b) => (a.date < b.date ? 1 : -1))[0].date)}
+                    ·{' '}
+                    {formatDateShort(
+                      [...d.payments].sort((a, b) => (a.date < b.date ? 1 : -1))[0].date,
+                    )}
                   </div>
                 )}
               </article>

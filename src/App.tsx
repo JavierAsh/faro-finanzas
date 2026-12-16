@@ -1,12 +1,12 @@
+import { CloudOff, Home } from 'lucide-react';
 import { lazy } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
-import { CloudOff, Home } from 'lucide-react';
-import { AppProvider, useApp } from './store/AppProvider';
 import { AppShell } from './components/layout/AppShell';
-import { SplashScreen, ToastViewport } from './components/ui/Feedback';
 import { Button } from './components/ui/Button';
-import Onboarding from './pages/Onboarding';
+import { SplashScreen, ToastViewport } from './components/ui/Feedback';
 import AuthPage from './pages/AuthPage';
+import Onboarding from './pages/Onboarding';
+import { AppProvider, useApp } from './store/AppProvider';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Transactions = lazy(() => import('./pages/Transactions'));

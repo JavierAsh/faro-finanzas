@@ -1,15 +1,15 @@
-import { useState } from 'react';
 import { Archive, ArchiveRestore, Trash2 } from 'lucide-react';
-import type { Account, AccountType } from '../types';
-import { useApp } from '../store/AppProvider';
+import { useState } from 'react';
 import { ACCOUNT_ICON_OPTIONS, ACCOUNT_TYPES, COLOR_PALETTE } from '../lib/constants';
 import { accountTransactionsCount } from '../lib/finance';
 import { cn, formatMoney, parseAmount } from '../lib/utils';
-import { Modal } from './ui/Modal';
+import { useApp } from '../store/AppProvider';
+import type { Account, AccountType } from '../types';
+import { AccountIcon } from './AccountIcon';
 import { Button } from './ui/Button';
 import { ColorPicker, Field, Toggle } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
-import { AccountIcon } from './AccountIcon';
+import { Modal } from './ui/Modal';
 
 const ACCOUNT_TYPE_KEYS = Object.keys(ACCOUNT_TYPES) as AccountType[];
 
@@ -24,7 +24,14 @@ export function AccountModal({
 }) {
   const { state } = useApp();
   if (!state) return null;
-  return <AccountForm key={account?.id ?? 'new'} open={open} onClose={onClose} account={account ?? null} />;
+  return (
+    <AccountForm
+      key={account?.id ?? 'new'}
+      open={open}
+      onClose={onClose}
+      account={account ?? null}
+    />
+  );
 }
 
 function AccountForm({
@@ -46,7 +53,9 @@ function AccountForm({
   const [name, setName] = useState(account?.name ?? '');
   const [type, setType] = useState<AccountType>(account?.type ?? 'bank');
   const [currency, setCurrency] = useState(account?.currency ?? baseCurrency);
-  const [initialBalance, setInitialBalance] = useState(account ? String(account.initialBalance) : '');
+  const [initialBalance, setInitialBalance] = useState(
+    account ? String(account.initialBalance) : '',
+  );
   const [color, setColor] = useState(account?.color ?? ACCOUNT_TYPES.bank.color);
   const [icon, setIcon] = useState(account?.icon ?? ACCOUNT_TYPES.bank.icon);
   const [includeInNetWorth, setIncludeInNetWorth] = useState(account?.includeInNetWorth ?? true);
@@ -117,10 +126,7 @@ function AccountForm({
                   className="h-11 w-11"
                   onClick={() => {
                     setAccountArchived(account.id, !account.archived);
-                    toast(
-                      account.archived ? 'Cuenta restaurada.' : 'Cuenta archivada.',
-                      'info',
-                    );
+                    toast(account.archived ? 'Cuenta restaurada.' : 'Cuenta archivada.', 'info');
                     onClose();
                   }}
                 >
@@ -175,7 +181,6 @@ function AccountForm({
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={50}
-              autoFocus
             />
           </Field>
 

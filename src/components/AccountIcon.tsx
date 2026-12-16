@@ -5,13 +5,13 @@ import {
   Coins,
   CreditCard,
   Landmark,
+  type LucideIcon,
   PiggyBank,
   Smartphone,
   TrendingUp,
   Wallet,
-  type LucideIcon,
 } from 'lucide-react';
-import { colorAlpha, cn } from '../lib/utils';
+import { cn, colorAlpha } from '../lib/utils';
 
 const ICONS: Record<string, LucideIcon> = {
   landmark: Landmark,

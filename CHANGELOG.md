@@ -2,21 +2,34 @@
 
 Todos los cambios notables de Faro se documentan en este archivo.
 
-El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado usa [Semantic Versioning](https://semver.org/lang/es/). Durante la fase beta las versiones llevan el sufijo `-beta.N` (por ejemplo `1.0.0-beta.1`).
+El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado usa [Semantic Versioning](https://semver.org/lang/es/). Durante la fase beta las versiones llevan el sufijo `-beta.N` (por ejemplo `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [1.0.0-beta.2] - 2026-12-16
+
 ### Añadido
 
-- Repositorio open source: `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md`, `AGENTS.md`, plantillas de issues y PR, Dependabot y un único workflow de CI con build, auditoría de dependencias de producción, E2E y CodeQL.
-- README con badges, demo, guía de inicio, configuración de Supabase, pruebas, versionado, despliegue y contribución.
+- Inicio de sesión con **Google (OAuth)** en la pantalla de acceso, con manejo de errores de callback y documentación para configurar el proveedor en Supabase.
+- Documentación para usar **Resend** como SMTP de Supabase Auth (confirmación y recuperación de correo).
+- Calidad: **Biome** para lint/formato, **Vitest** con 24 tests unitarios de utilidades y lógica financiera, y scripts `lint`, `test`, `check`.
+- El CI ahora ejecuta lint, tests unitarios, typecheck, build, auditoría de dependencias de producción, E2E y CodeQL.
+- Gráficos SVG/HTML propios para flujo de caja, dona por categoría y evolución del patrimonio, con tooltips accesibles.
+- Repositorio open source: `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `AGENTS.md`, plantillas de issues/PR, Dependabot y workflow único de CI.
+- El repositorio de GitHub está conectado a Vercel: cada push a `main` despliega automáticamente en producción.
 
 ### Cambiado
 
-- CI unificado en `.github/workflows/ci.yml` con caché de npm, concurrencia, timeouts, permisos mínimos y capturas de E2E como artefacto si falla.
+- Stack actualizado a las últimas versiones: React 19.3, TypeScript 7, Vite 8, Tailwind CSS 4.3, React Router 7.18, Supabase JS 2.120, lucide-react 1.92, date-fns 4.4, `vite-plugin-pwa` 2, `@vitejs/plugin-react` 6 y `@types/node` 26; CI con Node 22.
+- Rendimiento móvil: se eliminó Recharts (chunk de ~470 KB / 132 KB gzip) por gráficos propios de ~7 KB / 2.7 KB gzip; el precaché PWA bajó de ~1.44 MB a ~956 KB; se cargan solo los subsets latin/latin-ext de Manrope y los vendors se separan en chunks (`react`, `supabase`, `dates`).
+- La gestión del foco de los modales pasa a `Modal` de forma programática (sin `autoFocus`), mejorando la accesibilidad.
 - Las pruebas E2E simulan respuestas fijas de `ve.dolarapi.com` para ser deterministas e independientes de la tasa BCV en vivo.
-- El repositorio de GitHub está conectado a Vercel: cada push a `main` despliega automáticamente en producción.
+- CI unificado en `.github/workflows/ci.yml` con caché de npm, concurrencia, timeouts, permisos mínimos y capturas de E2E como artefacto si falla.
 - Repositorio simplificado: se eliminaron archivos de comunidad y tooling innecesarios; la configuración local de agentes y skills (`.opencode/`, `.agents/`) queda fuera de Git para mantener limpio y seguro el proyecto público.
+
+### Eliminado
+
+- Dependencia `recharts` y sus componentes asociados.
 
 ## [1.0.0-beta.1] - 2026-12-15
 
@@ -45,5 +58,6 @@ Primera versión pública en fase beta.
 - La versión y el canal (`Beta` / `Estable`) se muestran en la pantalla de acceso, el onboarding, la barra lateral y Ajustes.
 - Se añade este `CHANGELOG.md` y se publica la primera etiqueta `v1.0.0-beta.1` como prerelease en GitHub.
 
-[Unreleased]: https://github.com/JavierAsh/faro-finanzas/compare/v1.0.0-beta.1...HEAD
+[Unreleased]: https://github.com/JavierAsh/faro-finanzas/compare/v1.0.0-beta.2...HEAD
+[1.0.0-beta.2]: https://github.com/JavierAsh/faro-finanzas/releases/tag/v1.0.0-beta.2
 [1.0.0-beta.1]: https://github.com/JavierAsh/faro-finanzas/releases/tag/v1.0.0-beta.1

@@ -1,23 +1,17 @@
+import { addMonths, isSameMonth, startOfMonth, subMonths } from 'date-fns';
+import { ChevronLeft, ChevronRight, Pencil, PiggyBank, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { addMonths, isSameMonth, startOfMonth, subMonths } from 'date-fns';
-import { ChevronLeft, ChevronRight, Pencil, Plus, PiggyBank } from 'lucide-react';
-import type { Budget } from '../types';
-import { useApp } from '../store/AppProvider';
-import {
-  formatDateMedium,
-  getBudgetSpent,
-  monthLongLabel,
-  toBase,
-  toISO,
-} from '../lib/finance';
-import { cn } from '../lib/utils';
 import { EmojiBadge } from '../components/AccountIcon';
-import { Money } from '../components/Money';
 import { BudgetModal } from '../components/BudgetModal';
+import { Money } from '../components/Money';
 import { Button } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/Controls';
 import { EmptyState } from '../components/ui/Feedback';
+import { formatDateMedium, getBudgetSpent, monthLongLabel, toBase, toISO } from '../lib/finance';
+import { cn } from '../lib/utils';
+import { useApp } from '../store/AppProvider';
+import type { Budget } from '../types';
 
 export default function Budgets() {
   const { state } = useApp();
@@ -119,7 +113,11 @@ export default function Budgets() {
             )}
           </div>
 
-          <Button onClick={openNew} disabled={!canAdd} title={!canAdd ? 'Todas las categorías de gasto ya tienen presupuesto' : undefined}>
+          <Button
+            onClick={openNew}
+            disabled={!canAdd}
+            title={!canAdd ? 'Todas las categorías de gasto ya tienen presupuesto' : undefined}
+          >
             <Plus className="h-4 w-4" strokeWidth={2.6} />
             Nuevo presupuesto
           </Button>
@@ -128,13 +126,17 @@ export default function Budgets() {
         {rows.length > 0 && (
           <div className="mt-5 grid gap-4 border-t border-border pt-5 sm:grid-cols-3">
             <div>
-              <div className="text-[11px] font-bold tracking-wide text-faint uppercase">Presupuestado</div>
+              <div className="text-[11px] font-bold tracking-wide text-faint uppercase">
+                Presupuestado
+              </div>
               <div className="mt-0.5 text-[22px] font-extrabold tracking-tight text-text">
                 <Money value={totals.limit} currency={base} />
               </div>
             </div>
             <div>
-              <div className="text-[11px] font-bold tracking-wide text-faint uppercase">Gastado</div>
+              <div className="text-[11px] font-bold tracking-wide text-faint uppercase">
+                Gastado
+              </div>
               <div className="mt-0.5 text-[22px] font-extrabold tracking-tight text-text">
                 <Money value={totals.spent} currency={base} />
               </div>
@@ -158,7 +160,8 @@ export default function Budgets() {
                   {Math.round(totals.pct)}% del presupuesto usado
                   {totalOver > 0 && (
                     <span className="ml-2 text-danger">
-                      · {totalOver} categoría{totalOver === 1 ? '' : 's'} excedida{totalOver === 1 ? '' : 's'}
+                      · {totalOver} categoría{totalOver === 1 ? '' : 's'} excedida
+                      {totalOver === 1 ? '' : 's'}
                     </span>
                   )}
                 </span>
@@ -168,7 +171,11 @@ export default function Budgets() {
                 value={totals.pct}
                 height={9}
                 color={
-                  totals.pct >= 100 ? 'var(--danger)' : totals.pct >= 80 ? 'var(--amber)' : 'var(--primary)'
+                  totals.pct >= 100
+                    ? 'var(--danger)'
+                    : totals.pct >= 80
+                      ? 'var(--amber)'
+                      : 'var(--primary)'
                 }
               />
             </div>
@@ -248,7 +255,8 @@ export default function Budgets() {
                   >
                     {over ? (
                       <>
-                        Excedido por <Money value={Math.abs(remaining)} currency={budget.currency} />
+                        Excedido por{' '}
+                        <Money value={Math.abs(remaining)} currency={budget.currency} />
                       </>
                     ) : (
                       <>

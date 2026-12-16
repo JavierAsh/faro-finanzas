@@ -1,22 +1,22 @@
-import { useState } from 'react';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Trash2 } from 'lucide-react';
-import type { Transaction, TxType } from '../types';
-import { useApp } from '../store/AppProvider';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { todayISO } from '../lib/finance';
 import {
+  cn,
   convert,
   formatMoney,
   formatRate,
   getCurrency,
   parseAmount,
   roundTo,
-  cn,
 } from '../lib/utils';
-import { todayISO } from '../lib/finance';
-import { Modal } from './ui/Modal';
+import { useApp } from '../store/AppProvider';
+import type { Transaction, TxType } from '../types';
 import { Button } from './ui/Button';
-import { ConfirmDialog } from './ui/Feedback';
 import { Field, Segmented } from './ui/Controls';
-import { useNavigate } from 'react-router-dom';
+import { ConfirmDialog } from './ui/Feedback';
+import { Modal } from './ui/Modal';
 
 interface TransactionModalProps {
   open: boolean;
@@ -300,7 +300,6 @@ function TransactionForm({
                   inputMode="decimal"
                   placeholder="0,00"
                   aria-label="Monto"
-                  autoFocus
                   className="w-full min-w-0 bg-transparent text-[32px] leading-tight font-extrabold tracking-tight text-text outline-none placeholder:text-faint"
                 />
               </div>
@@ -351,7 +350,9 @@ function TransactionForm({
                     <div className="mb-2 flex items-center justify-between text-[11.5px] font-bold text-info">
                       <span>
                         1 {fromAccount.currency} ={' '}
-                        {formatRate(convert(1, fromAccount.currency, toAccount.currency, currencies))}{' '}
+                        {formatRate(
+                          convert(1, fromAccount.currency, toAccount.currency, currencies),
+                        )}{' '}
                         {toAccount.currency}
                       </span>
                       <span className="opacity-80">Tasa actual</span>

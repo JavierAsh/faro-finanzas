@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
-import { useApp } from '../../store/AppProvider';
+import type { ReactNode } from 'react';
 import { cn } from '../../lib/utils';
-import { Modal } from './Modal';
+import { useApp } from '../../store/AppProvider';
 import { Button } from './Button';
+import { Modal } from './Modal';
 
 /* ------------------------------- EmptyState ------------------------------- */
 
@@ -21,12 +21,18 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)}>
+    <div
+      className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)}
+    >
       <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-soft text-primary">
         {icon}
       </div>
       <h3 className="text-base font-extrabold text-text">{title}</h3>
-      {description && <p className="mt-1 max-w-sm text-sm font-medium leading-relaxed text-muted">{description}</p>}
+      {description && (
+        <p className="mt-1 max-w-sm text-sm font-medium leading-relaxed text-muted">
+          {description}
+        </p>
+      )}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );

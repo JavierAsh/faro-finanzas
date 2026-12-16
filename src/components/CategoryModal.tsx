@@ -1,13 +1,13 @@
-import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import type { Category, CategoryType } from '../types';
-import { useApp } from '../store/AppProvider';
+import { useState } from 'react';
 import { COLOR_PALETTE, EMOJI_OPTIONS } from '../lib/constants';
 import { cn, colorAlpha } from '../lib/utils';
-import { Modal } from './ui/Modal';
+import { useApp } from '../store/AppProvider';
+import type { Category, CategoryType } from '../types';
 import { Button } from './ui/Button';
 import { ColorPicker, Field, Segmented } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
+import { Modal } from './ui/Modal';
 
 export function CategoryModal({
   open,
@@ -55,10 +55,10 @@ function CategoryForm({
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const fallback = category
-    ? appState.categories
+    ? (appState.categories
         .filter((c) => c.type === category.type && c.id !== category.id)
         .find((c) => c.name.toLowerCase().startsWith('otros')) ??
-      appState.categories.find((c) => c.type === category.type && c.id !== category.id)
+      appState.categories.find((c) => c.type === category.type && c.id !== category.id))
     : undefined;
 
   const txCount = category
@@ -147,7 +147,6 @@ function CategoryForm({
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={40}
-              autoFocus
             />
           </Field>
 

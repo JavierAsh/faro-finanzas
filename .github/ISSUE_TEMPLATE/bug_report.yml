@@ -43,7 +43,7 @@ body:
     attributes:
       label: Versión de Faro
       description: La encuentras en Ajustes → Acerca de o en la pantalla de acceso.
-      placeholder: 'v1.0.0-beta.1'
+      placeholder: 'v1.0.0-beta.2'
     validations:
       required: true
   - type: input

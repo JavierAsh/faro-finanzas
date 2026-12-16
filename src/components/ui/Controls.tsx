@@ -47,15 +47,15 @@ interface SegmentedProps<T extends string> {
   size?: 'sm' | 'md';
 }
 
-export function Segmented<T extends string>({ options, value, onChange, className, size = 'md' }: SegmentedProps<T>) {
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  className,
+  size = 'md',
+}: SegmentedProps<T>) {
   return (
-    <div
-      className={cn(
-        'flex w-full rounded-2xl bg-surface-2 p-1',
-        className,
-      )}
-      role="tablist"
-    >
+    <div className={cn('flex w-full rounded-2xl bg-surface-2 p-1', className)} role="tablist">
       {options.map((opt) => {
         const active = opt.value === value;
         return (
@@ -100,7 +100,11 @@ export function Toggle({ checked, onChange, label, description, disabled, hideTe
       {(label || description) && !hideText && (
         <div className="min-w-0">
           {label && <div className="text-sm font-bold text-text">{label}</div>}
-          {description && <div className="mt-0.5 text-xs font-medium leading-relaxed text-muted">{description}</div>}
+          {description && (
+            <div className="mt-0.5 text-xs font-medium leading-relaxed text-muted">
+              {description}
+            </div>
+          )}
         </div>
       )}
       <button
@@ -136,7 +140,13 @@ interface ProgressBarProps {
   height?: number;
 }
 
-export function ProgressBar({ value, color, trackClassName, className, height = 8 }: ProgressBarProps) {
+export function ProgressBar({
+  value,
+  color,
+  trackClassName,
+  className,
+  height = 8,
+}: ProgressBarProps) {
   const pct = Math.min(100, Math.max(0, value));
   return (
     <div

@@ -1,8 +1,12 @@
+import { CalendarDays, Minus, Pencil, Plus, Target } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarDays, Minus, Pencil, Plus, Target } from 'lucide-react';
-import type { Goal } from '../types';
-import { useApp } from '../store/AppProvider';
+import { EmojiBadge } from '../components/AccountIcon';
+import { GoalContributionModal, GoalModal } from '../components/GoalModals';
+import { Money } from '../components/Money';
+import { Button } from '../components/ui/Button';
+import { ProgressBar } from '../components/ui/Controls';
+import { EmptyState } from '../components/ui/Feedback';
 import {
   daysUntil,
   formatDateShort,
@@ -12,12 +16,8 @@ import {
   toBase,
 } from '../lib/finance';
 import { cn, colorAlpha, formatMoney } from '../lib/utils';
-import { EmojiBadge } from '../components/AccountIcon';
-import { Money } from '../components/Money';
-import { GoalContributionModal, GoalModal } from '../components/GoalModals';
-import { Button } from '../components/ui/Button';
-import { ProgressBar } from '../components/ui/Controls';
-import { EmptyState } from '../components/ui/Feedback';
+import { useApp } from '../store/AppProvider';
+import type { Goal } from '../types';
 
 export default function Goals() {
   const { state } = useApp();
@@ -115,15 +115,16 @@ export default function Goals() {
             const pct = goalProgress(g);
             const remaining = Math.max(0, g.target - saved);
             const done = saved >= g.target - 0.005;
-            const sortedContribs = [...g.contributions].sort((a, b) =>
-              a.date < b.date ? 1 : -1,
-            );
+            const sortedContribs = [...g.contributions].sort((a, b) => (a.date < b.date ? 1 : -1));
             const lastContrib = sortedContribs[0];
             let deadlineChip: { text: string; tone: 'muted' | 'warn' | 'danger' } | null = null;
             if (g.deadline) {
               const diff = daysUntil(g.deadline);
               if (diff < 0 && !done) {
-                deadlineChip = { text: `Vencida hace ${Math.abs(diff)} día${Math.abs(diff) === 1 ? '' : 's'}`, tone: 'danger' };
+                deadlineChip = {
+                  text: `Vencida hace ${Math.abs(diff)} día${Math.abs(diff) === 1 ? '' : 's'}`,
+                  tone: 'danger',
+                };
               } else if (diff === 0) {
                 deadlineChip = { text: 'Vence hoy', tone: 'warn' };
               } else if (diff <= 30 && !done) {
@@ -221,7 +222,8 @@ export default function Goals() {
                     {g.contributions.length > 1 && (
                       <span className="text-faint">
                         {' '}
-                        · {g.contributions.length} movimiento{g.contributions.length === 1 ? '' : 's'}
+                        · {g.contributions.length} movimiento
+                        {g.contributions.length === 1 ? '' : 's'}
                       </span>
                     )}
                   </div>

@@ -35,8 +35,14 @@ jobs:
       - name: Auditar dependencias de producción
         run: npm audit --omit=dev --audit-level=high
 
+      - name: Lint y formato (Biome)
+        run: npm run lint
+
       - name: Verificar tipos
         run: npm run typecheck
+
+      - name: Tests unitarios (Vitest)
+        run: npm test
 
       - name: Compilar producción
         run: npm run build

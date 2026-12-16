@@ -13,8 +13,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const variantCls: Record<Variant, string> = {
   primary:
     'bg-primary text-primary-fg hover:bg-primary-hover shadow-[0_8px_20px_-10px_var(--primary)]',
-  secondary:
-    'bg-surface-2 text-text border border-border hover:bg-surface-3',
+  secondary: 'bg-surface-2 text-text border border-border hover:bg-surface-3',
   ghost: 'text-muted hover:bg-surface-2 hover:text-text',
   soft: 'bg-primary-soft text-primary hover:bg-primary hover:text-primary-fg',
   danger: 'bg-danger text-white hover:opacity-90 shadow-[0_8px_20px_-10px_var(--danger)]',
@@ -29,7 +28,14 @@ const sizeCls: Record<Size, string> = {
   'icon-sm': 'h-8 w-8 rounded-lg',
 };
 
-export function Button({ variant = 'primary', size = 'md', className, children, type = 'button', ...rest }: ButtonProps) {
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  className,
+  children,
+  type = 'button',
+  ...rest
+}: ButtonProps) {
   return (
     <button
       type={type}

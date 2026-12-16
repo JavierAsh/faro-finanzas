@@ -1,5 +1,3 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import {
   AlertTriangle,
   Bell,
@@ -13,23 +11,25 @@ import {
   RefreshCw,
   Settings,
 } from 'lucide-react';
-import type { Transaction } from '../../types';
-import { useApp } from '../../store/AppProvider';
-import { alertsFor, type AlertItem } from '../../lib/finance';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
+import { type AlertItem, alertsFor } from '../../lib/finance';
 import {
+  findNavMeta,
   MORE_PATHS,
   NAV_MAIN,
   NAV_MOBILE_MORE,
   NAV_SETTINGS,
-  findNavMeta,
   type NavItem,
 } from '../../lib/nav';
 import { cn, convert, formatRate, initials } from '../../lib/utils';
 import { APP_VERSION_LABEL, IS_BETA } from '../../lib/version';
+import { useApp } from '../../store/AppProvider';
+import type { Transaction } from '../../types';
 import { Logo } from '../Logo';
-import { Modal } from '../ui/Modal';
-import { Button } from '../ui/Button';
 import { TransactionModal } from '../TransactionModal';
+import { Button } from '../ui/Button';
+import { Modal } from '../ui/Modal';
 
 export interface ShellContext {
   openTransaction: (tx?: Transaction) => void;
@@ -144,7 +144,11 @@ function Sidebar() {
             'focus-ring flex w-full items-center gap-2.5 rounded-2xl border border-border bg-surface-2 px-3 py-2.5 text-left transition-colors',
             cloudEnabled ? 'cursor-pointer hover:bg-surface-3' : 'cursor-default',
           )}
-          title={cloudEnabled ? 'Sincronizar ahora' : 'Modo local: los datos se guardan en este dispositivo'}
+          title={
+            cloudEnabled
+              ? 'Sincronizar ahora'
+              : 'Modo local: los datos se guardan en este dispositivo'
+          }
         >
           <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-surface">
             <StatusIcon className={cn('h-4 w-4 text-muted', isSyncing && 'animate-spin')} />
@@ -156,7 +160,9 @@ function Sidebar() {
             />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[12.5px] font-extrabold text-text">{statusLabel}</span>
+            <span className="block truncate text-[12.5px] font-extrabold text-text">
+              {statusLabel}
+            </span>
             <span className="block truncate text-[11px] font-semibold text-muted">{statusSub}</span>
           </span>
         </button>
@@ -203,7 +209,12 @@ function AlertRow({ alert, onNavigate }: { alert: AlertItem; onNavigate: () => v
       onClick={onNavigate}
       className="focus-ring flex w-full cursor-pointer items-start gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-surface-2"
     >
-      <span className={cn('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', iconCls)}>
+      <span
+        className={cn(
+          'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+          iconCls,
+        )}
+      >
         <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
@@ -235,6 +246,7 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
     return () => document.removeEventListener('mousedown', onDocClick);
   }, [bellOpen]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cerrar el popover al cambiar de ruta
   useEffect(() => {
     setBellOpen(false);
   }, [location.pathname]);
@@ -282,9 +294,7 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
               className="focus-ring hidden h-10 cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-3 text-[12px] font-bold text-muted transition-colors hover:bg-surface-2 hover:text-text lg:flex"
             >
               <span className="text-faint">1 USD =</span>
-              <span className="text-text">
-                Bs. {formatRate(usdToVes)}
-              </span>
+              <span className="text-text">Bs. {formatRate(usdToVes)}</span>
               <RefreshCw className={cn('h-3.5 w-3.5 text-faint', refreshing && 'animate-spin')} />
             </button>
           )}
@@ -352,7 +362,8 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
 
       {cloudEnabled && state && syncStatus === 'error' && (
         <div className="border-t border-amber/20 bg-amber-soft px-4 py-2 text-center text-[12.5px] font-semibold text-amber sm:px-6">
-          {syncError ?? 'No se pudo conectar con la nube. Estás viendo los datos guardados en este dispositivo.'}{' '}
+          {syncError ??
+            'No se pudo conectar con la nube. Estás viendo los datos guardados en este dispositivo.'}{' '}
           <button
             type="button"
             onClick={() => void syncNow()}
@@ -426,7 +437,11 @@ function MobileNav({
             </>
           )}
         </NavLink>
-        <button type="button" onClick={onMore} className={cn(itemCls({ isActive: moreActive }), 'w-full')}>
+        <button
+          type="button"
+          onClick={onMore}
+          className={cn(itemCls({ isActive: moreActive }), 'w-full')}
+        >
           <MoreHorizontal className="h-[22px] w-[22px]" strokeWidth={moreActive ? 2.4 : 2} />
           <span>Más</span>
         </button>
@@ -439,7 +454,13 @@ function MobileNav({
 
 function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Modal open={open} onClose={onClose} title="Más" subtitle="Todo lo demás de tus finanzas." size="sm">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Más"
+      subtitle="Todo lo demás de tus finanzas."
+      size="sm"
+    >
       <div className="space-y-1.5 pb-1">
         {NAV_MOBILE_MORE.map((item) => (
           <NavLink
@@ -474,6 +495,7 @@ export function AppShell() {
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hacer scroll al inicio en cada navegación
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
@@ -493,7 +515,8 @@ export function AppShell() {
       if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable)
+        return;
       if (document.querySelector('[role="dialog"]')) return;
       e.preventDefault();
       setTxEditing(null);

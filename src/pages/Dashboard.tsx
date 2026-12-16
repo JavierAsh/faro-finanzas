@@ -1,5 +1,3 @@
-import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
@@ -14,10 +12,20 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
-import { useApp } from '../store/AppProvider';
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { AccountIcon, EmojiBadge } from '../components/AccountIcon';
+import { CashflowChart, CategoryDonut } from '../components/charts';
 import { useShell } from '../components/layout/AppShell';
+import { Money } from '../components/Money';
+import { TransactionRow } from '../components/TransactionRow';
+import { Button } from '../components/ui/Button';
+import { ProgressBar } from '../components/ui/Controls';
+import { EmptyState } from '../components/ui/Feedback';
+import { ACCOUNT_TYPES, FREQUENCY_LABEL } from '../lib/constants';
 import {
   alertsFor,
+  type CategorySlice,
   categoryBreakdown,
   daysUntil,
   financialSummary,
@@ -31,17 +39,9 @@ import {
   monthlyCashflow,
   sortTransactionsDesc,
   toBase,
-  type CategorySlice,
 } from '../lib/finance';
-import { ACCOUNT_TYPES, FREQUENCY_LABEL } from '../lib/constants';
 import { cn, convert, formatMoney, formatPercent, formatRate } from '../lib/utils';
-import { AccountIcon, EmojiBadge } from '../components/AccountIcon';
-import { Money } from '../components/Money';
-import { ProgressBar } from '../components/ui/Controls';
-import { EmptyState } from '../components/ui/Feedback';
-import { CashflowChart, CategoryDonut } from '../components/charts';
-import { TransactionRow } from '../components/TransactionRow';
-import { Button } from '../components/ui/Button';
+import { useApp } from '../store/AppProvider';
 
 function combineSlices(slices: CategorySlice[], max = 5): CategorySlice[] {
   if (slices.length <= max) return slices;
@@ -195,8 +195,9 @@ export default function Dashboard() {
               )}
               {!hidden && summary.debt < 0 && (
                 <span className="text-white/55">
-                  Activos <Money value={summary.liquid} currency={base} reveal className="text-white/80" /> ·
-                  Deudas <Money value={summary.debt} currency={base} className="text-white/80" />
+                  Activos{' '}
+                  <Money value={summary.liquid} currency={base} reveal className="text-white/80" />{' '}
+                  · Deudas <Money value={summary.debt} currency={base} className="text-white/80" />
                 </span>
               )}
             </div>
@@ -237,7 +238,9 @@ export default function Dashboard() {
                 <Money value={monthStats.net} currency={base} className="text-inherit" signed />
               </div>
               <div className="mt-0.5 text-[10.5px] font-semibold text-white/50">
-                {monthStats.income > 0 ? `${formatPercent(savingsRate)} de tus ingresos` : 'Sin ingresos aún'}
+                {monthStats.income > 0
+                  ? `${formatPercent(savingsRate)} de tus ingresos`
+                  : 'Sin ingresos aún'}
               </div>
             </div>
           </div>
@@ -333,7 +336,9 @@ export default function Dashboard() {
                 <div className="flex items-center gap-2.5">
                   <AccountIcon icon={a.icon} color={a.color} size="md" />
                   <div className="min-w-0">
-                    <div className="truncate text-[13px] leading-tight font-extrabold text-text">{a.name}</div>
+                    <div className="truncate text-[13px] leading-tight font-extrabold text-text">
+                      {a.name}
+                    </div>
                     <div className="mt-0.5 text-[10.5px] font-bold text-faint">
                       {ACCOUNT_TYPES[a.type].label} · {a.currency}
                     </div>
@@ -378,8 +383,12 @@ export default function Dashboard() {
         <section className="card p-4 sm:p-5 xl:col-span-3">
           <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h3 className="text-[15px] font-extrabold tracking-tight text-text">Flujo de los últimos 6 meses</h3>
-              <p className="mt-0.5 text-[12px] font-medium text-muted">Ingresos vs. gastos en {base}</p>
+              <h3 className="text-[15px] font-extrabold tracking-tight text-text">
+                Flujo de los últimos 6 meses
+              </h3>
+              <p className="mt-0.5 text-[12px] font-medium text-muted">
+                Ingresos vs. gastos en {base}
+              </p>
             </div>
             <div className="flex items-center gap-3 text-[11.5px] font-bold text-muted">
               <span className="inline-flex items-center gap-1.5">
@@ -403,8 +412,12 @@ export default function Dashboard() {
 
         <section className="card p-4 sm:p-5 xl:col-span-2">
           <div className="mb-1">
-            <h3 className="text-[15px] font-extrabold tracking-tight text-text">Gastos por categoría</h3>
-            <p className="mt-0.5 text-[12px] font-medium text-muted">Este mes · {monthLongLabel(now)}</p>
+            <h3 className="text-[15px] font-extrabold tracking-tight text-text">
+              Gastos por categoría
+            </h3>
+            <p className="mt-0.5 text-[12px] font-medium text-muted">
+              Este mes · {monthLongLabel(now)}
+            </p>
           </div>
           {breakdown.length > 0 ? (
             <>
@@ -474,7 +487,9 @@ export default function Dashboard() {
                       <EmojiBadge emoji={cat!.emoji} color={cat!.color} size="sm" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="truncate text-[13px] font-bold text-text">{cat!.name}</span>
+                          <span className="truncate text-[13px] font-bold text-text">
+                            {cat!.name}
+                          </span>
                           <span
                             className={cn(
                               'shrink-0 text-[11.5px] font-extrabold',
@@ -516,7 +531,9 @@ export default function Dashboard() {
         <section className="card p-4 sm:p-5 xl:col-span-3">
           <div className="mb-2 flex items-center justify-between">
             <div>
-              <h3 className="text-[15px] font-extrabold tracking-tight text-text">Movimientos recientes</h3>
+              <h3 className="text-[15px] font-extrabold tracking-tight text-text">
+                Movimientos recientes
+              </h3>
               <p className="mt-0.5 text-[12px] font-medium text-muted">Lo último que registraste</p>
             </div>
             <Link
@@ -553,8 +570,12 @@ export default function Dashboard() {
         <section className="card p-4 sm:p-5 xl:col-span-3">
           <div className="mb-3 flex items-center justify-between">
             <div>
-              <h3 className="text-[15px] font-extrabold tracking-tight text-text">Próximos vencimientos</h3>
-              <p className="mt-0.5 text-[12px] font-medium text-muted">Recurrentes de los próximos 30 días</p>
+              <h3 className="text-[15px] font-extrabold tracking-tight text-text">
+                Próximos vencimientos
+              </h3>
+              <p className="mt-0.5 text-[12px] font-medium text-muted">
+                Recurrentes de los próximos 30 días
+              </p>
             </div>
             <Link
               to="/recurring"
@@ -574,13 +595,19 @@ export default function Dashboard() {
                     key={r.id}
                     className="flex flex-wrap items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-surface-2"
                   >
-                    <EmojiBadge emoji={cat?.emoji ?? (r.type === 'income' ? '💰' : '🔁')} color={cat?.color ?? '#64748B'} size="sm" />
+                    <EmojiBadge
+                      emoji={cat?.emoji ?? (r.type === 'income' ? '💰' : '🔁')}
+                      color={cat?.color ?? '#64748B'}
+                      size="sm"
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[13px] font-bold text-text">{r.name}</div>
                       <div className="mt-0.5 truncate text-[11px] font-semibold text-muted">
                         {FREQUENCY_LABEL[r.frequency]} · {acc?.name ?? 'Cuenta'} ·{' '}
                         <span className={due ? 'font-bold text-amber' : ''}>
-                          {due ? formatDayLabel(r.nextDate) : `${formatDateShort(r.nextDate)} (${diff === 1 ? 'mañana' : `en ${diff} días`})`}
+                          {due
+                            ? formatDayLabel(r.nextDate)
+                            : `${formatDateShort(r.nextDate)} (${diff === 1 ? 'mañana' : `en ${diff} días`})`}
                         </span>
                       </div>
                     </div>
@@ -630,11 +657,17 @@ export default function Dashboard() {
                   <span
                     className={cn(
                       'mt-0.5 h-2 w-2 shrink-0 rounded-full',
-                      a.tone === 'danger' ? 'bg-danger' : a.tone === 'warning' ? 'bg-amber' : 'bg-info',
+                      a.tone === 'danger'
+                        ? 'bg-danger'
+                        : a.tone === 'warning'
+                          ? 'bg-amber'
+                          : 'bg-info',
                     )}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[12.5px] leading-snug font-bold text-text">{a.title}</span>
+                    <span className="block text-[12.5px] leading-snug font-bold text-text">
+                      {a.title}
+                    </span>
                     <span className="mt-0.5 block text-[11.5px] leading-snug font-medium text-muted">
                       {a.subtitle}
                     </span>

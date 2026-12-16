@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   Cloud,
   CloudOff,
   Download,
+  LogOut,
   Monitor,
   Moon,
   Plus,
@@ -11,17 +11,17 @@ import {
   Trash2,
   Upload,
   UserRound,
-  LogOut,
 } from 'lucide-react';
-import type { Currency, ThemeMode } from '../types';
-import { useApp } from '../store/AppProvider';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { Button } from '../components/ui/Button';
+import { Field, Toggle } from '../components/ui/Controls';
+import { ConfirmDialog } from '../components/ui/Feedback';
 import { EXTRA_CURRENCIES } from '../lib/constants';
 import { normalizeAppData } from '../lib/seed';
-import { APP_CHANNEL_LABEL, APP_VERSION, IS_BETA } from '../lib/version';
 import { cn, downloadFile, initials, parseAmount, roundTo } from '../lib/utils';
-import { Button } from '../components/ui/Button';
-import { ConfirmDialog } from '../components/ui/Feedback';
-import { Field, Toggle } from '../components/ui/Controls';
+import { APP_CHANNEL_LABEL, APP_VERSION, IS_BETA } from '../lib/version';
+import { useApp } from '../store/AppProvider';
+import type { Currency, ThemeMode } from '../types';
 
 /* ------------------------------- Fila de moneda ------------------------------- */
 
@@ -182,7 +182,9 @@ export default function Settings() {
   const [currencyError, setCurrencyError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmDemo, setConfirmDemo] = useState(false);
-  const [pendingImport, setPendingImport] = useState<{ data: unknown; fileName: string } | null>(null);
+  const [pendingImport, setPendingImport] = useState<{ data: unknown; fileName: string } | null>(
+    null,
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -223,7 +225,9 @@ export default function Settings() {
       return;
     }
     if (!(rate > 0)) {
-      setCurrencyError('La tasa debe ser mayor que cero. Indica cuántas unidades equivalen a 1 USD.');
+      setCurrencyError(
+        'La tasa debe ser mayor que cero. Indica cuántas unidades equivalen a 1 USD.',
+      );
       return;
     }
     const ok = addCurrency({
@@ -255,11 +259,7 @@ export default function Settings() {
 
   const handleExport = () => {
     const date = new Date().toISOString().slice(0, 10);
-    downloadFile(
-      `faro-respaldo-${date}.json`,
-      JSON.stringify(state0, null, 2),
-      'application/json',
-    );
+    downloadFile(`faro-respaldo-${date}.json`, JSON.stringify(state0, null, 2), 'application/json');
     toast('Respaldo exportado.', 'success');
   };
 
@@ -312,7 +312,9 @@ export default function Settings() {
           </span>
           <div>
             <h3 className="text-[15px] leading-tight font-extrabold text-text">Perfil</h3>
-            <p className="text-[12px] font-medium text-muted">Cómo te saludamos y te identificamos.</p>
+            <p className="text-[12px] font-medium text-muted">
+              Cómo te saludamos y te identificamos.
+            </p>
           </div>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -349,7 +351,9 @@ export default function Settings() {
       <section className="card p-5 sm:p-6">
         <div className="mb-4">
           <h3 className="text-[15px] leading-tight font-extrabold text-text">Apariencia</h3>
-          <p className="mt-0.5 text-[12px] font-medium text-muted">Elige cómo se ve Faro en tu dispositivo.</p>
+          <p className="mt-0.5 text-[12px] font-medium text-muted">
+            Elige cómo se ve Faro en tu dispositivo.
+          </p>
         </div>
         <div className="grid grid-cols-3 gap-2.5 sm:max-w-md">
           {themes.map((t) => {
@@ -377,7 +381,9 @@ export default function Settings() {
                   <Icon className="h-4 w-4" />
                 </span>
                 <span className="text-[13px] font-extrabold text-text">{t.label}</span>
-                <span className="hidden text-[10.5px] font-semibold text-muted sm:block">{t.desc}</span>
+                <span className="hidden text-[10.5px] font-semibold text-muted sm:block">
+                  {t.desc}
+                </span>
               </button>
             );
           })}
@@ -388,7 +394,9 @@ export default function Settings() {
       <section className="card p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-[15px] leading-tight font-extrabold text-text">Monedas y tasas de cambio</h3>
+            <h3 className="text-[15px] leading-tight font-extrabold text-text">
+              Monedas y tasas de cambio
+            </h3>
             <p className="mt-0.5 text-[12px] font-medium text-muted">
               Las tasas se guardan contra el dólar: 1 USD = X moneda.
             </p>
@@ -535,11 +543,19 @@ export default function Settings() {
       <section className="card p-5 sm:p-6">
         <div className="mb-4 flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-info-soft text-info">
-            {cloudEnabled ? <Cloud className="h-4.5 w-4.5" /> : <CloudOff className="h-4.5 w-4.5" />}
+            {cloudEnabled ? (
+              <Cloud className="h-4.5 w-4.5" />
+            ) : (
+              <CloudOff className="h-4.5 w-4.5" />
+            )}
           </span>
           <div>
-            <h3 className="text-[15px] leading-tight font-extrabold text-text">Sincronización en la nube</h3>
-            <p className="text-[12px] font-medium text-muted">Supabase · un documento privado por usuario.</p>
+            <h3 className="text-[15px] leading-tight font-extrabold text-text">
+              Sincronización en la nube
+            </h3>
+            <p className="text-[12px] font-medium text-muted">
+              Supabase · un documento privado por usuario.
+            </p>
           </div>
         </div>
 
@@ -560,7 +576,9 @@ export default function Settings() {
               </div>
               <div className="flex gap-2">
                 <Button variant="secondary" size="sm" onClick={() => void syncNow()}>
-                  <RefreshCw className={cn('h-3.5 w-3.5', syncStatus === 'syncing' && 'animate-spin')} />
+                  <RefreshCw
+                    className={cn('h-3.5 w-3.5', syncStatus === 'syncing' && 'animate-spin')}
+                  />
                   Sincronizar ahora
                 </Button>
                 <Button variant="danger-soft" size="sm" onClick={() => void signOut()}>
@@ -594,11 +612,15 @@ export default function Settings() {
                 </li>
                 <li>
                   Copia tu URL y tu anon key (Project Settings → API) en el archivo{' '}
-                  <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-text">.env</code>{' '}
+                  <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-text">
+                    .env
+                  </code>{' '}
                   como <code className="font-mono text-[11px] text-text">VITE_SUPABASE_URL</code> y{' '}
                   <code className="font-mono text-[11px] text-text">VITE_SUPABASE_ANON_KEY</code>.
                 </li>
-                <li>Reinicia la app, crea tu cuenta y, si quieres, importa aquí tu respaldo JSON.</li>
+                <li>
+                  Reinicia la app, crea tu cuenta y, si quieres, importa aquí tu respaldo JSON.
+                </li>
               </ol>
             </div>
           </div>
@@ -610,7 +632,8 @@ export default function Settings() {
         <div className="mb-4">
           <h3 className="text-[15px] leading-tight font-extrabold text-text">Tus datos</h3>
           <p className="mt-0.5 text-[12px] font-medium text-muted">
-            Exporta, importa o reinicia Faro. El respaldo incluye cuentas, movimientos, presupuestos, metas y deudas.
+            Exporta, importa o reinicia Faro. El respaldo incluye cuentas, movimientos,
+            presupuestos, metas y deudas.
           </p>
         </div>
 
@@ -625,7 +648,9 @@ export default function Settings() {
             </span>
             <span>
               <span className="block text-[13px] font-extrabold text-text">Exportar respaldo</span>
-              <span className="text-[11.5px] font-semibold text-muted">Descarga un archivo JSON</span>
+              <span className="text-[11.5px] font-semibold text-muted">
+                Descarga un archivo JSON
+              </span>
             </span>
           </button>
 
@@ -639,7 +664,9 @@ export default function Settings() {
             </span>
             <span>
               <span className="block text-[13px] font-extrabold text-text">Importar respaldo</span>
-              <span className="text-[11.5px] font-semibold text-muted">Reemplaza los datos actuales</span>
+              <span className="text-[11.5px] font-semibold text-muted">
+                Reemplaza los datos actuales
+              </span>
             </span>
           </button>
           <input
@@ -659,8 +686,12 @@ export default function Settings() {
               <RefreshCw className="h-4 w-4" />
             </span>
             <span>
-              <span className="block text-[13px] font-extrabold text-text">Cargar datos de ejemplo</span>
-              <span className="text-[11.5px] font-semibold text-muted">Reemplaza todo por una demo</span>
+              <span className="block text-[13px] font-extrabold text-text">
+                Cargar datos de ejemplo
+              </span>
+              <span className="text-[11.5px] font-semibold text-muted">
+                Reemplaza todo por una demo
+              </span>
             </span>
           </button>
 
@@ -673,8 +704,12 @@ export default function Settings() {
               <Trash2 className="h-4 w-4" />
             </span>
             <span>
-              <span className="block text-[13px] font-extrabold text-danger">Borrar todos mis datos</span>
-              <span className="text-[11.5px] font-semibold text-danger/75">Reinicia Faro desde cero</span>
+              <span className="block text-[13px] font-extrabold text-danger">
+                Borrar todos mis datos
+              </span>
+              <span className="text-[11.5px] font-semibold text-danger/75">
+                Reinicia Faro desde cero
+              </span>
             </span>
           </button>
         </div>
@@ -686,7 +721,9 @@ export default function Settings() {
           <img src="/favicon.svg" alt="Faro" className="h-11 w-11 rounded-xl" />
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[14px] font-extrabold text-text">Faro · Finanzas personales</span>
+              <span className="text-[14px] font-extrabold text-text">
+                Faro · Finanzas personales
+              </span>
               <span
                 className={
                   IS_BETA

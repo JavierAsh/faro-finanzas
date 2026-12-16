@@ -1,16 +1,16 @@
+import { parseISO } from 'date-fns';
+import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
-import { parseISO } from 'date-fns';
-import type { Frequency, Recurring } from '../types';
-import { useApp } from '../store/AppProvider';
 import { FREQUENCIES } from '../lib/constants';
 import { todayISO } from '../lib/finance';
 import { getCurrency, parseAmount } from '../lib/utils';
-import { Modal } from './ui/Modal';
+import { useApp } from '../store/AppProvider';
+import type { Frequency, Recurring } from '../types';
 import { Button } from './ui/Button';
 import { Field, Segmented, Toggle } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
+import { Modal } from './ui/Modal';
 
 export function RecurringModal({
   open,
@@ -174,7 +174,9 @@ function RecurringForm({
         {noAccounts ? (
           <div className="rounded-2xl border border-dashed border-border bg-surface-2 px-4 py-8 text-center">
             <div className="text-3xl">🏦</div>
-            <h3 className="mt-2 text-base font-extrabold text-text">Primero necesitas una cuenta</h3>
+            <h3 className="mt-2 text-base font-extrabold text-text">
+              Primero necesitas una cuenta
+            </h3>
             <p className="mx-auto mt-1 max-w-xs text-sm font-medium text-muted">
               Los movimientos recurrentes se registran en una cuenta. Crea una para continuar.
             </p>
@@ -197,7 +199,6 @@ function RecurringForm({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 maxLength={60}
-                autoFocus
               />
             </Field>
 
@@ -225,7 +226,8 @@ function RecurringForm({
                 >
                   {accounts.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.name} · {a.currency}{a.archived ? ' (archivada)' : ''}
+                      {a.name} · {a.currency}
+                      {a.archived ? ' (archivada)' : ''}
                     </option>
                   ))}
                 </select>

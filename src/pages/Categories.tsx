@@ -1,12 +1,12 @@
+import { Pencil, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Pencil, Plus } from 'lucide-react';
-import type { Category, CategoryType } from '../types';
-import { useApp } from '../store/AppProvider';
 import { EmojiBadge } from '../components/AccountIcon';
 import { CategoryModal } from '../components/CategoryModal';
 import { Button } from '../components/ui/Button';
 import { Segmented } from '../components/ui/Controls';
+import { useApp } from '../store/AppProvider';
+import type { Category, CategoryType } from '../types';
 
 export default function Categories() {
   const { state } = useApp();
@@ -63,8 +63,8 @@ export default function Categories() {
       </div>
 
       <p className="text-[12.5px] font-medium text-muted">
-        {list.length} categoría{list.length === 1 ? '' : 's'} de {tab === 'expense' ? 'gastos' : 'ingresos'}.
-        Toca una para editar su nombre, ícono o color.
+        {list.length} categoría{list.length === 1 ? '' : 's'} de{' '}
+        {tab === 'expense' ? 'gastos' : 'ingresos'}. Toca una para editar su nombre, ícono o color.
       </p>
 
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -77,7 +77,9 @@ export default function Categories() {
           >
             <EmojiBadge emoji={c.emoji} color={c.color} size="lg" />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[14px] leading-tight font-extrabold text-text">{c.name}</div>
+              <div className="truncate text-[14px] leading-tight font-extrabold text-text">
+                {c.name}
+              </div>
               <div className="mt-1 text-[11.5px] font-semibold text-muted">
                 {counts.get(c.id) ?? 0} movimiento{counts.get(c.id) === 1 ? '' : 's'}
               </div>

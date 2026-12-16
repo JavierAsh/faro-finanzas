@@ -1,17 +1,17 @@
+import { CalendarClock, Pencil, Plus, Repeat } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarClock, Pencil, Plus, Repeat } from 'lucide-react';
-import type { Recurring } from '../types';
-import { useApp } from '../store/AppProvider';
-import { FREQUENCY_LABEL } from '../lib/constants';
-import { daysUntil, formatDateShort, toBase } from '../lib/finance';
-import { cn } from '../lib/utils';
 import { EmojiBadge } from '../components/AccountIcon';
 import { Money } from '../components/Money';
 import { RecurringModal } from '../components/RecurringModal';
 import { Button } from '../components/ui/Button';
 import { Toggle } from '../components/ui/Controls';
 import { EmptyState } from '../components/ui/Feedback';
+import { FREQUENCY_LABEL } from '../lib/constants';
+import { daysUntil, formatDateShort, toBase } from '../lib/finance';
+import { cn } from '../lib/utils';
+import { useApp } from '../store/AppProvider';
+import type { Recurring } from '../types';
 
 function monthlyEquivalent(frequency: Recurring['frequency']): number {
   switch (frequency) {
@@ -99,7 +99,9 @@ export default function RecurringPage() {
             </div>
           </div>
           <div>
-            <div className="text-[11px] font-bold tracking-wide text-faint uppercase">Balance mensual</div>
+            <div className="text-[11px] font-bold tracking-wide text-faint uppercase">
+              Balance mensual
+            </div>
             <div
               className={cn(
                 'mt-1 text-[22px] leading-none font-extrabold tracking-tight',
@@ -223,13 +225,18 @@ export default function RecurringPage() {
                   {!r.active ? (
                     <>Próximo: {formatDateShort(r.nextDate)} (pausado)</>
                   ) : diff < 0 ? (
-                    <>Vencido hace {Math.abs(diff)} día{Math.abs(diff) === 1 ? '' : 's'} · {formatDateShort(r.nextDate)}</>
+                    <>
+                      Vencido hace {Math.abs(diff)} día{Math.abs(diff) === 1 ? '' : 's'} ·{' '}
+                      {formatDateShort(r.nextDate)}
+                    </>
                   ) : diff === 0 ? (
                     <>Vence hoy · {formatDateShort(r.nextDate)}</>
                   ) : diff === 1 ? (
                     <>Mañana · {formatDateShort(r.nextDate)}</>
                   ) : (
-                    <>Próximo: {formatDateShort(r.nextDate)} · en {diff} días</>
+                    <>
+                      Próximo: {formatDateShort(r.nextDate)} · en {diff} días
+                    </>
                   )}
                 </div>
 

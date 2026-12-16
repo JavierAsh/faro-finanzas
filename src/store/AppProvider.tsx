@@ -1,27 +1,15 @@
+import type { User } from '@supabase/supabase-js';
+import { parseISO } from 'date-fns';
 import {
   createContext,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from 'react';
-import type { User } from '@supabase/supabase-js';
-import { parseISO } from 'date-fns';
-import type {
-  AccountType,
-  AppData,
-  CategoryType,
-  DebtType,
-  Frequency,
-  Settings,
-  SyncStatus,
-  ThemeMode,
-  Transaction,
-  TxType,
-} from '../types';
 import { deleteCloudState, pullCloudState, pushCloudState } from '../lib/cloud';
 import {
   accountTransactionsCount,
@@ -40,6 +28,18 @@ import {
 } from '../lib/storage';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { formatMoney, roundTo, uid } from '../lib/utils';
+import type {
+  AccountType,
+  AppData,
+  CategoryType,
+  DebtType,
+  Frequency,
+  Settings,
+  SyncStatus,
+  ThemeMode,
+  Transaction,
+  TxType,
+} from '../types';
 
 /* ------------------------------- Tipos de entrada ------------------------------- */
 
@@ -153,7 +153,11 @@ interface AppContextValue {
   cloudLoadError: string | null;
   authReady: boolean;
   signIn: (email: string, password: string) => Promise<string | null>;
-  signUp: (email: string, password: string) => Promise<{ error: string | null; needsConfirmation: boolean }>;
+  signInWithGoogle: () => Promise<string | null>;
+  signUp: (
+    email: string,
+    password: string,
+  ) => Promise<{ error: string | null; needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
   syncNow: () => Promise<void>;
   retryLoad: () => void;
@@ -169,8 +173,25 @@ interface AppContextValue {
   updateSettings: (patch: Partial<Settings>) => void;
   setHideBalances: (hide: boolean) => void;
   refreshRates: (opts?: { silent?: boolean }) => Promise<boolean>;
-  addCurrency: (currency: { code: string; name: string; symbol: string; usdRate: number; suffix?: boolean; decimals?: number }) => boolean;
-  updateCurrency: (code: string, patch: Partial<{ name: string; symbol: string; usdRate: number; enabled: boolean; suffix: boolean; decimals: number }>) => boolean;
+  addCurrency: (currency: {
+    code: string;
+    name: string;
+    symbol: string;
+    usdRate: number;
+    suffix?: boolean;
+    decimals?: number;
+  }) => boolean;
+  updateCurrency: (
+    code: string,
+    patch: Partial<{
+      name: string;
+      symbol: string;
+      usdRate: number;
+      enabled: boolean;
+      suffix: boolean;
+      decimals: number;
+    }>,
+  ) => boolean;
   removeCurrency: (code: string) => boolean;
 
   // Cuentas
@@ -212,13 +233,22 @@ const AppContext = createContext<AppContextValue | null>(null);
 function authErrorEs(message: string): string {
   const m = message.toLowerCase();
   if (m.includes('invalid login credentials')) return 'Correo o contraseña incorrectos.';
-  if (m.includes('email not confirmed')) return 'Debes confirmar tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.';
-  if (m.includes('user already registered') || m.includes('already been registered')) return 'Ese correo ya está registrado. Inicia sesión.';
-  if (m.includes('password should be at least') || m.includes('password is too short')) return 'La contraseña debe tener al menos 6 caracteres.';
-  if (m.includes('unable to validate email') || m.includes('invalid email')) return 'El correo no es válido.';
-  if (m.includes('email rate limit') || m.includes('too many requests')) return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
-  if (m.includes('signups not allowed')) return 'El registro de nuevos usuarios está desactivado en tu proyecto de Supabase.';
-  if (m.includes('failed to fetch') || m.includes('networkerror')) return 'No se pudo conectar con Supabase. Revisa tu conexión.';
+  if (m.includes('email not confirmed'))
+    return 'Debes confirmar tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.';
+  if (m.includes('user already registered') || m.includes('already been registered'))
+    return 'Ese correo ya está registrado. Inicia sesión.';
+  if (m.includes('password should be at least') || m.includes('password is too short'))
+    return 'La contraseña debe tener al menos 6 caracteres.';
+  if (m.includes('unable to validate email') || m.includes('invalid email'))
+    return 'El correo no es válido.';
+  if (m.includes('email rate limit') || m.includes('too many requests'))
+    return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
+  if (m.includes('signups not allowed'))
+    return 'El registro de nuevos usuarios está desactivado en tu proyecto de Supabase.';
+  if (m.includes('provider is not enabled') || m.includes('unsupported provider'))
+    return 'El inicio de sesión con Google aún no está habilitado en Supabase.';
+  if (m.includes('failed to fetch') || m.includes('networkerror'))
+    return 'No se pudo conectar con Supabase. Revisa tu conexión.';
   return message;
 }
 
@@ -343,7 +373,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [cloudEnabled, toast],
+    [toast],
   );
 
   const schedulePush = useCallback(
@@ -355,7 +385,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void pushToCloud(snapshot);
       }, 700);
     },
-    [cloudEnabled, pushToCloud],
+    [pushToCloud],
   );
 
   const setAndPersist = useCallback(
@@ -401,7 +431,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     }
     setLoading(false);
-  }, [cloudEnabled, toast]);
+  }, [toast]);
 
   /* ------------------------------- Auth (Supabase) ------------------------------- */
 
@@ -447,10 +477,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       active = false;
       sub.subscription.unsubscribe();
     };
-  }, [cloudEnabled]);
+  }, []);
 
   /* ------------------------------- Cargar datos del usuario ------------------------------- */
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reloadKey se usa como disparador para reintentar la carga
   useEffect(() => {
     if (!cloudEnabled) return;
     if (!authReady) return;
@@ -498,7 +529,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
               await pushCloudState(userId, processed);
             } catch (pushErr) {
               if (cancelled) return;
-              const msg = pushErr instanceof Error ? pushErr.message : 'Error al guardar en la nube.';
+              const msg =
+                pushErr instanceof Error ? pushErr.message : 'Error al guardar en la nube.';
               setSyncStatus('error');
               setSyncError(msg);
             }
@@ -530,7 +562,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [cloudEnabled, authReady, user?.id, reloadKey, toast]);
+  }, [authReady, user?.id, reloadKey, toast]);
 
   useEffect(() => {
     return () => {
@@ -551,8 +583,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return error ? authErrorEs(error.message) : null;
   }, []);
 
+  const signInWithGoogle = useCallback(async (): Promise<string | null> => {
+    if (!supabase) return 'Supabase no está configurado.';
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
+    });
+    return error ? authErrorEs(error.message) : null;
+  }, []);
+
   const signUp = useCallback(
-    async (email: string, password: string): Promise<{ error: string | null; needsConfirmation: boolean }> => {
+    async (
+      email: string,
+      password: string,
+    ): Promise<{ error: string | null; needsConfirmation: boolean }> => {
       if (!supabase) return { error: 'Supabase no está configurado.', needsConfirmation: false };
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
@@ -601,13 +645,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSyncStatus('error');
       toast(msg, 'error');
     }
-  }, [cloudEnabled, setAndPersist, toast]);
+  }, [setAndPersist, toast]);
 
   /* ------------------------------- Onboarding / datos ------------------------------- */
 
   const completeOnboarding = useCallback(
     (name: string, baseCurrency: string, withDemo: boolean) => {
-      const next = withDemo ? createDemoState(name, baseCurrency) : createEmptyState(name, baseCurrency);
+      const next = withDemo
+        ? createDemoState(name, baseCurrency)
+        : createEmptyState(name, baseCurrency);
       if (userRef.current?.email) next.profile.email = userRef.current.email ?? undefined;
       next.updatedAt = new Date().toISOString();
       setAndPersist(next);
@@ -641,7 +687,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSyncError(null);
     setLastSyncedAt(null);
     setCloudLoadError(null);
-  }, [cloudEnabled, toast]);
+  }, [toast]);
 
   const loadDemo = useCallback(() => {
     const current = stateRef.current;
@@ -712,7 +758,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const rates = await fetchLiveRates();
         if (!rates) {
           if (!opts?.silent) {
-            toast('No se pudieron obtener las tasas. Revisa tu conexión e inténtalo de nuevo.', 'error');
+            toast(
+              'No se pudieron obtener las tasas. Revisa tu conexión e inténtalo de nuevo.',
+              'error',
+            );
           }
           return false;
         }
@@ -734,8 +783,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Autoactualización de tasas al cargar (máximo una vez cada 12 h)
   useEffect(() => {
-    if (!state || !state.settings.autoUpdateRates) return;
-    const last = state.settings.lastRatesUpdate ? new Date(state.settings.lastRatesUpdate).getTime() : 0;
+    if (!state?.settings.autoUpdateRates) return;
+    const last = state.settings.lastRatesUpdate
+      ? new Date(state.settings.lastRatesUpdate).getTime()
+      : 0;
     const stale = Date.now() - last > 12 * 60 * 60 * 1000;
     if (!stale) return;
     if (Date.now() - lastRatesAttemptRef.current < 30 * 60 * 1000) return;
@@ -744,7 +795,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [state, refreshRates]);
 
   const addCurrency = useCallback(
-    (currency: { code: string; name: string; symbol: string; usdRate: number; suffix?: boolean; decimals?: number }): boolean => {
+    (currency: {
+      code: string;
+      name: string;
+      symbol: string;
+      usdRate: number;
+      suffix?: boolean;
+      decimals?: number;
+    }): boolean => {
       const code = currency.code.trim().toUpperCase();
       if (!code) {
         toast('Escribe un código de moneda.', 'error');
@@ -782,7 +840,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateCurrency = useCallback(
     (
       code: string,
-      patch: Partial<{ name: string; symbol: string; usdRate: number; enabled: boolean; suffix: boolean; decimals: number }>,
+      patch: Partial<{
+        name: string;
+        symbol: string;
+        usdRate: number;
+        enabled: boolean;
+        suffix: boolean;
+        decimals: number;
+      }>,
     ): boolean => {
       const current = stateRef.current;
       if (!current) return false;
@@ -869,7 +934,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const acc = current.accounts.find((a) => a.id === id);
       if (!acc) return false;
       if (count > 0) {
-        toast('Esta cuenta tiene movimientos. Archívala para ocultarla sin perder el historial.', 'error');
+        toast(
+          'Esta cuenta tiene movimientos. Archívala para ocultarla sin perder el historial.',
+          'error',
+        );
         return false;
       }
       const recCount = current.recurring.filter((r) => r.accountId === id).length;
@@ -878,7 +946,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         d.recurring = d.recurring.filter((r) => r.accountId !== id);
       });
       if (recCount > 0) {
-        toast(`Cuenta eliminada. También se eliminaron ${recCount} recurrente${recCount === 1 ? '' : 's'} asociado${recCount === 1 ? '' : 's'}.`, 'info');
+        toast(
+          `Cuenta eliminada. También se eliminaron ${recCount} recurrente${recCount === 1 ? '' : 's'} asociado${recCount === 1 ? '' : 's'}.`,
+          'info',
+        );
       }
       return true;
     },
@@ -916,9 +987,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           note: input.note?.trim() || undefined,
           toAccountId: input.type === 'transfer' ? input.toAccountId : undefined,
           toAmount:
-            input.type === 'transfer'
-              ? roundTo(input.toAmount ?? input.amount, 2)
-              : undefined,
+            input.type === 'transfer' ? roundTo(input.toAmount ?? input.amount, 2) : undefined,
           toCurrency: input.type === 'transfer' ? input.toCurrency : undefined,
         };
         if (id) {
@@ -1102,7 +1171,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       mutate((d) => {
         if (id) {
           const debt = d.debts.find((x) => x.id === id);
-          if (debt) Object.assign(debt, input, { dueDate: input.dueDate || undefined, description: input.description?.trim() || undefined });
+          if (debt)
+            Object.assign(debt, input, {
+              dueDate: input.dueDate || undefined,
+              description: input.description?.trim() || undefined,
+            });
         } else {
           d.debts.push({
             ...input,
@@ -1140,7 +1213,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return false;
       }
       if (input.amount > remaining + 0.005) {
-        toast(`El monto no puede superar el saldo pendiente (${formatMoney(remaining, debt.currency, current.settings.currencies)}).`, 'error');
+        toast(
+          `El monto no puede superar el saldo pendiente (${formatMoney(remaining, debt.currency, current.settings.currencies)}).`,
+          'error',
+        );
         return false;
       }
       if (input.accountId) {
@@ -1158,17 +1234,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (input.accountId) {
           const acc = d.accounts.find((a) => a.id === input.accountId);
           if (acc) {
-            const txType: 'income' | 'expense' = target.type === 'receivable' ? 'income' : 'expense';
+            const txType: 'income' | 'expense' =
+              target.type === 'receivable' ? 'income' : 'expense';
             const category =
               txType === 'income'
-                ? d.categories.find((c) => c.id === 'cat-collections') ??
-                  d.categories.find((c) => c.type === 'income' && c.name.toLowerCase().includes('cobro')) ??
-                  d.categories.find((c) => c.type === 'income')
-                : d.categories.find((c) => c.id === 'cat-debt') ??
-                  d.categories.find((c) => c.type === 'expense' && c.name.toLowerCase().includes('deuda')) ??
-                  d.categories.find((c) => c.type === 'expense');
+                ? (d.categories.find((c) => c.id === 'cat-collections') ??
+                  d.categories.find(
+                    (c) => c.type === 'income' && c.name.toLowerCase().includes('cobro'),
+                  ) ??
+                  d.categories.find((c) => c.type === 'income'))
+                : (d.categories.find((c) => c.id === 'cat-debt') ??
+                  d.categories.find(
+                    (c) => c.type === 'expense' && c.name.toLowerCase().includes('deuda'),
+                  ) ??
+                  d.categories.find((c) => c.type === 'expense'));
             const converted = roundTo(
-              (input.amount / (d.settings.currencies.find((c) => c.code === target.currency)?.usdRate || 1)) *
+              (input.amount /
+                (d.settings.currencies.find((c) => c.code === target.currency)?.usdRate || 1)) *
                 (d.settings.currencies.find((c) => c.code === acc.currency)?.usdRate || 1),
               2,
             );
@@ -1218,7 +1300,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       mutate((d) => {
         if (id) {
           const r = d.recurring.find((x) => x.id === id);
-          if (r) Object.assign(r, input, { anchorDay: anchor, note: input.note?.trim() || undefined });
+          if (r)
+            Object.assign(r, input, { anchorDay: anchor, note: input.note?.trim() || undefined });
         } else {
           d.recurring.push({
             ...input,
@@ -1305,6 +1388,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cloudLoadError,
       authReady,
       signIn,
+      signInWithGoogle,
       signUp,
       signOut,
       syncNow,
@@ -1348,7 +1432,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toasts,
       toast,
       dismissToast,
-      cloudEnabled,
       user,
       syncStatus,
       syncError,
@@ -1356,6 +1439,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cloudLoadError,
       authReady,
       signIn,
+      signInWithGoogle,
       signUp,
       signOut,
       syncNow,

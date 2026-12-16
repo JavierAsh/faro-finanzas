@@ -44,7 +44,9 @@ La app queda disponible en `http://localhost:5173`. Para trabajar con Supabase n
 4. Sigue las convenciones de [`AGENTS.md`](AGENTS.md): interfaz en español, Tailwind con tokens semánticos, TypeScript estricto, redondeo monetario a 2 decimales y fechas `YYYY-MM-DD`.
 5. Verifica antes de subir:
    ```bash
+   npm run lint
    npm run typecheck
+   npm test
    npm run build
 
    # En otra terminal:
@@ -53,7 +55,7 @@ La app queda disponible en `http://localhost:5173`. Para trabajar con Supabase n
    npm run test:e2e
    ```
 6. Si el cambio es visible para el usuario, añade una entrada en [`CHANGELOG.md`](CHANGELOG.md) bajo `[Unreleased]`. No cambies la versión ni crees releases en un PR normal.
-7. Abre un **pull request** hacia `main` completando la plantilla. El CI ejecutará build, auditoría de dependencias de producción, E2E y CodeQL; Vercel generará un preview automático.
+7. Abre un **pull request** hacia `main` completando la plantilla. El CI ejecutará lint, tests unitarios, typecheck, build, auditoría de dependencias de producción, E2E y CodeQL; Vercel generará un preview automático.
 
 ## Convenciones de commits
 
@@ -77,9 +79,9 @@ Tipos frecuentes: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `
 - **Estilos:** Tailwind CSS 4 y tokens definidos en `src/index.css` (`bg-surface`, `text-muted`, `border-border`, `text-primary`…). Reutiliza los componentes de `src/components/ui/`.
 - **Formularios:** sigue el patrón de los modales existentes (estado local, validación con mensaje y `toast` al guardar).
 - **Monedas y fechas:** usa `formatMoney`/`<Money>`, `roundTo` y los helpers de `src/lib/finance.ts`.
+- **Gráficos:** son componentes SVG/HTML propios en `src/components/charts.tsx`; no añadas librerías de gráficos pesadas sin justificarlo.
+- **Calidad:** el proyecto usa **Biome** para lint/formato (`npm run lint`, `npm run lint:fix`) y **Vitest** para tests unitarios (`npm test`). La lógica nueva de dominio debe incluir tests en `src/lib/*.test.ts`.
 - **Textos:** español claro y consistente con la interfaz existente.
-
-No hay un linter obligatorio configurado todavía; si propones uno, hazlo en un PR separado para no mezclar ruido con cambios funcionales.
 
 ## Pull requests
 

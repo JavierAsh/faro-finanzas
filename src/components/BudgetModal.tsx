@@ -1,13 +1,13 @@
-import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import type { Budget } from '../types';
-import { useApp } from '../store/AppProvider';
+import { useState } from 'react';
 import { getCurrency, parseAmount } from '../lib/utils';
-import { Modal } from './ui/Modal';
+import { useApp } from '../store/AppProvider';
+import type { Budget } from '../types';
+import { EmojiBadge } from './AccountIcon';
 import { Button } from './ui/Button';
 import { Field } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
-import { EmojiBadge } from './AccountIcon';
+import { Modal } from './ui/Modal';
 
 export function BudgetModal({
   open,
@@ -20,7 +20,9 @@ export function BudgetModal({
 }) {
   const { state } = useApp();
   if (!state) return null;
-  return <BudgetForm key={budget?.id ?? 'new'} open={open} onClose={onClose} budget={budget ?? null} />;
+  return (
+    <BudgetForm key={budget?.id ?? 'new'} open={open} onClose={onClose} budget={budget ?? null} />
+  );
 }
 
 function BudgetForm({
@@ -113,7 +115,10 @@ function BudgetForm({
             </div>
           ) : (
             <>
-              <Field label="Categoría" hint={budget ? 'La categoría no se puede cambiar al editar.' : undefined}>
+              <Field
+                label="Categoría"
+                hint={budget ? 'La categoría no se puede cambiar al editar.' : undefined}
+              >
                 <select
                   className="field"
                   aria-label="Categoría"
@@ -154,7 +159,6 @@ function BudgetForm({
                       aria-label="Límite mensual"
                       value={limitStr}
                       onChange={(e) => setLimitStr(e.target.value)}
-                      autoFocus
                     />
                   </div>
                 </Field>

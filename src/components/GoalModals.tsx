@@ -1,14 +1,14 @@
-import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import type { Goal } from '../types';
-import { useApp } from '../store/AppProvider';
+import { useState } from 'react';
 import { COLOR_PALETTE, EMOJI_OPTIONS } from '../lib/constants';
-import { formatMoney, getCurrency, parseAmount, cn, colorAlpha } from '../lib/utils';
 import { goalSaved, todayISO } from '../lib/finance';
-import { Modal } from './ui/Modal';
+import { cn, colorAlpha, formatMoney, getCurrency, parseAmount } from '../lib/utils';
+import { useApp } from '../store/AppProvider';
+import type { Goal } from '../types';
 import { Button } from './ui/Button';
 import { ColorPicker, Field } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
+import { Modal } from './ui/Modal';
 
 /* ------------------------------- Crear / editar meta ------------------------------- */
 
@@ -136,7 +136,6 @@ function GoalForm({
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={60}
-              autoFocus
             />
           </Field>
 
@@ -341,7 +340,6 @@ function ContributionForm({
               aria-label={mode === 'add' ? 'Monto a abonar' : 'Monto a retirar'}
               value={amountStr}
               onChange={(e) => setAmountStr(e.target.value)}
-              autoFocus
             />
             <span className="text-xs font-bold text-faint">{currency}</span>
           </div>
@@ -349,7 +347,12 @@ function ContributionForm({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Fecha">
-            <input type="date" className="field" value={date} onChange={(e) => setDate(e.target.value)} />
+            <input
+              type="date"
+              className="field"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
           </Field>
           <Field label="Nota (opcional)">
             <input

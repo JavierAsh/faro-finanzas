@@ -1,13 +1,7 @@
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 export type AccountType =
-  | 'bank'
-  | 'cash'
-  | 'wallet'
-  | 'savings'
-  | 'credit'
-  | 'investment'
-  | 'crypto';
+  'bank' | 'cash' | 'wallet' | 'savings' | 'credit' | 'investment' | 'crypto';
 
 export type TxType = 'income' | 'expense' | 'transfer';
 export type CategoryType = 'income' | 'expense';

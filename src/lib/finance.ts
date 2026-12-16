@@ -6,13 +6,13 @@ import {
   endOfMonth,
   format,
   getDaysInMonth,
+  isValid,
   parseISO,
   setDate,
   startOfMonth,
   startOfYear,
   subDays,
   subMonths,
-  isValid,
 } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type {
@@ -48,7 +48,7 @@ export function parseDateSafe(value: string | undefined | null): Date | null {
 export function formatDateShort(iso: string | undefined | null, fallback = '—'): string {
   const d = parseDateSafe(iso);
   if (!d) return fallback;
-  return format(d, "d MMM yyyy", { locale: es }).replace('.', '');
+  return format(d, 'd MMM yyyy', { locale: es }).replace('.', '');
 }
 
 export function formatDateMedium(iso: string | undefined | null, fallback = '—'): string {
@@ -90,7 +90,11 @@ export function daysUntil(iso: string): number {
   return differenceInCalendarDays(d, startToday);
 }
 
-export function advanceRecurringDate(iso: string, frequency: Frequency, anchorDay?: number): string {
+export function advanceRecurringDate(
+  iso: string,
+  frequency: Frequency,
+  anchorDay?: number,
+): string {
   const d = parseDateSafe(iso);
   if (!d) return iso;
   const anchor = anchorDay ?? d.getDate();
@@ -279,7 +283,12 @@ export function financialSummary(data: AppData) {
     if (bal < 0) debt += bal;
     else liquid += bal;
   }
-  return { liquid: roundTo(liquid, 2), debt: roundTo(debt, 2), net: roundTo(liquid + debt, 2), currency: base };
+  return {
+    liquid: roundTo(liquid, 2),
+    debt: roundTo(debt, 2),
+    net: roundTo(liquid + debt, 2),
+    currency: base,
+  };
 }
 
 /* ------------------------------- Transacciones ------------------------------- */
@@ -290,7 +299,11 @@ export interface IncomeExpense {
   net: number;
 }
 
-export function incomeExpenseBetween(data: AppData, fromISO: string, toISOStr: string): IncomeExpense {
+export function incomeExpenseBetween(
+  data: AppData,
+  fromISO: string,
+  toISOStr: string,
+): IncomeExpense {
   let income = 0;
   let expense = 0;
   for (const t of data.transactions) {
@@ -298,10 +311,17 @@ export function incomeExpenseBetween(data: AppData, fromISO: string, toISOStr: s
     if (t.type === 'income') income += toBase(t.amount, t.currency, data);
     else if (t.type === 'expense') expense += toBase(t.amount, t.currency, data);
   }
-  return { income: roundTo(income, 2), expense: roundTo(expense, 2), net: roundTo(income - expense, 2) };
+  return {
+    income: roundTo(income, 2),
+    expense: roundTo(expense, 2),
+    net: roundTo(income - expense, 2),
+  };
 }
 
-export function describeTransaction(t: Transaction, data: AppData): {
+export function describeTransaction(
+  t: Transaction,
+  data: AppData,
+): {
   title: string;
   emoji: string;
   color: string;
@@ -309,7 +329,11 @@ export function describeTransaction(t: Transaction, data: AppData): {
   if (t.type === 'transfer') {
     const from = data.accounts.find((a) => a.id === t.accountId)?.name ?? 'Cuenta';
     const to = data.accounts.find((a) => a.id === t.toAccountId)?.name ?? 'Cuenta';
-    return { title: t.note?.trim() || `Transferencia ${from} → ${to}`, emoji: '⇄', color: '#3B82F6' };
+    return {
+      title: t.note?.trim() || `Transferencia ${from} → ${to}`,
+      emoji: '⇄',
+      color: '#3B82F6',
+    };
   }
   const cat = data.categories.find((c) => c.id === t.categoryId);
   return {
@@ -440,7 +464,11 @@ export function categoryBreakdown(
   for (const [catId, amount] of totals) {
     const category = data.categories.find((c) => c.id === catId) ?? { ...UNCATEGORIZED, type };
     if (amount <= 0) continue;
-    slices.push({ category, amount: roundTo(amount, 2), pct: grand > 0 ? (amount / grand) * 100 : 0 });
+    slices.push({
+      category,
+      amount: roundTo(amount, 2),
+      pct: grand > 0 ? (amount / grand) * 100 : 0,
+    });
   }
   return slices.sort((a, b) => b.amount - a.amount);
 }
@@ -469,7 +497,10 @@ export function netWorthSeries(data: AppData, count = 6, now = new Date()): NetW
 
 /* ------------------------------- Recurrentes ------------------------------- */
 
-export function processRecurring(data: AppData, today = todayISO()): { data: AppData; created: number } {
+export function processRecurring(
+  data: AppData,
+  today = todayISO(),
+): { data: AppData; created: number } {
   const next = structuredClone(data);
   let created = 0;
   const now = new Date().toISOString();

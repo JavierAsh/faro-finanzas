@@ -1,9 +1,4 @@
-import { useMemo, useState } from 'react';
-import {
-  addMonths,
-  differenceInCalendarDays,
-  startOfMonth,
-} from 'date-fns';
+import { addMonths, differenceInCalendarDays, startOfMonth } from 'date-fns';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -12,10 +7,16 @@ import {
   PieChart as PieChartIcon,
   Sparkles,
 } from 'lucide-react';
-import { useApp } from '../store/AppProvider';
+import { useMemo, useState } from 'react';
+import { CashflowChart, CategoryDonut, NetWorthChart } from '../components/charts';
 import { useShell } from '../components/layout/AppShell';
+import { Money } from '../components/Money';
+import { TransactionRow } from '../components/TransactionRow';
+import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/Feedback';
 import {
-  PERIOD_OPTIONS,
+  type CashflowPoint,
+  type CategorySlice,
   categoryBreakdown,
   describeTransaction,
   formatDateShort,
@@ -24,17 +25,12 @@ import {
   monthBounds,
   monthShortLabel,
   netWorthSeries,
-  toBase,
-  type CashflowPoint,
-  type CategorySlice,
+  PERIOD_OPTIONS,
   type PeriodPreset,
+  toBase,
 } from '../lib/finance';
 import { cn, formatMoney } from '../lib/utils';
-import { Money } from '../components/Money';
-import { CashflowChart, CategoryDonut, NetWorthChart } from '../components/charts';
-import { TransactionRow } from '../components/TransactionRow';
-import { Button } from '../components/ui/Button';
-import { EmptyState } from '../components/ui/Feedback';
+import { useApp } from '../store/AppProvider';
 
 function combineSlices(slices: CategorySlice[], max = 6): CategorySlice[] {
   if (slices.length <= max) return slices;
@@ -56,13 +52,7 @@ function combineSlices(slices: CategorySlice[], max = 6): CategorySlice[] {
   ];
 }
 
-function DeltaBadge({
-  value,
-  upIsGood,
-}: {
-  value: number | null;
-  upIsGood: boolean;
-}) {
+function DeltaBadge({ value, upIsGood }: { value: number | null; upIsGood: boolean }) {
   if (value === null || !Number.isFinite(value)) {
     return <span className="text-[11px] font-semibold text-faint">Sin comparación</span>;
   }
@@ -290,7 +280,8 @@ export default function Analytics() {
           <div className="mt-3 text-[11.5px] font-semibold text-muted">
             {savingsRate !== null ? (
               <>
-                Tasa de ahorro: <span className="font-extrabold text-text">{savingsRate.toFixed(0)}%</span>
+                Tasa de ahorro:{' '}
+                <span className="font-extrabold text-text">{savingsRate.toFixed(0)}%</span>
               </>
             ) : (
               'Sin ingresos en el período'
@@ -334,10 +325,13 @@ export default function Analytics() {
               <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h3 className="text-[15px] font-extrabold tracking-tight text-text">
-                    {period.monthCount === 1 ? 'Ingresos vs. gastos por semana' : 'Ingresos vs. gastos por mes'}
+                    {period.monthCount === 1
+                      ? 'Ingresos vs. gastos por semana'
+                      : 'Ingresos vs. gastos por mes'}
                   </h3>
                   <p className="mt-0.5 text-[12px] font-medium text-muted">
-                    {period.label} · {formatDateShort(period.from)} – {formatDateShort(period.to)} · {base}
+                    {period.label} · {formatDateShort(period.from)} – {formatDateShort(period.to)} ·{' '}
+                    {base}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-[11.5px] font-bold text-muted">
@@ -450,13 +444,15 @@ export default function Analytics() {
                   <h3 className="text-[15px] leading-tight font-extrabold tracking-tight text-text">
                     Lo que dicen tus números
                   </h3>
-                  <p className="text-[11.5px] font-semibold text-muted">Resumen automático de {period.label.toLowerCase()}</p>
+                  <p className="text-[11.5px] font-semibold text-muted">
+                    Resumen automático de {period.label.toLowerCase()}
+                  </p>
                 </div>
               </div>
               <div className="grid gap-2.5 md:grid-cols-2">
-                {insights.map((ins, i) => (
+                {insights.map((ins) => (
                   <div
-                    key={i}
+                    key={ins.text}
                     className={cn(
                       'flex items-start gap-3 rounded-2xl border px-3.5 py-3 text-[13px] leading-relaxed font-semibold',
                       ins.tone === 'good' && 'border-primary/20 bg-primary-soft/60 text-text',

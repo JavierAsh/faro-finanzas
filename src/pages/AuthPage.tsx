@@ -1,16 +1,49 @@
-import { useState, type FormEvent } from 'react';
-import { ArrowRight, BarChart3, Cloud, Eye, EyeOff, Lock, Mail, ShieldCheck, Wallet } from 'lucide-react';
-import { useApp } from '../store/AppProvider';
+import {
+  ArrowRight,
+  BarChart3,
+  Cloud,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Wallet,
+} from 'lucide-react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { Button } from '../components/ui/Button';
 import { Segmented } from '../components/ui/Controls';
-import { BrandPanel } from './Onboarding';
-import { APP_VERSION_LABEL, IS_BETA } from '../lib/version';
 import { cn } from '../lib/utils';
+import { APP_VERSION_LABEL, IS_BETA } from '../lib/version';
+import { useApp } from '../store/AppProvider';
+import { BrandPanel } from './Onboarding';
 
 type Mode = 'signin' | 'signup';
 
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.58v2.97h3.86c2.26-2.09 3.56-5.17 3.56-8.79z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-2.97c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A11.99 11.99 0 0 0 12 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.27 14.32A7.19 7.19 0 0 1 4.89 12c0-.8.14-1.58.38-2.32V6.59H1.29A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.29 5.41l3.98-3.09z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.73c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.69 1.29 6.59l3.98 3.09C6.22 6.84 8.87 4.73 12 4.73z"
+      />
+    </svg>
+  );
+}
+
 export default function AuthPage() {
-  const { signIn, signUp } = useApp();
+  const { signIn, signInWithGoogle, signUp } = useApp();
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -18,6 +51,50 @@ export default function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+
+  // Si Supabase/Google redirige de vuelta con un error de OAuth, muéstralo y limpia la URL.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const oauthError =
+      params.get('error_description') ??
+      hash.get('error_description') ??
+      params.get('error') ??
+      hash.get('error');
+    if (!oauthError) return;
+    setError(
+      `No se pudo completar el inicio de sesión con Google: ${oauthError.replace(/\+/g, ' ')}`,
+    );
+    params.delete('error');
+    params.delete('error_description');
+    params.delete('error_code');
+    hash.delete('error');
+    hash.delete('error_description');
+    hash.delete('error_code');
+    const query = params.toString();
+    window.history.replaceState(
+      {},
+      '',
+      `${window.location.pathname}${query ? `?${query}` : ''}${hash.toString() ? `#${hash.toString()}` : ''}`,
+    );
+  }, []);
+
+  const handleGoogle = async () => {
+    setError(null);
+    setInfo(null);
+    setGoogleBusy(true);
+    try {
+      const err = await signInWithGoogle();
+      if (err) {
+        setError(err);
+        setGoogleBusy(false);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo iniciar sesión con Google.');
+      setGoogleBusy(false);
+    }
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -114,7 +191,34 @@ export default function AuthPage() {
               />
             </div>
 
-            <form onSubmit={submit} className="mt-5 space-y-4">
+            <div className="mt-5">
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                className="w-full"
+                onClick={handleGoogle}
+                disabled={busy || googleBusy}
+              >
+                {googleBusy ? (
+                  <>
+                    <span className="h-4 w-4 animate-spinner rounded-full border-2 border-current border-t-transparent" />
+                    Redirigiendo a Google…
+                  </>
+                ) : (
+                  <>
+                    <GoogleIcon />
+                    Continuar con Google
+                  </>
+                )}
+              </Button>
+              <div className="my-5 flex items-center gap-3 text-[11px] font-bold tracking-wider text-faint uppercase">
+                <span className="h-px flex-1 bg-border" />o con tu correo
+                <span className="h-px flex-1 bg-border" />
+              </div>
+            </div>
+
+            <form onSubmit={submit} className="space-y-4">
               <label className="block">
                 <span className="mb-1.5 block text-[12.5px] font-bold tracking-wide text-muted">
                   Correo electrónico

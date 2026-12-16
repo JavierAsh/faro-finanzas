@@ -13,7 +13,7 @@
 
 **Faro** es una aplicación web instalable (PWA) de finanzas personales pensada para Venezuela: reúne tus cuentas en bolívares, dólares, euros y cripto, tus gastos e ingresos, presupuestos, metas de ahorro, deudas y cobros, movimientos recurrentes y analíticas en un solo lugar.
 
-> **Estado:** `v1.0.0-beta.1` · Fase beta · [Demo en vivo](https://faro-finanzas-chi.vercel.app) · [Releases](https://github.com/JavierAsh/faro-finanzas/releases)
+> **Estado:** `v1.0.0-beta.2` · Fase beta · [Demo en vivo](https://faro-finanzas-chi.vercel.app) · [Releases](https://github.com/JavierAsh/faro-finanzas/releases)
 
 ![Pantalla de inicio de Faro](docs/screenshot.png)
 
@@ -58,18 +58,20 @@ Es un proyecto independiente inspirado en apps de finanzas personales como Rial;
 - **Categorías:** personalizables (nombre, emoji, color); si eliminas una categoría en uso, sus movimientos pasan a “Otros”.
 - **Ajustes:** perfil, tema claro/oscuro/sistema, moneda base, monedas habilitadas y tasas editables, actualización automática de tasas, monedas personalizadas, ocultar saldos, respaldo/importación JSON, datos de ejemplo y reinicio total.
 - **PWA:** service worker, instalación en el dispositivo y uso offline en modo local.
+- **Rendimiento móvil:** gráficos SVG/HTML propios (sin librería de charts), fuentes limitadas a los subsets latin/latin-ext, páginas y vendors separados en chunks y precaché PWA por debajo de 1 MB.
 - **Privacidad:** en modo local los datos viven en `localStorage`; con Supabase, cada usuario solo puede leer y escribir su propio documento gracias a RLS.
+- **Acceso:** correo y contraseña, o **Continuar con Google** (OAuth) cuando el proveedor está habilitado en Supabase. Los correos de confirmación se envían desde Supabase Auth (compatible con Resend como SMTP).
 
 ## Stack tecnológico
 
 | Capa | Tecnología |
 | --- | --- |
-| Interfaz | React 19, TypeScript, Tailwind CSS 4, lucide-react, Recharts |
-| Build | Vite 6, `vite-plugin-pwa` |
+| Interfaz | React 19, TypeScript 7, Tailwind CSS 4, lucide-react, gráficos SVG/HTML propios |
+| Build | Vite 8, `vite-plugin-pwa` 2 |
 | Enrutado y estado | React Router 7, contexto propio (`AppProvider`) |
 | Fechas y formato | date-fns (locale `es`), `Intl.NumberFormat('es-VE')` |
-| Nube (opcional) | Supabase Auth + Postgres con RLS (`supabase-js`) |
-| Pruebas | Playwright (E2E), `tsc` (typecheck) |
+| Nube (opcional) | Supabase Auth + Postgres con RLS (`supabase-js`), Google OAuth, Resend SMTP |
+| Calidad | Biome (lint + formato), Vitest (tests unitarios), Playwright (E2E), `tsc` |
 | Despliegue | Vercel (CI/CD desde GitHub) |
 
 ## Empezar en local
@@ -114,6 +116,37 @@ Supabase es **opcional**. Si quieres sincronización en la nube y acceso desde v
    - Por defecto **Confirm email** está activo: al registrarte recibirás un correo de confirmación. Para desarrollo local puedes desactivarlo en *Authentication → Sign In / Providers*.
    - Si ya tenías datos en modo local, expórtalos desde *Ajustes → Exportar respaldo* e impórtalos con tu cuenta iniciada.
 
+### Inicio de sesión con Google (OAuth)
+
+La app ya incluye el botón **Continuar con Google**; para activarlo necesitas credenciales OAuth propias:
+
+1. En [Google Cloud Console](https://console.cloud.google.com/), crea un proyecto y configura la pantalla de consentimiento OAuth (*External*), con el nombre de la app y tu correo de soporte.
+2. En **APIs & Services → Credentials**, crea un **OAuth client ID** de tipo *Web application*.
+3. Agrega como **Authorized redirect URI**:
+   `https://<ref>.supabase.co/auth/v1/callback`
+   (por ejemplo, `https://kczuenvofhcdlqatmwam.supabase.co/auth/v1/callback`).
+   Como *Authorized JavaScript origin* agrega `https://faro-finanzas-chi.vercel.app` y, si pruebas en local, `http://localhost:5173`.
+4. En Supabase, ve a *Authentication → Sign In / Providers → Google*, habilita el proveedor y pega el **Client ID** y **Client Secret**.
+5. Verifica que la URL de producción esté permitida en *Authentication → URL Configuration → Redirect URLs*.
+
+La app redirige a Google y vuelve al origen actual (`window.location.origin`); Supabase completa el intercambio de sesión automáticamente.
+
+### Correos transaccionales con Resend
+
+Supabase Auth envía los correos de confirmación y recuperación. Para usar [Resend](https://resend.com) como proveedor SMTP:
+
+1. Verifica un dominio en Resend (agregando los registros DNS que indique) y crea una **API key** con permiso de envío.
+2. En Supabase, abre la configuración SMTP de Auth (*Authentication → Emails → SMTP Settings* o *Project Settings → Authentication → SMTP*) y habilita **Custom SMTP** con:
+   - **Host:** `smtp.resend.com`
+   - **Port:** `465` (SSL) o `587` (STARTTLS)
+   - **Username:** `resend`
+   - **Password:** tu API key de Resend (`re_...`)
+   - **Sender email:** una dirección de tu dominio verificado (ej. `no-reply@tudominio.com`)
+   - **Sender name:** `Faro`
+3. Envía un correo de prueba desde Supabase y prueba un registro real.
+
+> Nota: `onboarding@resend.dev` solo sirve para pruebas limitadas a tu propia cuenta; para una app pública necesitas un dominio verificado. También puedes personalizar las plantillas de correo en *Authentication → Emails*.
+
 ### Modelo de datos
 
 `public.faro_states` guarda un documento JSON versionado por usuario (`user_id uuid primary key`, `data jsonb`, `updated_at timestamptz`). Es intencionalmente simple para uso personal: permite respaldos de un solo archivo y sincronización sin migraciones complejas. Si el proyecto crece a funcionalidades colaborativas, se puede normalizar en tablas relacionales.
@@ -129,12 +162,18 @@ La app guarda una caché local por usuario y sube los cambios con un pequeño de
 | `npm run build` | Typecheck (`tsc -b`) y build de producción en `dist/`. |
 | `npm run preview` | Sirve el build de producción. |
 | `npm run typecheck` | Solo verificación de TypeScript. |
+| `npm run lint` | Revisa lint y formato con Biome (sin modificar archivos). |
+| `npm run lint:fix` | Corrige automáticamente lint y formato con Biome. |
+| `npm run format` | Formatea el código con Biome. |
+| `npm test` | Tests unitarios con Vitest (`src/lib/*.test.ts`). |
+| `npm run test:watch` | Vitest en modo watch. |
 | `npm run test:e2e` | Suite end-to-end con Playwright contra un servidor local. |
+| `npm run check` | Ejecuta lint + typecheck + tests unitarios. |
 
 ## Pruebas
 
 ```bash
-npm run typecheck
+npm run check
 npm run build
 
 # En una terminal:
@@ -144,7 +183,8 @@ npm run dev:local -- --port 5173 --strictPort
 npm run test:e2e
 ```
 
-`scripts/e2e.mjs` recorre en modo local: onboarding, cuentas, gastos/ingresos/transferencias, filtros y edición, presupuestos, metas, deudas y cobros, recurrentes manuales y automáticos, categorías, ajustes, tasas, tema oscuro, ocultar saldos, exportar/importar respaldo y reinicio.
+- **Tests unitarios (Vitest):** cubren utilidades de dinero/formato y lógica de dominio en `src/lib/utils.test.ts` y `src/lib/finance.test.ts` (conversiones, saldos, presupuestos, recurrentes, metas, deudas y alertas).
+- **E2E (Playwright):** `scripts/e2e.mjs` recorre en modo local onboarding, cuentas, gastos/ingresos/transferencias, filtros y edición, presupuestos, metas, deudas y cobros, recurrentes manuales y automáticos, categorías, ajustes, tasas, tema oscuro, ocultar saldos, exportar/importar respaldo y reinicio. Las respuestas de `ve.dolarapi.com` se simulan con tasas fijas para que la suite sea determinista.
 
 Requisitos para E2E: servidor en `http://localhost:5173` (o `BASE_URL`) y navegadores de Playwright instalados (`npx playwright install chromium`). Variables opcionales: `BASE_URL`, `SHOT_DIR` (por defecto `screenshots/`) y `CHROMIUM_PATH`.
 
@@ -152,7 +192,7 @@ Requisitos para E2E: servidor en `http://localhost:5173` (o `BASE_URL`) y navega
 
 Un único workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) se ejecuta en cada push a `main`, en cada pull request y de forma manual:
 
-- **build:** `npm ci`, auditoría de dependencias de producción, typecheck, build y verificación de artefactos PWA.
+- **build:** `npm ci`, auditoría de dependencias de producción, lint/formato con Biome, typecheck, tests unitarios con Vitest, build y verificación de artefactos PWA.
 - **e2e:** instala Chromium de Playwright, levanta el servidor local y ejecuta la suite completa; sube capturas si falla.
 - **codeql:** análisis estático de seguridad para JavaScript/TypeScript.
 
@@ -160,7 +200,7 @@ El workflow usa concurrencia para cancelar ejecuciones anteriores de la misma ra
 
 ## Versionado y releases
 
-Faro sigue [Semantic Versioning](https://semver.org/lang/es/). Durante la fase beta las versiones usan el sufijo `-beta.N` (actualmente **`1.0.0-beta.1`**).
+Faro sigue [Semantic Versioning](https://semver.org/lang/es/). Durante la fase beta las versiones usan el sufijo `-beta.N` (actualmente **`1.0.0-beta.2`**).
 
 - La versión vive en `package.json` y Vite la inyecta en la app como `__APP_VERSION__` (`src/lib/version.ts`).
 - La pantalla de acceso, el onboarding, la barra lateral y *Ajustes → Acerca de* muestran la versión y el canal (`Beta` / `Estable`).

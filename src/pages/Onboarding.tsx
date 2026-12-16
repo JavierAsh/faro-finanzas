@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
 import { ArrowRight, BarChart3, Cloud, Globe2, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
-import { useApp } from '../store/AppProvider';
+import { type ReactNode, useState } from 'react';
 import { Button } from '../components/ui/Button';
-import { APP_VERSION_LABEL, IS_BETA } from '../lib/version';
 import { cn } from '../lib/utils';
+import { APP_VERSION_LABEL, IS_BETA } from '../lib/version';
+import { useApp } from '../store/AppProvider';
 
 const BASE_OPTIONS = [
   { code: 'USD', symbol: '$', name: 'Dólar' },
@@ -161,7 +161,9 @@ export default function Onboarding() {
                         >
                           {opt.symbol}
                         </span>
-                        <span className="mt-2 text-[13px] font-extrabold text-text">{opt.code}</span>
+                        <span className="mt-2 text-[13px] font-extrabold text-text">
+                          {opt.code}
+                        </span>
                         <span className="text-[11px] font-semibold text-muted">{opt.name}</span>
                       </button>
                     );
@@ -177,7 +179,12 @@ export default function Onboarding() {
                   Empezar desde cero
                   <ArrowRight className="h-4 w-4" />
                 </Button>
-                <Button size="lg" variant="secondary" className="w-full" onClick={() => start(true)}>
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => start(true)}
+                >
                   <Sparkles className="h-4 w-4 text-primary" />
                   Explorar con datos de ejemplo
                 </Button>

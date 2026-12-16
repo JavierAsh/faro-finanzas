@@ -1,13 +1,13 @@
-import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import type { Debt, DebtType } from '../types';
-import { useApp } from '../store/AppProvider';
-import { convert, formatMoney, getCurrency, parseAmount, roundTo } from '../lib/utils';
+import { useState } from 'react';
 import { debtPaid, debtRemaining, formatDateShort, todayISO } from '../lib/finance';
-import { Modal } from './ui/Modal';
+import { convert, formatMoney, getCurrency, parseAmount, roundTo } from '../lib/utils';
+import { useApp } from '../store/AppProvider';
+import type { Debt, DebtType } from '../types';
 import { Button } from './ui/Button';
 import { Field, Segmented } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
+import { Modal } from './ui/Modal';
 
 /* ------------------------------- Crear / editar deuda ------------------------------- */
 
@@ -100,7 +100,14 @@ function DebtForm({
       },
       debt?.id,
     );
-    toast(debt ? 'Registro actualizado.' : type === 'receivable' ? 'Cobro pendiente creado.' : 'Deuda creada.', 'success');
+    toast(
+      debt
+        ? 'Registro actualizado.'
+        : type === 'receivable'
+          ? 'Cobro pendiente creado.'
+          : 'Deuda creada.',
+      'success',
+    );
     onClose();
   };
 
@@ -109,7 +116,9 @@ function DebtForm({
       <Modal
         open={open}
         onClose={onClose}
-        title={debt ? 'Editar registro' : type === 'receivable' ? 'Nuevo cobro pendiente' : 'Nueva deuda'}
+        title={
+          debt ? 'Editar registro' : type === 'receivable' ? 'Nuevo cobro pendiente' : 'Nueva deuda'
+        }
         subtitle={
           type === 'receivable'
             ? 'Alguien te debe dinero. Lleva el control de lo que te van pagando.'
@@ -159,7 +168,6 @@ function DebtForm({
                 value={person}
                 onChange={(e) => setPerson(e.target.value)}
                 maxLength={60}
-                autoFocus
               />
             </Field>
             <Field label="Descripción (opcional)">
@@ -204,7 +212,12 @@ function DebtForm({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Fecha de inicio">
-              <input type="date" className="field" value={date} onChange={(e) => setDate(e.target.value)} />
+              <input
+                type="date"
+                className="field"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
             </Field>
             <Field label="Vencimiento (opcional)">
               <input
@@ -256,7 +269,14 @@ export function DebtPaymentModal({
 }) {
   const { state } = useApp();
   if (!state || !debt) return null;
-  return <DebtPaymentForm key={`${debt.id}-${open ? 'open' : 'closed'}`} open={open} onClose={onClose} debt={debt} />;
+  return (
+    <DebtPaymentForm
+      key={`${debt.id}-${open ? 'open' : 'closed'}`}
+      open={open}
+      onClose={onClose}
+      debt={debt}
+    />
+  );
 }
 
 function DebtPaymentForm({
@@ -298,7 +318,9 @@ function DebtPaymentForm({
       return;
     }
     if (amount > remaining + 0.005) {
-      setError(`El monto no puede superar lo pendiente (${formatMoney(remaining, debt.currency, currencies)}).`);
+      setError(
+        `El monto no puede superar lo pendiente (${formatMoney(remaining, debt.currency, currencies)}).`,
+      );
       return;
     }
     if (!date) {
@@ -363,7 +385,6 @@ function DebtPaymentForm({
               aria-label="Monto"
               value={amountStr}
               onChange={(e) => setAmountStr(e.target.value)}
-              autoFocus
             />
             <span className="text-xs font-bold text-faint">{debt.currency}</span>
           </div>
@@ -398,7 +419,12 @@ function DebtPaymentForm({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Fecha">
-            <input type="date" className="field" value={date} onChange={(e) => setDate(e.target.value)} />
+            <input
+              type="date"
+              className="field"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
           </Field>
           <Field label="Nota (opcional)">
             <input

@@ -1,4 +1,3 @@
-import { useMemo, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -8,15 +7,16 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import type { Transaction, TxType } from '../types';
-import { useApp } from '../store/AppProvider';
+import { useMemo, useState } from 'react';
 import { useShell } from '../components/layout/AppShell';
-import { formatDayLabel, sortTransactionsDesc, toBase } from '../lib/finance';
-import { cn, formatMoney } from '../lib/utils';
+import { TransactionRow } from '../components/TransactionRow';
 import { Button } from '../components/ui/Button';
 import { Field, Segmented } from '../components/ui/Controls';
 import { EmptyState } from '../components/ui/Feedback';
-import { TransactionRow } from '../components/TransactionRow';
+import { formatDayLabel, sortTransactionsDesc, toBase } from '../lib/finance';
+import { cn, formatMoney } from '../lib/utils';
+import { useApp } from '../store/AppProvider';
+import type { Transaction, TxType } from '../types';
 
 type TypeFilter = 'all' | TxType;
 
@@ -53,7 +53,8 @@ export default function Transactions() {
         const cat = state0.categories.find((c) => c.id === t.categoryId);
         const acc = state0.accounts.find((a) => a.id === t.accountId);
         const toAcc = state0.accounts.find((a) => a.id === t.toAccountId);
-        const haystack = `${t.note ?? ''} ${cat?.name ?? ''} ${acc?.name ?? ''} ${toAcc?.name ?? ''}`.toLowerCase();
+        const haystack =
+          `${t.note ?? ''} ${cat?.name ?? ''} ${acc?.name ?? ''} ${toAcc?.name ?? ''}`.toLowerCase();
         if (!haystack.includes(q)) return false;
       }
       return true;
@@ -125,7 +126,9 @@ export default function Transactions() {
           <div className="min-w-0">
             <div className="text-[11px] font-bold tracking-wide text-faint uppercase">Ingresos</div>
             <div className="mt-0.5 truncate text-[15px] font-extrabold tracking-tight text-text sm:text-[19px]">
-              <span className="tabular-nums">{formatMoney(totals.income, base, currencies, { compact: true })}</span>
+              <span className="tabular-nums">
+                {formatMoney(totals.income, base, currencies, { compact: true })}
+              </span>
             </div>
           </div>
         </div>
@@ -136,7 +139,9 @@ export default function Transactions() {
           <div className="min-w-0">
             <div className="text-[11px] font-bold tracking-wide text-faint uppercase">Gastos</div>
             <div className="mt-0.5 truncate text-[15px] font-extrabold tracking-tight text-text sm:text-[19px]">
-              <span className="tabular-nums">{formatMoney(totals.expense, base, currencies, { compact: true })}</span>
+              <span className="tabular-nums">
+                {formatMoney(totals.expense, base, currencies, { compact: true })}
+              </span>
             </div>
           </div>
         </div>
@@ -325,9 +330,7 @@ export default function Transactions() {
                 <span className="text-[11.5px] font-extrabold tracking-wide text-muted uppercase">
                   {formatDayLabel(date)}
                 </span>
-                <span className="text-[11px] font-semibold text-faint">
-                  {items.length} mov.
-                </span>
+                <span className="text-[11px] font-semibold text-faint">{items.length} mov.</span>
               </div>
               <div className="divide-y divide-border/50 px-2 py-1">
                 {items.map((tx) => (

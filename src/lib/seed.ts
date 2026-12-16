@@ -1,4 +1,13 @@
-import { addDays, addMonths, getDaysInMonth, parseISO, setDate, startOfMonth, subDays, subMonths } from 'date-fns';
+import {
+  addDays,
+  addMonths,
+  getDaysInMonth,
+  parseISO,
+  setDate,
+  startOfMonth,
+  subDays,
+  subMonths,
+} from 'date-fns';
 import type {
   Account,
   AppData,
@@ -16,7 +25,7 @@ import {
   DEFAULT_CURRENCIES,
   EXTRA_CURRENCIES,
 } from './constants';
-import { advanceRecurringDate, toISO, todayISO } from './finance';
+import { advanceRecurringDate, todayISO, toISO } from './finance';
 import { convert, roundTo, uid } from './utils';
 
 export function cloneDefaultCurrencies(): Currency[] {
@@ -49,7 +58,7 @@ export function createEmptyState(name: string, baseCurrency = 'USD'): AppData {
 
 function mulberry32(seed: number) {
   let a = seed;
-  return function () {
+  return () => {
     a |= 0;
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
@@ -174,9 +183,25 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
     const monthStart = startOfMonth(subMonths(now, i));
 
     // Ingresos fijos
-    push(dateInMonth(monthStart, 1), 'income', 450, 'USD', 'acc-usd', 'cat-salary', 'Sueldo mensual');
+    push(
+      dateInMonth(monthStart, 1),
+      'income',
+      450,
+      'USD',
+      'acc-usd',
+      'cat-salary',
+      'Sueldo mensual',
+    );
     if (i === 2) {
-      push(dateInMonth(monthStart, 14), 'income', 100, 'USD', 'acc-usd', 'cat-bonus', 'Bono de productividad');
+      push(
+        dateInMonth(monthStart, 14),
+        'income',
+        100,
+        'USD',
+        'acc-usd',
+        'cat-bonus',
+        'Bono de productividad',
+      );
     }
     const remesaDay = 11 + Math.floor(rng() * 8);
     push(
@@ -191,9 +216,33 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
 
     // Gastos fijos en USD
     push(dateInMonth(monthStart, 3), 'expense', 180, 'USD', 'acc-usd', 'cat-housing', 'Alquiler');
-    push(dateInMonth(monthStart, 5), 'expense', 30, 'USD', 'acc-usd', 'cat-services', 'Internet fibra');
-    push(dateInMonth(monthStart, 7), 'expense', 5.99, 'USD', 'acc-zinli', 'cat-leisure', 'Streaming');
-    push(dateInMonth(monthStart, 8), 'expense', 8, 'USD', 'acc-zinli', 'cat-services', 'Plan de teléfono');
+    push(
+      dateInMonth(monthStart, 5),
+      'expense',
+      30,
+      'USD',
+      'acc-usd',
+      'cat-services',
+      'Internet fibra',
+    );
+    push(
+      dateInMonth(monthStart, 7),
+      'expense',
+      5.99,
+      'USD',
+      'acc-zinli',
+      'cat-leisure',
+      'Streaming',
+    );
+    push(
+      dateInMonth(monthStart, 8),
+      'expense',
+      8,
+      'USD',
+      'acc-zinli',
+      'cat-services',
+      'Plan de teléfono',
+    );
     push(dateInMonth(monthStart, 10), 'expense', 25, 'USD', 'acc-usd', 'cat-health', 'Gimnasio');
 
     // Transferencia mensual USD → VES
@@ -233,35 +282,171 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
     );
 
     // Gastos en bolívares
-    push(dateInMonth(monthStart, 2), 'expense', roundVes(vary(23000)), 'VES', 'acc-banesco', 'cat-food', 'Mercado semanal');
-    push(dateInMonth(monthStart, 9), 'expense', roundVes(vary(19000)), 'VES', 'acc-banesco', 'cat-food', 'Mercado semanal');
-    push(dateInMonth(monthStart, 16), 'expense', roundVes(vary(25000)), 'VES', 'acc-banesco', 'cat-food', 'Mercado y bodega');
-    push(dateInMonth(monthStart, 23), 'expense', roundVes(vary(21000)), 'VES', 'acc-banesco', 'cat-food', 'Mercado semanal');
-    push(dateInMonth(monthStart, 6), 'expense', roundVes(vary(4200)), 'VES', 'acc-cash', 'cat-food', 'Almuerzo');
-    push(dateInMonth(monthStart, 18), 'expense', roundVes(vary(4800)), 'VES', 'acc-cash', 'cat-food', 'Almuerzo');
+    push(
+      dateInMonth(monthStart, 2),
+      'expense',
+      roundVes(vary(23000)),
+      'VES',
+      'acc-banesco',
+      'cat-food',
+      'Mercado semanal',
+    );
+    push(
+      dateInMonth(monthStart, 9),
+      'expense',
+      roundVes(vary(19000)),
+      'VES',
+      'acc-banesco',
+      'cat-food',
+      'Mercado semanal',
+    );
+    push(
+      dateInMonth(monthStart, 16),
+      'expense',
+      roundVes(vary(25000)),
+      'VES',
+      'acc-banesco',
+      'cat-food',
+      'Mercado y bodega',
+    );
+    push(
+      dateInMonth(monthStart, 23),
+      'expense',
+      roundVes(vary(21000)),
+      'VES',
+      'acc-banesco',
+      'cat-food',
+      'Mercado semanal',
+    );
+    push(
+      dateInMonth(monthStart, 6),
+      'expense',
+      roundVes(vary(4200)),
+      'VES',
+      'acc-cash',
+      'cat-food',
+      'Almuerzo',
+    );
+    push(
+      dateInMonth(monthStart, 18),
+      'expense',
+      roundVes(vary(4800)),
+      'VES',
+      'acc-cash',
+      'cat-food',
+      'Almuerzo',
+    );
 
-    push(dateInMonth(monthStart, 4), 'expense', roundVes(vary(3200)), 'VES', 'acc-cash', 'cat-transport', 'Taxi');
-    push(dateInMonth(monthStart, 12), 'expense', roundVes(vary(2800)), 'VES', 'acc-cash', 'cat-transport', 'Transporte');
-    push(dateInMonth(monthStart, 20), 'expense', roundVes(vary(3600)), 'VES', 'acc-cash', 'cat-transport', 'Taxi');
+    push(
+      dateInMonth(monthStart, 4),
+      'expense',
+      roundVes(vary(3200)),
+      'VES',
+      'acc-cash',
+      'cat-transport',
+      'Taxi',
+    );
+    push(
+      dateInMonth(monthStart, 12),
+      'expense',
+      roundVes(vary(2800)),
+      'VES',
+      'acc-cash',
+      'cat-transport',
+      'Transporte',
+    );
+    push(
+      dateInMonth(monthStart, 20),
+      'expense',
+      roundVes(vary(3600)),
+      'VES',
+      'acc-cash',
+      'cat-transport',
+      'Taxi',
+    );
 
-    push(dateInMonth(monthStart, 11), 'expense', roundVes(vary(13500)), 'VES', 'acc-banesco', 'cat-services', 'Electricidad');
-    push(dateInMonth(monthStart, 14), 'expense', roundVes(vary(7500)), 'VES', 'acc-cash', 'cat-health', 'Farmacia');
-    push(dateInMonth(monthStart, 21), 'expense', roundVes(vary(11000)), 'VES', 'acc-banesco', 'cat-leisure', 'Cine y salida');
+    push(
+      dateInMonth(monthStart, 11),
+      'expense',
+      roundVes(vary(13500)),
+      'VES',
+      'acc-banesco',
+      'cat-services',
+      'Electricidad',
+    );
+    push(
+      dateInMonth(monthStart, 14),
+      'expense',
+      roundVes(vary(7500)),
+      'VES',
+      'acc-cash',
+      'cat-health',
+      'Farmacia',
+    );
+    push(
+      dateInMonth(monthStart, 21),
+      'expense',
+      roundVes(vary(11000)),
+      'VES',
+      'acc-banesco',
+      'cat-leisure',
+      'Cine y salida',
+    );
     if (i % 2 === 0) {
-      push(dateInMonth(monthStart, 17), 'expense', roundVes(vary(19000)), 'VES', 'acc-banesco', 'cat-shopping', 'Ropa');
+      push(
+        dateInMonth(monthStart, 17),
+        'expense',
+        roundVes(vary(19000)),
+        'VES',
+        'acc-banesco',
+        'cat-shopping',
+        'Ropa',
+      );
     }
     if (i % 3 === 0) {
-      push(dateInMonth(monthStart, 25), 'expense', roundVes(vary(12000)), 'VES', 'acc-banesco', 'cat-family', 'Ayuda a la familia');
+      push(
+        dateInMonth(monthStart, 25),
+        'expense',
+        roundVes(vary(12000)),
+        'VES',
+        'acc-banesco',
+        'cat-family',
+        'Ayuda a la familia',
+      );
     }
-    push(dateInMonth(monthStart, 22), 'expense', roundTo(vary(19, 0.25), 2), 'USD', 'acc-zinli', 'cat-leisure', 'Cena con amigos');
+    push(
+      dateInMonth(monthStart, 22),
+      'expense',
+      roundTo(vary(19, 0.25), 2),
+      'USD',
+      'acc-zinli',
+      'cat-leisure',
+      'Cena con amigos',
+    );
     if (i === 3 || i === 1) {
-      push(dateInMonth(monthStart, 12), 'expense', 15, 'USD', 'acc-usd', 'cat-education', 'Curso en línea');
+      push(
+        dateInMonth(monthStart, 12),
+        'expense',
+        15,
+        'USD',
+        'acc-usd',
+        'cat-education',
+        'Curso en línea',
+      );
     }
   }
 
   // Movimientos extra del mes actual para que el dashboard tenga vida
   const currentStart = startOfMonth(now);
-  push(dateInMonth(currentStart, 13), 'expense', 25, 'USD', 'acc-zinli', 'cat-leisure', 'Entradas concierto');
+  push(
+    dateInMonth(currentStart, 13),
+    'expense',
+    25,
+    'USD',
+    'acc-zinli',
+    'cat-leisure',
+    'Entradas concierto',
+  );
   push(dateInMonth(currentStart, 13), 'expense', 8, 'USD', 'acc-zinli', 'cat-leisure', 'Cine');
 
   data.transactions = transactions;
@@ -398,12 +583,48 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
   data.recurring = recurring;
 
   const budgets: Budget[] = [
-    { id: 'bud-food', categoryId: 'cat-food', limit: 170, currency: 'USD', createdAt: createdStamp },
-    { id: 'bud-transport', categoryId: 'cat-transport', limit: 25, currency: 'USD', createdAt: createdStamp },
-    { id: 'bud-housing', categoryId: 'cat-housing', limit: 200, currency: 'USD', createdAt: createdStamp },
-    { id: 'bud-services', categoryId: 'cat-services', limit: 60, currency: 'USD', createdAt: createdStamp },
-    { id: 'bud-leisure', categoryId: 'cat-leisure', limit: 35, currency: 'USD', createdAt: createdStamp },
-    { id: 'bud-health', categoryId: 'cat-health', limit: 45, currency: 'USD', createdAt: createdStamp },
+    {
+      id: 'bud-food',
+      categoryId: 'cat-food',
+      limit: 170,
+      currency: 'USD',
+      createdAt: createdStamp,
+    },
+    {
+      id: 'bud-transport',
+      categoryId: 'cat-transport',
+      limit: 25,
+      currency: 'USD',
+      createdAt: createdStamp,
+    },
+    {
+      id: 'bud-housing',
+      categoryId: 'cat-housing',
+      limit: 200,
+      currency: 'USD',
+      createdAt: createdStamp,
+    },
+    {
+      id: 'bud-services',
+      categoryId: 'cat-services',
+      limit: 60,
+      currency: 'USD',
+      createdAt: createdStamp,
+    },
+    {
+      id: 'bud-leisure',
+      categoryId: 'cat-leisure',
+      limit: 35,
+      currency: 'USD',
+      createdAt: createdStamp,
+    },
+    {
+      id: 'bud-health',
+      categoryId: 'cat-health',
+      limit: 45,
+      currency: 'USD',
+      createdAt: createdStamp,
+    },
   ];
   data.budgets = budgets;
 
@@ -463,9 +684,7 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
       currency: 'USD',
       date: toISO(subDays(now, 45)),
       dueDate: toISO(addDays(now, 10)),
-      payments: [
-        { id: uid(), amount: 50, date: toISO(subDays(now, 20)), note: 'Primer abono' },
-      ],
+      payments: [{ id: uid(), amount: 50, date: toISO(subDays(now, 20)), note: 'Primer abono' }],
       createdAt: createdStamp,
     },
     {
@@ -477,9 +696,7 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
       currency: 'USD',
       date: toISO(subDays(now, 60)),
       dueDate: toISO(subDays(now, 30)),
-      payments: [
-        { id: uid(), amount: 40, date: toISO(subDays(now, 35)), note: 'Pagado completo' },
-      ],
+      payments: [{ id: uid(), amount: 40, date: toISO(subDays(now, 35)), note: 'Pagado completo' }],
       createdAt: createdStamp,
     },
     {
@@ -491,9 +708,7 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
       currency: 'USD',
       date: toISO(subDays(now, 30)),
       dueDate: toISO(subDays(now, 5)),
-      payments: [
-        { id: uid(), amount: 50, date: toISO(subDays(now, 12)), note: 'Abono' },
-      ],
+      payments: [{ id: uid(), amount: 50, date: toISO(subDays(now, 12)), note: 'Abono' }],
       createdAt: createdStamp,
     },
     {
@@ -505,9 +720,7 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
       currency: 'USD',
       date: toISO(subDays(now, 50)),
       dueDate: toISO(addDays(now, 20)),
-      payments: [
-        { id: uid(), amount: 100, date: toISO(subDays(now, 10)), note: 'Cuota 1' },
-      ],
+      payments: [{ id: uid(), amount: 100, date: toISO(subDays(now, 10)), note: 'Cuota 1' }],
       createdAt: createdStamp,
     },
   ];
@@ -524,7 +737,15 @@ export function isValidStateShape(value: unknown): value is AppData {
   const v = value as Record<string, unknown>;
   if (!v.profile || typeof v.profile !== 'object') return false;
   if (!v.settings || typeof v.settings !== 'object') return false;
-  for (const key of ['accounts', 'transactions', 'categories', 'budgets', 'recurring', 'goals', 'debts']) {
+  for (const key of [
+    'accounts',
+    'transactions',
+    'categories',
+    'budgets',
+    'recurring',
+    'goals',
+    'debts',
+  ]) {
     if (!Array.isArray(v[key])) return false;
   }
   return true;
@@ -559,14 +780,18 @@ export function normalizeAppData(input: unknown): AppData | null {
   const baseCode = raw.settings.baseCurrency || 'USD';
   if (!mergedCurrencies.some((c) => c.code === baseCode)) {
     const known = [...DEFAULT_CURRENCIES, ...EXTRA_CURRENCIES].find((c) => c.code === baseCode);
-    mergedCurrencies.push(known ? { ...known, enabled: true } : {
-      code: baseCode,
-      name: baseCode,
-      symbol: baseCode,
-      usdRate: 1,
-      enabled: true,
-      decimals: 2,
-    });
+    mergedCurrencies.push(
+      known
+        ? { ...known, enabled: true }
+        : {
+            code: baseCode,
+            name: baseCode,
+            symbol: baseCode,
+            usdRate: 1,
+            enabled: true,
+            decimals: 2,
+          },
+    );
   }
   for (const c of mergedCurrencies) {
     if (c.code === baseCode) c.enabled = true;

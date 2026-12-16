@@ -1,8 +1,7 @@
-import type { Transaction } from '../types';
-import { useApp } from '../store/AppProvider';
-import { describeTransaction } from '../lib/finance';
-import { formatDateShort } from '../lib/finance';
+import { describeTransaction, formatDateShort } from '../lib/finance';
 import { cn } from '../lib/utils';
+import { useApp } from '../store/AppProvider';
+import type { Transaction } from '../types';
 import { EmojiBadge } from './AccountIcon';
 import { Money } from './Money';
 
@@ -62,17 +61,15 @@ export function TransactionRow({
         </div>
       </div>
       <div className="shrink-0 text-right">
-        <Money
-          value={amountValue}
-          currency={tx.currency}
-          className={amountCls}
-          signed={isIncome}
-        />
-        {isTransfer && tx.toCurrency && tx.toCurrency !== tx.currency && tx.toAmount !== undefined && (
-          <div className="mt-0.5 text-[10.5px] font-semibold text-faint">
-            <Money value={tx.toAmount} currency={tx.toCurrency} /> recibidos
-          </div>
-        )}
+        <Money value={amountValue} currency={tx.currency} className={amountCls} signed={isIncome} />
+        {isTransfer &&
+          tx.toCurrency &&
+          tx.toCurrency !== tx.currency &&
+          tx.toAmount !== undefined && (
+            <div className="mt-0.5 text-[10.5px] font-semibold text-faint">
+              <Money value={tx.toAmount} currency={tx.toCurrency} /> recibidos
+            </div>
+          )}
       </div>
     </button>
   );

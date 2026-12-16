@@ -1,6 +1,6 @@
-import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { chromium } from 'playwright';
 
 const BASE_URL = (process.env.BASE_URL || 'http://localhost:5173').replace(/\/$/, '');
 const outDir = process.env.SHOT_DIR || 'screenshots';
@@ -41,7 +41,10 @@ const step = async (name, fn) => {
     console.log(`✅ ${name}`);
   } catch (err) {
     console.log(`❌ ${name}`);
-    await page.screenshot({ fullPage: true, path: `${outDir}/ERROR-${name.replace(/[^a-z0-9]+/gi, '-')}.png` });
+    await page.screenshot({
+      fullPage: true,
+      path: `${outDir}/ERROR-${name.replace(/[^a-z0-9]+/gi, '-')}.png`,
+    });
     throw err;
   }
 };
@@ -143,7 +146,10 @@ await step('Filtros y edición de movimiento', async () => {
   assert.doesNotMatch(await page.locator('main').innerText(), /Sueldo mensual/);
   await page.getByPlaceholder('Buscar por nota, categoría o cuenta…').fill('almuerzo');
   await page.waitForTimeout(200);
-  await page.getByRole('button', { name: /Almuerzo/ }).first().click();
+  await page
+    .getByRole('button', { name: /Almuerzo/ })
+    .first()
+    .click();
   await page.getByLabel('Monto', { exact: true }).fill('15');
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
   assert.match(await toastText(), /Movimiento actualizado/);
@@ -155,7 +161,10 @@ await step('Filtros y edición de movimiento', async () => {
 
 await step('Presupuestos: crear, exceder y eliminar', async () => {
   await go('/budgets');
-  await page.getByRole('button', { name: /Crear presupuesto/ }).first().click();
+  await page
+    .getByRole('button', { name: /Crear presupuesto/ })
+    .first()
+    .click();
   await page.getByLabel('Categoría').selectOption({ label: '🛒 Alimentación' });
   await page.getByLabel('Límite mensual').fill('20');
   await page.getByRole('dialog').getByRole('button', { name: 'Crear presupuesto' }).click();
@@ -233,7 +242,7 @@ await step('Recurrente: registrar manual y automático', async () => {
   await page.getByRole('switch', { name: 'Registrar automáticamente' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Crear recurrente' }).click();
   await page.waitForTimeout(500);
-  let main = await page.locator('main').innerText();
+  const main = await page.locator('main').innerText();
   assert.match(main, /Internet/);
   await page.getByRole('button', { name: 'Registrar ahora' }).click();
   assert.match(await toastText(), /registrado/);
@@ -267,7 +276,10 @@ await step('Recurrente: registrar manual y automático', async () => {
 
 await step('Categorías: crear y eliminar con reasignación', async () => {
   await go('/categories');
-  await page.getByRole('button', { name: /Nueva categoría/ }).first().click();
+  await page
+    .getByRole('button', { name: /Nueva categoría/ })
+    .first()
+    .click();
   await page.getByPlaceholder('Ej. Mercado, Delivery, Mascotas…').fill('Delivery');
   await page.getByRole('button', { name: 'Crear categoría' }).click();
   await page.waitForTimeout(500);
@@ -284,11 +296,16 @@ await step('Ajustes: tasa, moneda base y tema oscuro', async () => {
   await page.waitForTimeout(400);
 
   // Actualizar tasas BCV (requiere red)
-  const rateResp = page.waitForResponse((r) => r.url().includes('ve.dolarapi.com'), { timeout: 12000 }).catch(() => null);
+  const rateResp = page
+    .waitForResponse((r) => r.url().includes('ve.dolarapi.com'), { timeout: 12000 })
+    .catch(() => null);
   await page.getByRole('button', { name: /Actualizar tasas \(BCV\)/ }).click();
   const resp = await rateResp;
   if (resp) {
-    await page.getByRole('status').filter({ hasText: 'Tasas actualizadas' }).waitFor({ timeout: 6000 });
+    await page
+      .getByRole('status')
+      .filter({ hasText: 'Tasas actualizadas' })
+      .waitFor({ timeout: 6000 });
   } else {
     console.log('   (sin respuesta de dolarapi; se omite validación de toast)');
   }
