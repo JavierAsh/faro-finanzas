@@ -259,7 +259,11 @@ export default function Settings() {
 
   const handleExport = () => {
     const date = new Date().toISOString().slice(0, 10);
-    downloadFile(`faro-respaldo-${date}.json`, JSON.stringify(state0, null, 2), 'application/json');
+    downloadFile(
+      `marea-respaldo-${date}.json`,
+      JSON.stringify(state0, null, 2),
+      'application/json',
+    );
     toast('Respaldo exportado.', 'success');
   };
 
@@ -271,7 +275,7 @@ export default function Settings() {
       const text = await file.text();
       const parsed = JSON.parse(text) as unknown;
       if (!normalizeAppData(parsed)) {
-        toast('El archivo no parece un respaldo válido de Faro.', 'error');
+        toast('El archivo no parece un respaldo válido de Marea.', 'error');
         return;
       }
       setPendingImport({ data: parsed, fileName: file.name });
@@ -320,7 +324,7 @@ export default function Settings() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex shrink-0 items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-navy text-sm font-extrabold text-white">
-              {initials(state0.profile.name || 'Faro')}
+              {initials(state0.profile.name || 'Marea')}
             </div>
           </div>
           <Field label="Nombre" className="flex-1">
@@ -352,7 +356,7 @@ export default function Settings() {
         <div className="mb-4">
           <h3 className="text-[15px] leading-tight font-extrabold text-text">Apariencia</h3>
           <p className="mt-0.5 text-[12px] font-medium text-muted">
-            Elige cómo se ve Faro en tu dispositivo.
+            Elige cómo se ve Marea en tu dispositivo.
           </p>
         </div>
         <div className="grid grid-cols-3 gap-2.5 sm:max-w-md">
@@ -632,7 +636,7 @@ export default function Settings() {
         <div className="mb-4">
           <h3 className="text-[15px] leading-tight font-extrabold text-text">Tus datos</h3>
           <p className="mt-0.5 text-[12px] font-medium text-muted">
-            Exporta, importa o reinicia Faro. El respaldo incluye cuentas, movimientos,
+            Exporta, importa o reinicia Marea. El respaldo incluye cuentas, movimientos,
             presupuestos, metas y deudas.
           </p>
         </div>
@@ -708,7 +712,7 @@ export default function Settings() {
                 Borrar todos mis datos
               </span>
               <span className="text-[11.5px] font-semibold text-danger/75">
-                Reinicia Faro desde cero
+                Reinicia Marea desde cero
               </span>
             </span>
           </button>
@@ -718,11 +722,11 @@ export default function Settings() {
       {/* Acerca de */}
       <section className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex items-center gap-3">
-          <img src="/favicon.svg" alt="Faro" className="h-11 w-11 rounded-xl" />
+          <img src="/favicon.svg" alt="Marea" className="h-11 w-11 rounded-xl" />
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[14px] font-extrabold text-text">
-                Faro · Finanzas personales
+                Marea · Finanzas personales
               </span>
               <span
                 className={

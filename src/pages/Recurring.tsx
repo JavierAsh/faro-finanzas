@@ -128,7 +128,7 @@ export default function RecurringPage() {
           <EmptyState
             icon={<Repeat className="h-6 w-6" />}
             title="Sin movimientos recurrentes"
-            description="Registra aquí tu sueldo, alquiler, internet, streaming o cualquier pago que se repita. Faro puede registrarlo automáticamente cuando llega la fecha."
+            description="Registra aquí tu sueldo, alquiler, internet, streaming o cualquier pago que se repita. Marea puede registrarlo automáticamente cuando llega la fecha."
             action={
               <Button onClick={openNew}>
                 <Plus className="h-4 w-4" /> Crear recurrente
@@ -270,8 +270,9 @@ export default function RecurringPage() {
       <div className="flex items-start gap-2.5 rounded-2xl border border-border bg-surface/60 px-4 py-3 text-[12px] leading-relaxed font-medium text-muted">
         <span className="text-base leading-none">💡</span>
         <p>
-          Los recurrentes automáticos se registran solos al abrir Faro si su fecha ya llegó, incluso
-          si pasaron varios días. Los manuales te aparecen como recordatorio en la campanita.
+          Los recurrentes automáticos se registran solos al abrir Marea si su fecha ya llegó,
+          incluso si pasaron varios días. Los manuales te aparecen como recordatorio en la
+          campanita.
         </p>
       </div>
 

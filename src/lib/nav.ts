@@ -98,7 +98,7 @@ export function findNavMeta(pathname: string): { title: string; description: str
       item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`),
     );
   return {
-    title: match?.label ?? 'Faro',
+    title: match?.label ?? 'Marea',
     description: match?.description ?? 'Tus finanzas, con rumbo.',
   };
 }

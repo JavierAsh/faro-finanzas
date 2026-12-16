@@ -137,7 +137,7 @@ export function ToastViewport() {
 export function SplashScreen({ label = 'Cargando tus finanzas…' }: { label?: string }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-bg">
-      <img src="/favicon.svg" alt="Faro" className="h-16 w-16 animate-pulse-soft rounded-2xl" />
+      <img src="/favicon.svg" alt="Marea" className="h-16 w-16 animate-pulse-soft rounded-2xl" />
       <div className="flex items-center gap-2 text-sm font-bold text-muted">
         <span className="h-4 w-4 animate-spinner rounded-full border-2 border-border border-t-primary" />
         {label}

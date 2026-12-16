@@ -1,5 +1,5 @@
 name: Reporte de bug
-description: Reporta un comportamiento inesperado en Faro
+description: Reporta un comportamiento inesperado en Marea
 title: '[Bug]: '
 labels: ['bug', 'triage']
 body:
@@ -33,7 +33,7 @@ body:
       options:
         - Local (npm run dev)
         - Local (npm run dev:local)
-        - Producción (faro-finanzas-chi.vercel.app)
+        - Producción (marea-finanzas-chi.vercel.app)
         - PWA instalada (Android / iOS / escritorio)
         - Otro
     validations:
@@ -41,7 +41,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Versión de Faro
+      label: Versión de Marea
       description: La encuentras en Ajustes → Acerca de o en la pantalla de acceso.
       placeholder: 'v1.0.0-beta.2'
     validations:

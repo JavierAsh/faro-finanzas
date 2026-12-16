@@ -5,10 +5,10 @@ import { supabase } from './supabase';
 function translateError(message: string, code?: string): string {
   const lower = message.toLowerCase();
   if (code === '42P01' || (lower.includes('relation') && lower.includes('does not exist'))) {
-    return 'La tabla "faro_states" no existe en Supabase. Ejecuta el archivo supabase/schema.sql en el SQL Editor.';
+    return 'La tabla "marea_states" no existe en Supabase. Ejecuta el archivo supabase/schema.sql en el SQL Editor.';
   }
   if (code === '42501' || lower.includes('row-level security')) {
-    return 'Las políticas de seguridad (RLS) de Supabase bloquearon la operación. Revisa las políticas de faro_states.';
+    return 'Las políticas de seguridad (RLS) de Supabase bloquearon la operación. Revisa las políticas de marea_states.';
   }
   if (lower.includes('failed to fetch') || lower.includes('networkerror')) {
     return 'No se pudo conectar con Supabase. Revisa tu conexión a Internet.';
@@ -27,7 +27,7 @@ export interface RemoteState {
 export async function pullCloudState(userId: string): Promise<RemoteState> {
   if (!supabase) throw new Error('Supabase no está configurado.');
   const { data, error } = await supabase
-    .from('faro_states')
+    .from('marea_states')
     .select('data, updated_at')
     .eq('user_id', userId)
     .maybeSingle();
@@ -41,7 +41,7 @@ export async function pullCloudState(userId: string): Promise<RemoteState> {
 
 export async function pushCloudState(userId: string, state: AppData): Promise<void> {
   if (!supabase) throw new Error('Supabase no está configurado.');
-  const { error } = await supabase.from('faro_states').upsert(
+  const { error } = await supabase.from('marea_states').upsert(
     {
       user_id: userId,
       data: state,
@@ -54,6 +54,6 @@ export async function pushCloudState(userId: string, state: AppData): Promise<vo
 
 export async function deleteCloudState(userId: string): Promise<void> {
   if (!supabase) throw new Error('Supabase no está configurado.');
-  const { error } = await supabase.from('faro_states').delete().eq('user_id', userId);
+  const { error } = await supabase.from('marea_states').delete().eq('user_id', userId);
   if (error) throw new Error(translateError(error.message, error.code));
 }

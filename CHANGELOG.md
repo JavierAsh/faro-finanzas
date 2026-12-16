@@ -1,10 +1,14 @@
 # Changelog
 
-Todos los cambios notables de Faro se documentan en este archivo.
+Todos los cambios notables de Marea se documentan en este archivo.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado usa [Semantic Versioning](https://semver.org/lang/es/). Durante la fase beta las versiones llevan el sufijo `-beta.N` (por ejemplo `1.0.0-beta.2`).
 
 ## [Unreleased]
+
+### Cambiado
+
+- La aplicación pasa a llamarse **Marea**, con nuevo ícono de olas, textos, metadatos PWA, documentación y URLs de GitHub/Vercel actualizados. La tabla de Supabase se renombra a `marea_states` conservando los datos existentes, y las claves de `localStorage` se migran automáticamente de `faro:` a `marea:`.
 
 ## [1.0.0-beta.2] - 2026-12-16
 
@@ -49,7 +53,7 @@ Primera versión pública en fase beta.
 - **Tasas de cambio** editables y actualización automática de la tasa oficial BCV (VES/EUR) desde `ve.dolarapi.com`.
 - **Ajustes y datos:** perfil, exportar/importar respaldo JSON, datos de ejemplo, reinicio total y sincronización con Supabase.
 - **PWA instalable** con service worker y funcionamiento offline en modo local.
-- **Supabase:** autenticación por correo, tabla `public.faro_states` con RLS por usuario, sincronización automática y recuperación de cambios hechos sin conexión.
+- **Supabase:** autenticación por correo, tabla `public.marea_states` con RLS por usuario, sincronización automática y recuperación de cambios hechos sin conexión.
 - **Despliegue:** Vercel con variables de entorno y despliegue automático en cada push a `main`.
 
 ### Versionado
@@ -58,6 +62,6 @@ Primera versión pública en fase beta.
 - La versión y el canal (`Beta` / `Estable`) se muestran en la pantalla de acceso, el onboarding, la barra lateral y Ajustes.
 - Se añade este `CHANGELOG.md` y se publica la primera etiqueta `v1.0.0-beta.1` como prerelease en GitHub.
 
-[Unreleased]: https://github.com/JavierAsh/faro-finanzas/compare/v1.0.0-beta.2...HEAD
-[1.0.0-beta.2]: https://github.com/JavierAsh/faro-finanzas/releases/tag/v1.0.0-beta.2
-[1.0.0-beta.1]: https://github.com/JavierAsh/faro-finanzas/releases/tag/v1.0.0-beta.1
+[Unreleased]: https://github.com/JavierAsh/marea-finanzas/compare/v1.0.0-beta.2...HEAD
+[1.0.0-beta.2]: https://github.com/JavierAsh/marea-finanzas/releases/tag/v1.0.0-beta.2
+[1.0.0-beta.1]: https://github.com/JavierAsh/marea-finanzas/releases/tag/v1.0.0-beta.1

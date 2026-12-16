@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 const BASE_URL = (process.env.BASE_URL || 'http://localhost:5173').replace(/\/$/, '');
 const outDir = process.env.SHOT_DIR || 'screenshots';
 fs.mkdirSync(outDir, { recursive: true });
-const backupPath = `${outDir}/faro-backup-test.json`;
+const backupPath = `${outDir}/marea-backup-test.json`;
 
 const browser = await chromium.launch({
   ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),

@@ -1,25 +1,25 @@
-# Faro — Finanzas personales para Venezuela
+# Marea — Finanzas personales para Venezuela
 
-[![Versión](https://img.shields.io/github/v/release/JavierAsh/faro-finanzas?include_prereleases&label=versi%C3%B3n&color=0E9F6E)](https://github.com/JavierAsh/faro-finanzas/releases)
-[![CI](https://github.com/JavierAsh/faro-finanzas/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JavierAsh/faro-finanzas/actions/workflows/ci.yml)
+[![Versión](https://img.shields.io/github/v/release/JavierAsh/marea-finanzas?include_prereleases&label=versi%C3%B3n&color=0E9F6E)](https://github.com/JavierAsh/marea-finanzas/releases)
+[![CI](https://github.com/JavierAsh/marea-finanzas/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JavierAsh/marea-finanzas/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-yellow.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-bienvenidos-brightgreen.svg)](CONTRIBUTING.md)
-[![Demo](https://img.shields.io/badge/demo-faro--finanzas--chi.vercel.app-000?logo=vercel)](https://faro-finanzas-chi.vercel.app)
+[![Demo](https://img.shields.io/badge/demo-marea--finanzas--chi.vercel.app-000?logo=vercel)](https://marea-finanzas-chi.vercel.app)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?logo=supabase&logoColor=white)](https://supabase.com)
 [![PWA](https://img.shields.io/badge/PWA-instalable-5A0FC8)](https://web.dev/explore/progressive-web-apps)
 
-**Faro** es una aplicación web instalable (PWA) de finanzas personales pensada para Venezuela: reúne tus cuentas en bolívares, dólares, euros y cripto, tus gastos e ingresos, presupuestos, metas de ahorro, deudas y cobros, movimientos recurrentes y analíticas en un solo lugar.
+**Marea** es una aplicación web instalable (PWA) de finanzas personales pensada para Venezuela: reúne tus cuentas en bolívares, dólares, euros y cripto, tus gastos e ingresos, presupuestos, metas de ahorro, deudas y cobros, movimientos recurrentes y analíticas en un solo lugar.
 
-> **Estado:** `v1.0.0-beta.2` · Fase beta · [Demo en vivo](https://faro-finanzas-chi.vercel.app) · [Releases](https://github.com/JavierAsh/faro-finanzas/releases)
+> **Estado:** `v1.0.0-beta.2` · Fase beta · [Demo en vivo](https://marea-finanzas-chi.vercel.app) · [Releases](https://github.com/JavierAsh/marea-finanzas/releases)
 
-![Pantalla de inicio de Faro](docs/screenshot.png)
+![Pantalla de inicio de Marea](docs/screenshot.png)
 
 ## Tabla de contenido
 
-- [Qué es Faro](#qué-es-faro)
+- [Qué es Marea](#qué-es-marea)
 - [Características](#características)
 - [Stack tecnológico](#stack-tecnológico)
 - [Empezar en local](#empezar-en-local)
@@ -34,9 +34,9 @@
 - [Seguridad](#seguridad)
 - [Licencia](#licencia)
 
-## Qué es Faro
+## Qué es Marea
 
-Faro nace para resolver un problema cotidiano en Venezuela: llevar las finanzas personales cuando el dinero está repartido entre bancos en bolívares, cuentas en dólares, billeteras digitales, efectivo y USDT, y las tasas de cambio se mueven constantemente.
+Marea nace para resolver un problema cotidiano en Venezuela: llevar las finanzas personales cuando el dinero está repartido entre bancos en bolívares, cuentas en dólares, billeteras digitales, efectivo y USDT, y las tasas de cambio se mueven constantemente.
 
 - **Multidivisa de verdad:** cada cuenta tiene su moneda; los totales y reportes se convierten a tu moneda base usando tasas relativas al dólar.
 - **Tasas al día:** actualización automática de la tasa oficial BCV (USD/EUR) desde la [API de ve.dolarapi.com](https://ve.dolarapi.com/v1/dolares/oficial), con opción de editar cualquier tasa a mano.
@@ -79,8 +79,8 @@ Es un proyecto independiente inspirado en apps de finanzas personales como Rial;
 Requisitos: **Node.js 20+** y **npm**.
 
 ```bash
-git clone https://github.com/JavierAsh/faro-finanzas.git
-cd faro-finanzas
+git clone https://github.com/JavierAsh/marea-finanzas.git
+cd marea-finanzas
 npm install
 npm run dev:local
 ```
@@ -101,7 +101,7 @@ npm run preview
 Supabase es **opcional**. Si quieres sincronización en la nube y acceso desde varios dispositivos:
 
 1. Crea un proyecto gratuito en [supabase.com](https://supabase.com).
-2. En **SQL Editor → New query**, ejecuta el contenido de [`supabase/schema.sql`](supabase/schema.sql). Crea la tabla `public.faro_states` con RLS y permisos para `authenticated` y `service_role`.
+2. En **SQL Editor → New query**, ejecuta el contenido de [`supabase/schema.sql`](supabase/schema.sql). Crea la tabla `public.marea_states` con RLS y permisos para `authenticated` y `service_role`.
 3. Copia la **Project URL** (en *Project Overview*) y la **anon key** (en *Project Settings → API Keys → Legacy API keys* o *API Keys → View legacy API keys*).
 4. Copia `.env.example` a `.env` y completa las variables:
 
@@ -111,7 +111,7 @@ Supabase es **opcional**. Si quieres sincronización en la nube y acceso desde v
    | `VITE_SUPABASE_ANON_KEY` | No | Anon/publishable key del proyecto. Es pública por diseño; la seguridad depende de RLS. |
    | `VITE_FORCE_LOCAL` | No | Con `1` fuerza el modo local aunque existan credenciales de Supabase (útil para pruebas E2E). |
 
-5. En *Authentication → URL Configuration*, define **Site URL** con la URL de tu app (en producción, `https://faro-finanzas-chi.vercel.app`) y agrega en **Redirect URLs** `https://tu-app.vercel.app/**` y `http://localhost:5173/**`. La app envía `emailRedirectTo` con el origen actual al registrarse.
+5. En *Authentication → URL Configuration*, define **Site URL** con la URL de tu app (en producción, `https://marea-finanzas-chi.vercel.app`) y agrega en **Redirect URLs** `https://tu-app.vercel.app/**` y `http://localhost:5173/**`. La app envía `emailRedirectTo` con el origen actual al registrarse.
 6. Reinicia `npm run dev` y verás la pantalla de inicio de sesión/registro.
    - Por defecto **Confirm email** está activo: al registrarte recibirás un correo de confirmación. Para desarrollo local puedes desactivarlo en *Authentication → Sign In / Providers*.
    - Si ya tenías datos en modo local, expórtalos desde *Ajustes → Exportar respaldo* e impórtalos con tu cuenta iniciada.
@@ -125,7 +125,7 @@ La app ya incluye el botón **Continuar con Google**; para activarlo necesitas c
 3. Agrega como **Authorized redirect URI**:
    `https://<ref>.supabase.co/auth/v1/callback`
    (por ejemplo, `https://kczuenvofhcdlqatmwam.supabase.co/auth/v1/callback`).
-   Como *Authorized JavaScript origin* agrega `https://faro-finanzas-chi.vercel.app` y, si pruebas en local, `http://localhost:5173`.
+   Como *Authorized JavaScript origin* agrega `https://marea-finanzas-chi.vercel.app` y, si pruebas en local, `http://localhost:5173`.
 4. En Supabase, ve a *Authentication → Sign In / Providers → Google*, habilita el proveedor y pega el **Client ID** y **Client Secret**.
 5. Verifica que la URL de producción esté permitida en *Authentication → URL Configuration → Redirect URLs*.
 
@@ -142,16 +142,16 @@ Supabase Auth envía los correos de confirmación y recuperación. Para usar [Re
    - **Username:** `resend`
    - **Password:** tu API key de Resend (`re_...`)
    - **Sender email:** una dirección de tu dominio verificado (ej. `no-reply@tudominio.com`)
-   - **Sender name:** `Faro`
+   - **Sender name:** `Marea`
 3. Envía un correo de prueba desde Supabase y prueba un registro real.
 
 > Nota: `onboarding@resend.dev` solo sirve para pruebas limitadas a tu propia cuenta; para una app pública necesitas un dominio verificado. También puedes personalizar las plantillas de correo en *Authentication → Emails*.
 
 ### Modelo de datos
 
-`public.faro_states` guarda un documento JSON versionado por usuario (`user_id uuid primary key`, `data jsonb`, `updated_at timestamptz`). Es intencionalmente simple para uso personal: permite respaldos de un solo archivo y sincronización sin migraciones complejas. Si el proyecto crece a funcionalidades colaborativas, se puede normalizar en tablas relacionales.
+`public.marea_states` guarda un documento JSON versionado por usuario (`user_id uuid primary key`, `data jsonb`, `updated_at timestamptz`). Es intencionalmente simple para uso personal: permite respaldos de un solo archivo y sincronización sin migraciones complejas. Si el proyecto crece a funcionalidades colaborativas, se puede normalizar en tablas relacionales.
 
-La app guarda una caché local por usuario y sube los cambios con un pequeño debounce. Si editas sin conexión, la caché local más reciente se sube al reconectar.
+La app guarda una caché local por usuario y sube los cambios con un pequeño debounce. Las claves de `localStorage` usan el prefijo `marea:` y se migran automáticamente desde el prefijo anterior `faro:`. Si editas sin conexión, la caché local más reciente se sube al reconectar.
 
 ## Scripts disponibles
 
@@ -200,12 +200,12 @@ El workflow usa concurrencia para cancelar ejecuciones anteriores de la misma ra
 
 ## Versionado y releases
 
-Faro sigue [Semantic Versioning](https://semver.org/lang/es/). Durante la fase beta las versiones usan el sufijo `-beta.N` (actualmente **`1.0.0-beta.2`**).
+Marea sigue [Semantic Versioning](https://semver.org/lang/es/). Durante la fase beta las versiones usan el sufijo `-beta.N` (actualmente **`1.0.0-beta.2`**).
 
 - La versión vive en `package.json` y Vite la inyecta en la app como `__APP_VERSION__` (`src/lib/version.ts`).
 - La pantalla de acceso, el onboarding, la barra lateral y *Ajustes → Acerca de* muestran la versión y el canal (`Beta` / `Estable`).
 - Los cambios relevantes se documentan en [`CHANGELOG.md`](CHANGELOG.md) (formato Keep a Changelog).
-- Cada versión se etiqueta en Git (`vX.Y.Z-beta.N`) y se publica como **prerelease** en [GitHub Releases](https://github.com/JavierAsh/faro-finanzas/releases).
+- Cada versión se etiqueta en Git (`vX.Y.Z-beta.N`) y se publica como **prerelease** en [GitHub Releases](https://github.com/JavierAsh/marea-finanzas/releases).
 
 Para publicar una nueva beta:
 
@@ -213,14 +213,14 @@ Para publicar una nueva beta:
 npm version 1.0.0-beta.2 --no-git-tag-version
 # Actualiza CHANGELOG.md con la nueva sección
 git add -A && git commit -m "chore(release): v1.0.0-beta.2"
-git tag -a v1.0.0-beta.2 -m "Faro v1.0.0-beta.2"
+git tag -a v1.0.0-beta.2 -m "Marea v1.0.0-beta.2"
 git push --follow-tags
 gh release create v1.0.0-beta.2 --prerelease --generate-notes
 ```
 
 ## Despliegue
 
-La app está desplegada en **https://faro-finanzas-chi.vercel.app** con despliegue automático:
+La app está desplegada en **https://marea-finanzas-chi.vercel.app** con despliegue automático:
 
 - **Push a `main`** → build y despliegue a producción en Vercel.
 - **Ramas y pull requests** → deployments de preview.
@@ -238,7 +238,7 @@ Alternativas de hosting: cualquier plataforma que sirva una SPA con fallback a `
 ## Estructura del proyecto
 
 ```text
-faro-finanzas/
+marea-finanzas/
 ├─ .github/
 │  ├─ ISSUE_TEMPLATE/        Formularios de bug y solicitud de funcionalidad
 │  ├─ workflows/ci.yml       CI: build, E2E y CodeQL
@@ -270,7 +270,7 @@ faro-finanzas/
 
 ## Comunidad y gobernanza
 
-Faro se desarrolla en abierto y agradece todo tipo de contribuciones. Estos son los documentos y canales del proyecto:
+Marea se desarrolla en abierto y agradece todo tipo de contribuciones. Estos son los documentos y canales del proyecto:
 
 | Documento / canal | Para qué sirve |
 | --- | --- |
@@ -278,9 +278,9 @@ Faro se desarrolla en abierto y agradece todo tipo de contribuciones. Estos son 
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1: esperamos un ambiente respetuoso e inclusivo. |
 | [SECURITY.md](SECURITY.md) | Cómo reportar vulnerabilidades de forma privada y qué está dentro del alcance. |
 | [CHANGELOG.md](CHANGELOG.md) | Historial de cambios por versión (Keep a Changelog). |
-| [Issues](https://github.com/JavierAsh/faro-finanzas/issues) | Bugs y propuestas con plantillas estructuradas. |
-| [Discussions](https://github.com/JavierAsh/faro-finanzas/discussions) | Preguntas, ideas y conversación general. |
-| [Releases](https://github.com/JavierAsh/faro-finanzas/releases) | Versiones beta publicadas con notas. |
+| [Issues](https://github.com/JavierAsh/marea-finanzas/issues) | Bugs y propuestas con plantillas estructuradas. |
+| [Discussions](https://github.com/JavierAsh/marea-finanzas/discussions) | Preguntas, ideas y conversación general. |
+| [Releases](https://github.com/JavierAsh/marea-finanzas/releases) | Versiones beta publicadas con notas. |
 
 El proyecto sigue un modelo de mantenedor único ([@JavierAsh](https://github.com/JavierAsh)): los cambios externos entran por pull requests revisados y con CI en verde. Los PRs se integran con **squash merge** y las ramas se eliminan automáticamente.
 
@@ -300,11 +300,11 @@ El proyecto sigue un modelo de mantenedor único ([@JavierAsh](https://github.co
 - **Nunca** subas `.env`, `.env.local`, `.vercel/` ni credenciales a un commit o issue.
 - La `VITE_SUPABASE_ANON_KEY` es pública por diseño (viaja al cliente); protege tus datos con RLS. **Nunca** uses la `service_role` key en el cliente ni la compartas.
 - La app no envía datos a terceros más allá de las consultas a Supabase (si lo configuras) y a `ve.dolarapi.com` para las tasas oficiales.
-- **Reporte de vulnerabilidades:** sigue el proceso privado de [SECURITY.md](SECURITY.md) usando [GitHub Security Advisories](https://github.com/JavierAsh/faro-finanzas/security/advisories/new). No abras issues públicos con detalles explotables.
+- **Reporte de vulnerabilidades:** sigue el proceso privado de [SECURITY.md](SECURITY.md) usando [GitHub Security Advisories](https://github.com/JavierAsh/marea-finanzas/security/advisories/new). No abras issues públicos con detalles explotables.
 - El repositorio tiene activadas las alertas de Dependabot, actualizaciones de seguridad automatizadas, secret scanning y push protection.
 
 ## Licencia
 
 [MIT](LICENSE) © 2026 Javier Nuñez.
 
-Faro es software libre y de código abierto; puedes usarlo, estudiarlo, modificarlo y distribuirlo bajo los términos de la licencia MIT.
+Marea es software libre y de código abierto; puedes usarlo, estudiarlo, modificarlo y distribuirlo bajo los términos de la licencia MIT.

@@ -38,7 +38,7 @@ Este Código de Conducta se aplica en todos los espacios de la comunidad y tambi
 
 ## Aplicación
 
-Las instancias de comportamiento abusivo, acosador o inaceptable pueden reportarse a los responsables del proyecto a través del perfil de GitHub del mantenedor ([@JavierAsh](https://github.com/JavierAsh)). Para reportes que requieran confidencialidad, puedes usar el canal privado de [GitHub Security Advisories](https://github.com/JavierAsh/faro-finanzas/security/advisories/new) indicando que se trata de un asunto de conducta.
+Las instancias de comportamiento abusivo, acosador o inaceptable pueden reportarse a los responsables del proyecto a través del perfil de GitHub del mantenedor ([@JavierAsh](https://github.com/JavierAsh)). Para reportes que requieran confidencialidad, puedes usar el canal privado de [GitHub Security Advisories](https://github.com/JavierAsh/marea-finanzas/security/advisories/new) indicando que se trata de un asunto de conducta.
 
 Todas las quejas se revisarán e investigarán de forma rápida y justa. Los responsables tienen la obligación de respetar la privacidad y la seguridad de quien reporte cualquier incidente.
 

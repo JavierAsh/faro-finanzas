@@ -1,6 +1,6 @@
 # Política de seguridad
 
-Nos tomamos en serio la seguridad de Faro y de los datos de quienes lo usan. Si encuentras una vulnerabilidad, te pedimos que la reportes de forma privada y nos des tiempo razonable para corregirla antes de divulgarla.
+Nos tomamos en serio la seguridad de Marea y de los datos de quienes lo usan. Si encuentras una vulnerabilidad, te pedimos que la reportes de forma privada y nos des tiempo razonable para corregirla antes de divulgarla.
 
 ## Versiones soportadas
 
@@ -15,12 +15,12 @@ Nos tomamos en serio la seguridad de Faro y de los datos de quienes lo usan. Si 
 
 Usa el reporte privado de GitHub:
 
-👉 [Reportar una vulnerabilidad](https://github.com/JavierAsh/faro-finanzas/security/advisories/new)
+👉 [Reportar una vulnerabilidad](https://github.com/JavierAsh/marea-finanzas/security/advisories/new)
 
 Incluye, si es posible:
 
 - Descripción del problema y su impacto.
-- Versión de Faro afectada (visible en Ajustes → Acerca de o en la pantalla de acceso).
+- Versión de Marea afectada (visible en Ajustes → Acerca de o en la pantalla de acceso).
 - Pasos para reproducirlo o una prueba de concepto mínima.
 - Navegador, sistema operativo y si ocurre en modo local o con Supabase.
 - Cualquier mitigación o idea de solución que se te ocurra.
@@ -65,4 +65,4 @@ Fuera de alcance (salvo que tengan impacto real demostrable):
 
 Si actúas de buena fe siguiendo esta política, no emprenderemos acciones legales ni reclamaremos por daños derivados de tu investigación, siempre que no excedas el acceso necesario para demostrar la vulnerabilidad, no accedas a datos de otros usuarios ni interrumpas el servicio.
 
-Gracias por ayudar a mantener Faro seguro.
+Gracias por ayudar a mantener Marea seguro.

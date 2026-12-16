@@ -703,7 +703,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (raw: unknown): boolean => {
       const normalized = normalizeAppData(raw);
       if (!normalized) {
-        toast('El archivo no tiene un formato válido de respaldo de Faro.', 'error');
+        toast('El archivo no tiene un formato válido de respaldo de Marea.', 'error');
         return false;
       }
       const { data: processed, created } = processRecurring(normalized);

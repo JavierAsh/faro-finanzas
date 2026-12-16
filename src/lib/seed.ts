@@ -753,7 +753,7 @@ export function isValidStateShape(value: unknown): value is AppData {
 
 /**
  * Completa campos faltantes para datos importados o guardados con versiones anteriores.
- * Devuelve null si el objeto no tiene la forma mínima de un respaldo de Faro.
+ * Devuelve null si el objeto no tiene la forma mínima de un respaldo de Marea.
  */
 export function normalizeAppData(input: unknown): AppData | null {
   if (!isValidStateShape(input)) return null;

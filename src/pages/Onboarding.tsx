@@ -28,8 +28,8 @@ export function BrandPanel({
       <div className="pointer-events-none absolute top-[38%] right-16 h-24 w-24 rounded-full border border-white/10" />
 
       <div className="relative flex items-center gap-2.5">
-        <img src="/favicon.svg" alt="Faro" className="h-10 w-10 rounded-xl ring-1 ring-white/15" />
-        <span className="text-2xl font-extrabold tracking-[-0.03em] text-white">Faro</span>
+        <img src="/favicon.svg" alt="Marea" className="h-10 w-10 rounded-xl ring-1 ring-white/15" />
+        <span className="text-2xl font-extrabold tracking-[-0.03em] text-white">Marea</span>
       </div>
 
       <div className="relative my-10">
@@ -103,8 +103,8 @@ export default function Onboarding() {
         <div className="flex flex-col justify-center overflow-y-auto px-5 py-8 sm:px-10 lg:px-12">
           <div className="mx-auto w-full max-w-md">
             <div className="mb-7 flex items-center gap-2.5 lg:hidden">
-              <img src="/favicon.svg" alt="Faro" className="h-10 w-10 rounded-xl" />
-              <span className="text-2xl font-extrabold tracking-[-0.03em] text-text">Faro</span>
+              <img src="/favicon.svg" alt="Marea" className="h-10 w-10 rounded-xl" />
+              <span className="text-2xl font-extrabold tracking-[-0.03em] text-text">Marea</span>
             </div>
 
             <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-[11.5px] font-extrabold text-primary">
@@ -207,7 +207,7 @@ export default function Onboarding() {
               </div>
 
               <p className="text-center text-[11px] font-semibold text-faint">
-                Faro {APP_VERSION_LABEL} · {IS_BETA ? 'Fase beta' : 'Versión estable'}
+                Marea {APP_VERSION_LABEL} · {IS_BETA ? 'Fase beta' : 'Versión estable'}
               </p>
             </div>
           </div>

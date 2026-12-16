@@ -140,7 +140,7 @@ export default function AuthPage() {
       <div className="mx-auto grid min-h-[calc(100dvh-1.5rem)] max-w-6xl overflow-hidden rounded-[2rem] border border-border bg-surface shadow-[var(--shadow-card)] sm:min-h-[calc(100dvh-2.5rem)] lg:grid-cols-[1.05fr_1fr]">
         <BrandPanel
           title="Tu dinero, en orden y en la nube."
-          subtitle="Faro sincroniza tus cuentas, presupuestos y deudas con Supabase para que los tengas siempre contigo."
+          subtitle="Marea sincroniza tus cuentas, presupuestos y deudas con Supabase para que los tengas siempre contigo."
           bullets={[
             {
               icon: <Cloud className="h-5 w-5" />,
@@ -163,8 +163,8 @@ export default function AuthPage() {
         <div className="flex flex-col justify-center overflow-y-auto px-5 py-8 sm:px-10 lg:px-12">
           <div className="mx-auto w-full max-w-md">
             <div className="mb-7 flex items-center gap-2.5 lg:hidden">
-              <img src="/favicon.svg" alt="Faro" className="h-10 w-10 rounded-xl" />
-              <span className="text-2xl font-extrabold tracking-[-0.03em] text-text">Faro</span>
+              <img src="/favicon.svg" alt="Marea" className="h-10 w-10 rounded-xl" />
+              <span className="text-2xl font-extrabold tracking-[-0.03em] text-text">Marea</span>
             </div>
 
             <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-[11.5px] font-extrabold text-primary">
@@ -172,7 +172,7 @@ export default function AuthPage() {
               Acceso privado
             </div>
             <h2 className="mt-4 text-[28px] leading-tight font-extrabold tracking-[-0.03em] text-text sm:text-[32px]">
-              {mode === 'signin' ? 'Entra a Faro' : 'Crea tu cuenta'}
+              {mode === 'signin' ? 'Entra a Marea' : 'Crea tu cuenta'}
             </h2>
             <p className="mt-2 text-sm leading-relaxed font-medium text-muted">
               {mode === 'signin'
@@ -318,12 +318,12 @@ export default function AuthPage() {
 
             <div className="mt-6 flex items-start gap-2 rounded-2xl bg-surface-2 px-3.5 py-3 text-[12px] leading-relaxed font-semibold text-muted">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              Faro guarda un documento privado por usuario en Supabase. Solo tu cuenta puede leerlo
+              Marea guarda un documento privado por usuario en Supabase. Solo tu cuenta puede leerlo
               o modificarlo.
             </div>
 
             <p className="mt-5 text-center text-[11px] font-semibold text-faint">
-              Faro {APP_VERSION_LABEL} · {IS_BETA ? 'Fase beta' : 'Versión estable'}
+              Marea {APP_VERSION_LABEL} · {IS_BETA ? 'Fase beta' : 'Versión estable'}
             </p>
           </div>
         </div>

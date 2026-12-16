@@ -267,7 +267,7 @@ export function NetWorthChart({
       <svg width={width} height={height} className="block max-w-full overflow-visible">
         <title>Evolución del patrimonio</title>
         <defs>
-          <linearGradient id="faroNetWorth" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id="mareaNetWorth" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.32" />
             <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
           </linearGradient>
@@ -297,7 +297,7 @@ export function NetWorthChart({
           </g>
         ))}
 
-        {areaPath && <path d={areaPath} fill="url(#faroNetWorth)" />}
+        {areaPath && <path d={areaPath} fill="url(#mareaNetWorth)" />}
         {data.length > 1 && (
           <path
             d={linePath}

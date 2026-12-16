@@ -252,7 +252,7 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
   }, [location.pathname]);
 
   useEffect(() => {
-    document.title = `${meta.title} · Faro`;
+    document.title = `${meta.title} · Marea`;
   }, [meta.title]);
 
   if (!state) return null;

@@ -298,7 +298,7 @@ function RecurringForm({
                 checked={autoPost}
                 onChange={setAutoPost}
                 label="Registrar automáticamente"
-                description="Al abrir Faro en la fecha indicada, el movimiento se añade solo. Si lo desactivas, aparecerá como recordatorio para que lo registres tú."
+                description="Al abrir Marea en la fecha indicada, el movimiento se añade solo. Si lo desactivas, aparecerá como recordatorio para que lo registres tú."
               />
               <div className="border-t border-border pt-3">
                 <Toggle

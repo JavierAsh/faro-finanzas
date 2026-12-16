@@ -1,17 +1,17 @@
-# Contribuir a Faro
+# Contribuir a Marea
 
-¡Gracias por tu interés en contribuir! Faro es un proyecto open source y cualquier ayuda cuenta: reportar bugs, proponer ideas, mejorar la documentación, traducir, diseñar, escribir pruebas o enviar código.
+¡Gracias por tu interés en contribuir! Marea es un proyecto open source y cualquier ayuda cuenta: reportar bugs, proponer ideas, mejorar la documentación, traducir, diseñar, escribir pruebas o enviar código.
 
 Al participar en este proyecto aceptas cumplir nuestro [Código de Conducta](CODE_OF_CONDUCT.md). Para vulnerabilidades de seguridad, sigue el proceso privado de [SECURITY.md](SECURITY.md) y **no** abras un issue público.
 
 ## Formas de contribuir
 
-- **Reportar bugs:** usa la plantilla de [nuevo issue](https://github.com/JavierAsh/faro-finanzas/issues/new/choose) e incluye pasos para reproducir, versión y entorno.
+- **Reportar bugs:** usa la plantilla de [nuevo issue](https://github.com/JavierAsh/marea-finanzas/issues/new/choose) e incluye pasos para reproducir, versión y entorno.
 - **Proponer funcionalidades:** abre un issue con la plantilla de solicitud de funcionalidad antes de implementar cambios grandes.
 - **Documentación:** mejoras al README, guías, textos de la interfaz o comentarios del código.
 - **Diseño y accesibilidad:** mejoras visuales, contraste, navegación por teclado, lectores de pantalla o experiencia móvil.
 - **Pruebas:** nuevos casos E2E en `scripts/e2e.mjs` o mejoras a la infraestructura de pruebas.
-- **Código:** busca issues con las etiquetas [`good first issue`](https://github.com/JavierAsh/faro-finanzas/labels/good%20first%20issue) o [`help wanted`](https://github.com/JavierAsh/faro-finanzas/labels/help%20wanted).
+- **Código:** busca issues con las etiquetas [`good first issue`](https://github.com/JavierAsh/marea-finanzas/labels/good%20first%20issue) o [`help wanted`](https://github.com/JavierAsh/marea-finanzas/labels/help%20wanted).
 
 ## Preparar el entorno
 
@@ -19,9 +19,9 @@ Requisitos: Node.js 20+ (recomendado 22) y npm.
 
 ```bash
 # 1. Haz fork del repositorio en GitHub y clónalo
-git clone https://github.com/<tu-usuario>/faro-finanzas.git
-cd faro-finanzas
-git remote add upstream https://github.com/JavierAsh/faro-finanzas.git
+git clone https://github.com/<tu-usuario>/marea-finanzas.git
+cd marea-finanzas
+git remote add upstream https://github.com/JavierAsh/marea-finanzas.git
 
 # 2. Instala dependencias
 npm install
@@ -101,8 +101,8 @@ Las versiones siguen [SemVer](https://semver.org/lang/es/) con sufijo `-beta.N` 
 
 ## ¿Dudas?
 
-- Para preguntas generales usa [GitHub Discussions](https://github.com/JavierAsh/faro-finanzas/discussions).
+- Para preguntas generales usa [GitHub Discussions](https://github.com/JavierAsh/marea-finanzas/discussions).
 - Para problemas concretos, abre un issue.
 - Para asuntos de seguridad, usa el reporte privado en [SECURITY.md](SECURITY.md).
 
-¡Gracias por hacer Faro mejor!
+¡Gracias por hacer Marea mejor!

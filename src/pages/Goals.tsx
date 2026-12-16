@@ -100,7 +100,7 @@ export default function Goals() {
           <EmptyState
             icon={<Target className="h-6 w-6" />}
             title="¿Qué quieres lograr?"
-            description="Crea una meta de ahorro, define cuánto necesitas y ve registrando tus abonos. Faro te muestra cuánto te falta y cuánto tiempo queda."
+            description="Crea una meta de ahorro, define cuánto necesitas y ve registrando tus abonos. Marea te muestra cuánto te falta y cuánto tiempo queda."
             action={
               <Button onClick={openNew}>
                 <Plus className="h-4 w-4" /> Crear mi primera meta

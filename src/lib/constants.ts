@@ -1,11 +1,13 @@
 import type { AccountType, Category, Currency, Frequency } from '../types';
 
-export const APP_NAME = 'Faro';
+export const APP_NAME = 'Marea';
 export const APP_TAGLINE = 'Tus finanzas, con rumbo.';
 export const DATA_SCHEMA_VERSION = 1;
 
-export const STORAGE_PREFIX = 'faro:';
-export const THEME_KEY = 'faro:theme';
+export const STORAGE_PREFIX = 'marea:';
+export const LEGACY_STORAGE_PREFIX = 'faro:';
+export const THEME_KEY = 'marea:theme';
+export const LEGACY_THEME_KEY = 'faro:theme';
 
 /** Tasas de respaldo (1 USD = X). Se actualizan desde ve.dolarapi.com. */
 export const DEFAULT_CURRENCIES: Currency[] = [

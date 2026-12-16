@@ -20,8 +20,8 @@ export default defineConfig({
       injectRegister: null,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Faro — Finanzas personales',
-        short_name: 'Faro',
+        name: 'Marea — Finanzas personales',
+        short_name: 'Marea',
         description:
           'Organiza tus cuentas, ingresos, gastos, presupuestos y deudas en múltiples monedas. Hecha para Venezuela.',
         lang: 'es',
