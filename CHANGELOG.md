@@ -6,6 +6,17 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+### Añadido
+
+- Configuración de agentes del proyecto en `.opencode/` (`opencode.json` con permisos totales y agente por defecto `faro`, más el subagente revisor).
+- Guía `AGENTS.md` en la raíz con comandos, arquitectura, convenciones y flujo de trabajo para agentes.
+- README reescrito con enfoque open source: badges, demo, guía de inicio, configuración de Supabase, pruebas, versionado, despliegue y contribución.
+
+### Cambiado
+
+- El repositorio de GitHub está conectado a Vercel: cada push a `main` despliega automáticamente en producción.
+- `.agents/README.md` documenta las skills locales; `.agents/skills/` sigue fuera de Git y se restaura con `npx skills install`.
+
 ## [1.0.0-beta.1] - 2026-12-15
 
 Primera versión pública en fase beta.

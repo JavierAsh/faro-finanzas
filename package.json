@@ -4,6 +4,26 @@
   "version": "1.0.0-beta.1",
   "type": "module",
   "description": "Faro — Finanzas personales para Venezuela (PWA)",
+  "license": "MIT",
+  "homepage": "https://github.com/JavierAsh/faro-finanzas#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JavierAsh/faro-finanzas.git"
+  },
+  "bugs": {
+    "url": "https://github.com/JavierAsh/faro-finanzas/issues"
+  },
+  "keywords": [
+    "finanzas",
+    "finanzas-personales",
+    "venezuela",
+    "pwa",
+    "react",
+    "typescript",
+    "vite",
+    "tailwindcss",
+    "supabase"
+  ],
   "scripts": {
     "dev": "vite --host",
     "dev:local": "VITE_FORCE_LOCAL=1 vite --host",

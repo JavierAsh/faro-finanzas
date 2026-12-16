@@ -1,149 +1,159 @@
-# Faro — Finanzas personales (PWA)
+# Faro — Finanzas personales para Venezuela
 
-App web instalable (PWA) de finanzas personales pensada para Venezuela: cuentas en varias monedas, ingresos y gastos, transferencias con tasa de cambio, presupuestos, metas de ahorro, deudas/cobros, recurrentes, analíticas y sincronización opcional con Supabase.
+[![Versión](https://img.shields.io/github/v/release/JavierAsh/faro-finanzas?include_prereleases&label=versi%C3%B3n&color=0E9F6E)](https://github.com/JavierAsh/faro-finanzas/releases)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-yellow.svg)](LICENSE)
+[![Demo](https://img.shields.io/badge/demo-faro--finanzas--chi.vercel.app-000?logo=vercel)](https://faro-finanzas-chi.vercel.app)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?logo=supabase&logoColor=white)](https://supabase.com)
+[![PWA](https://img.shields.io/badge/PWA-instalable-5A0FC8)](https://web.dev/explore/progressive-web-apps)
 
-> **Nombre provisional:** “Faro” se puede cambiar fácilmente (busca `Faro` en `index.html`, `vite.config.ts` y `src/lib/constants.ts`). Es un proyecto independiente inspirado en apps como Rial; no está afiliado a Rial.
+**Faro** es una aplicación web instalable (PWA) de finanzas personales pensada para Venezuela: reúne tus cuentas en bolívares, dólares, euros y cripto, tus gastos e ingresos, presupuestos, metas de ahorro, deudas y cobros, movimientos recurrentes y analíticas en un solo lugar.
 
-![Faro — pantalla de inicio](docs/screenshot.png)
+> **Estado:** `v1.0.0-beta.1` · Fase beta · [Demo en vivo](https://faro-finanzas-chi.vercel.app) · [Releases](https://github.com/JavierAsh/faro-finanzas/releases)
 
-## Estado actual (desplegada)
+![Pantalla de inicio de Faro](docs/screenshot.png)
 
-- **Versión actual:** `v1.0.0-beta.1` (fase beta; ver [CHANGELOG.md](CHANGELOG.md)).
-- **Repositorio público:** [github.com/JavierAsh/faro-finanzas](https://github.com/JavierAsh/faro-finanzas) (código abierto bajo licencia MIT).
-- **App en producción:** [https://faro-finanzas-chi.vercel.app](https://faro-finanzas-chi.vercel.app)
-- **Despliegue automático:** Vercel está conectado al repositorio de GitHub; cada push a `main` publica en producción y las ramas/PRs generan previews.
-- **Vercel:** proyecto `2007javiernunez-1991/faro-finanzas` (variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` cargadas en Production, Preview y Development). La carpeta local está vinculada con `.vercel/` y la CLI ya tiene sesión iniciada.
-- **Supabase:** proyecto `faro-finanzas` (ref `kczuenvofhcdlqatmwam`, región East US Ohio `us-east-2`). Esquema `faro_states` + políticas RLS aplicadas; Site URL = `https://faro-finanzas-chi.vercel.app` y Redirect URLs configuradas para producción y `localhost:5173` / `localhost:4173`.
-- **`.env` local:** ya contiene las credenciales reales (no se versiona). La contraseña de la base de datos de Supabase está guardada en esta máquina en `~/.config/faro/supabase-db-password` (permisos 600).
-- **Registro:** el correo de confirmación está activo. Al crear tu cuenta en la app desplegada, Supabase enviará un enlace de confirmación a tu correo; al abrirlo vuelves a la app y ya puedes iniciar sesión.
+## Tabla de contenido
 
-## Lo que incluye
+- [Qué es Faro](#qué-es-faro)
+- [Características](#características)
+- [Stack tecnológico](#stack-tecnológico)
+- [Empezar en local](#empezar-en-local)
+- [Configurar Supabase](#configurar-supabase)
+- [Scripts disponibles](#scripts-disponibles)
+- [Pruebas](#pruebas)
+- [Versionado y releases](#versionado-y-releases)
+- [Despliegue](#despliegue)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Desarrollo con agentes](#desarrollo-con-agentes)
+- [Contribuir](#contribuir)
+- [Seguridad](#seguridad)
+- [Licencia](#licencia)
 
-- **Inicio:** patrimonio neto, resumen del mes, cuentas, flujo de 6 meses, gastos por categoría, presupuestos, movimientos recientes, próximos vencimientos y recordatorios.
-- **Movimientos:** gastos, ingresos y transferencias entre cuentas (con conversión automática de moneda). Búsqueda, filtros por tipo/cuenta/categoría/fechas, edición y eliminación.
-- **Cuentas:** bancos, efectivo, billeteras digitales, ahorros, tarjetas de crédito, inversiones y cripto. Saldo inicial, color, ícono, inclusión en patrimonio, archivar/restaurar y eliminar.
-- **Presupuestos:** límites mensuales por categoría (en cualquier moneda), con barras de progreso, avisos al 85 % y estado de excedido. Navegación por mes.
-- **Metas:** metas de ahorro con emoji, color, fecha límite, abonos y retiros con historial.
-- **Deudas y cobros:** lo que te deben (`Me deben`) y lo que debes (`Debo`), con pagos/abonos parciales, vencimientos, y opción de registrar el cobro/pago en una cuenta (crea el movimiento automáticamente).
-- **Analíticas:** períodos (mes, 3/6/12 meses, año), KPIs con comparación vs. período anterior, ingresos vs. gastos por semana/mes, dona por categoría, evolución del patrimonio, mayores gastos e insights automáticos.
-- **Recurrentes:** gastos e ingresos que se repiten (diario, semanal, quincenal, mensual, anual). Registro automático al abrir la app o manual (recordatorio en la campanita).
-- **Categorías:** propias y editables (nombre, emoji, color); al eliminar una categoría con movimientos, se reasignan a la categoría “Otros”.
-- **Ajustes:** perfil, tema claro/oscuro/sistema, moneda base, monedas habilitadas y tasas de cambio editables, actualización automática de tasas oficiales (BCV) desde [ve.dolarapi.com](https://ve.dolarapi.com), agregar monedas personalizadas, exportar/importar respaldo JSON, cargar demo, reiniciar todo y conexión con Supabase.
-- **PWA:** instalable en Android/iOS/escritorio, con service worker y funcionamiento offline (modo local).
-- **Privacidad:** en modo local los datos viven en `localStorage`; con Supabase, cada usuario solo puede leer/escribir su propio documento (RLS).
+## Qué es Faro
 
-## Tecnologías
+Faro nace para resolver un problema cotidiano en Venezuela: llevar las finanzas personales cuando el dinero está repartido entre bancos en bolívares, cuentas en dólares, billeteras digitales, efectivo y USDT, y las tasas de cambio se mueven constantemente.
 
-React 19 · TypeScript · Vite 6 · Tailwind CSS 4 · React Router 7 · Recharts · date-fns · lucide-react · Supabase JS · vite-plugin-pwa.
+- **Multidivisa de verdad:** cada cuenta tiene su moneda; los totales y reportes se convierten a tu moneda base usando tasas relativas al dólar.
+- **Tasas al día:** actualización automática de la tasa oficial BCV (USD/EUR) desde [ve.dolarapi.com](https://ve.dolarapi.com), con opción de editar cualquier tasa a mano.
+- **Local-first:** funciona sin conexión y sin cuenta en modo local; si conectas Supabase, sincroniza automáticamente tus datos entre dispositivos.
+- **PWA instalable:** se instala en Android, iOS o escritorio y se comporta como una app nativa.
+
+Es un proyecto independiente inspirado en apps de finanzas personales como Rial; **no está afiliado a Rial**.
+
+## Características
+
+- **Inicio:** patrimonio neto, resumen del mes, cuentas, flujo de los últimos 6 meses, gastos por categoría, presupuestos, movimientos recientes, próximos vencimientos y recordatorios.
+- **Movimientos:** gastos, ingresos y transferencias entre cuentas con conversión automática de moneda. Búsqueda, filtros por tipo, cuenta, categoría y fechas; edición y eliminación.
+- **Cuentas:** bancos, efectivo, billeteras digitales, ahorros, tarjetas de crédito, inversiones y cripto. Saldo inicial, color, ícono, inclusión en el patrimonio, archivar/restaurar y eliminar.
+- **Presupuestos:** límites mensuales por categoría en cualquier moneda, con progreso por mes, aviso al 85 % y estado de excedido.
+- **Metas de ahorro:** objetivo, fecha límite, emoji, color, abonos, retiros e historial.
+- **Deudas y cobros:** lo que te deben (`Me deben`) y lo que debes (`Debo`), pagos parciales, vencimientos y opción de registrar el cobro/pago directamente en una cuenta.
+- **Analíticas:** períodos (mes actual, mes anterior, 3/6/12 meses, año), comparación contra el período anterior, ingresos vs. gastos por semana/mes, dona por categoría, evolución del patrimonio, mayores gastos e insights automáticos.
+- **Recurrentes:** gastos e ingresos diarios, semanales, quincenales, mensuales o anuales; registro automático al abrir la app o manual con recordatorio en la campanita.
+- **Categorías:** personalizables (nombre, emoji, color); si eliminas una categoría en uso, sus movimientos pasan a “Otros”.
+- **Ajustes:** perfil, tema claro/oscuro/sistema, moneda base, monedas habilitadas y tasas editables, actualización automática de tasas, monedas personalizadas, ocultar saldos, respaldo/importación JSON, datos de ejemplo y reinicio total.
+- **PWA:** service worker, instalación en el dispositivo y uso offline en modo local.
+- **Privacidad:** en modo local los datos viven en `localStorage`; con Supabase, cada usuario solo puede leer y escribir su propio documento gracias a RLS.
+
+## Stack tecnológico
+
+| Capa | Tecnología |
+| --- | --- |
+| Interfaz | React 19, TypeScript, Tailwind CSS 4, lucide-react, Recharts |
+| Build | Vite 6, `vite-plugin-pwa` |
+| Enrutado y estado | React Router 7, contexto propio (`AppProvider`) |
+| Fechas y formato | date-fns (locale `es`), `Intl.NumberFormat('es-VE')` |
+| Nube (opcional) | Supabase Auth + Postgres con RLS (`supabase-js`) |
+| Pruebas | Playwright (E2E), `tsc` (typecheck) |
+| Despliegue | Vercel (CI/CD desde GitHub) |
 
 ## Empezar en local
 
-Requisitos: Node.js 20+ y npm.
+Requisitos: **Node.js 20+** y **npm**.
 
 ```bash
+git clone https://github.com/JavierAsh/faro-finanzas.git
+cd faro-finanzas
 npm install
-npm run dev        # con .env usa Supabase (muestra inicio de sesión)
-npm run dev:local  # fuerza modo local, ignorando Supabase (sin cuenta)
+npm run dev:local
 ```
 
-Abre la URL que muestre Vite (por defecto `http://localhost:5173`). Con `dev:local` (o sin archivo `.env`) todo se guarda en este dispositivo y puedes **empezar desde cero** o **explorar con datos de ejemplo**.
+Abre `http://localhost:5173`. Con `dev:local` la app funciona en **modo local** (sin cuenta y sin Supabase): en la primera pantalla puedes empezar desde cero o explorar con datos de ejemplo.
 
-Compilar para producción:
+Si ya configuraste tu `.env` con Supabase, usa `npm run dev` para trabajar con la nube (ver [Configurar Supabase](#configurar-supabase)).
+
+Para compilar producción:
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## Activar la nube con Supabase (opcional)
+## Configurar Supabase
+
+Supabase es **opcional**. Si quieres sincronización en la nube y acceso desde varios dispositivos:
 
 1. Crea un proyecto gratuito en [supabase.com](https://supabase.com).
-2. En **SQL Editor → New query**, pega y ejecuta el contenido de [`supabase/schema.sql`](supabase/schema.sql). Esto crea la tabla `public.faro_states` con RLS (cada usuario solo accede a su fila).
-3. La **Project URL** aparece en *Project Overview* (`https://<ref>.supabase.co`). La **anon key** está en *Project Settings → API Keys → Legacy API keys* (o en *API Keys → View legacy API keys*).
-4. Copia `.env.example` a `.env` y completa:
+2. En **SQL Editor → New query**, ejecuta el contenido de [`supabase/schema.sql`](supabase/schema.sql). Crea la tabla `public.faro_states` con RLS y permisos para `authenticated` y `service_role`.
+3. Copia la **Project URL** (en *Project Overview*) y la **anon key** (en *Project Settings → API Keys → Legacy API keys* o *API Keys → View legacy API keys*).
+4. Copia `.env.example` a `.env` y completa las variables:
 
-   ```bash
-   VITE_SUPABASE_URL=https://tu-proyecto.supabase.co
-   VITE_SUPABASE_ANON_KEY=tu-anon-key
-   ```
+   | Variable | Obligatoria | Descripción |
+   | --- | --- | --- |
+   | `VITE_SUPABASE_URL` | No | URL del proyecto Supabase (`https://<ref>.supabase.co`). Sin esta variable la app corre en modo local. |
+   | `VITE_SUPABASE_ANON_KEY` | No | Anon/publishable key del proyecto. Es pública por diseño; la seguridad depende de RLS. |
+   | `VITE_FORCE_LOCAL` | No | Con `1` fuerza el modo local aunque existan credenciales de Supabase (útil para pruebas E2E). |
 
-5. En *Authentication → URL Configuration*, define **Site URL** con la URL de tu app (en producción `https://faro-finanzas-chi.vercel.app`) y agrega en **Redirect URLs** `https://tu-app.vercel.app/**` y `http://localhost:5173/**`. La app envía `emailRedirectTo` con el origen actual al registrarse.
-6. Reinicia `npm run dev`. Ahora verás la pantalla de inicio de sesión/registro.
-   - Por defecto **Confirm email** está activo: al registrarte recibirás un correo para confirmar tu cuenta. Para uso personal también puedes desactivarlo en *Authentication → Sign In / Providers* y guardar; el registro será inmediato.
-   - Si ya tenías datos en modo local, expórtalos desde *Ajustes → Exportar respaldo* y luego impórtalos con tu cuenta iniciada.
-7. Tus datos se guardan en el navegador y se envían a Supabase automáticamente (con un pequeño retraso). Si editas sin conexión, la caché local más reciente se sube al reconectar. En *Ajustes* puedes forzar “Sincronizar ahora” y cerrar sesión.
+5. En *Authentication → URL Configuration*, define **Site URL** con la URL de tu app (en producción, `https://faro-finanzas-chi.vercel.app`) y agrega en **Redirect URLs** `https://tu-app.vercel.app/**` y `http://localhost:5173/**`. La app envía `emailRedirectTo` con el origen actual al registrarse.
+6. Reinicia `npm run dev` y verás la pantalla de inicio de sesión/registro.
+   - Por defecto **Confirm email** está activo: al registrarte recibirás un correo de confirmación. Para desarrollo local puedes desactivarlo en *Authentication → Sign In / Providers*.
+   - Si ya tenías datos en modo local, expórtalos desde *Ajustes → Exportar respaldo* e impórtalos con tu cuenta iniciada.
 
-### Esquema de datos
+### Modelo de datos
 
-`faro_states` guarda un documento JSON versionado por usuario (`data jsonb`). Es intencionalmente simple para un uso personal y permite respaldos con un solo clic. Si en el futuro quieres consultas SQL relacionales o varios usuarios compartiendo gastos, se puede normalizar en tablas.
+`public.faro_states` guarda un documento JSON versionado por usuario (`user_id uuid primary key`, `data jsonb`, `updated_at timestamptz`). Es intencionalmente simple para uso personal: permite respaldos de un solo archivo y sincronización sin migraciones complejas. Si el proyecto crece a funcionalidades colaborativas, se puede normalizar en tablas relacionales.
 
-## Instalar como app (PWA)
+La app guarda una caché local por usuario y sube los cambios con un pequeño debounce. Si editas sin conexión, la caché local más reciente se sube al reconectar.
 
-- **Android / Chrome / Edge:** menú del navegador → *Instalar app*.
-- **iPhone / iPad (Safari):** compartir → *Añadir a pantalla de inicio*.
-- En escritorio también aparece el ícono de instalar en la barra de direcciones.
+## Scripts disponibles
 
-La app funciona offline una vez cargada (incluido el modo local). En modo Supabase necesitas conexión para iniciar sesión por primera vez.
-
-## Tasas de cambio
-
-- Se guardan contra el dólar (`1 USD = X moneda`). La moneda base solo cambia cómo se muestran totales y reportes.
-- Al abrir la app (máximo cada 12 h) se intentan actualizar `VES` y `EUR` con la tasa oficial de `ve.dolarapi.com`.
-- Cualquier tasa se puede editar a mano en *Ajustes → Monedas y tasas*. Si tienes una cuenta en otra moneda, habilítala o agrégala como moneda personalizada.
+| Comando | Descripción |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo con Supabase si `.env` está configurado. |
+| `npm run dev:local` | Servidor de desarrollo forzando modo local (ignora Supabase). |
+| `npm run build` | Typecheck (`tsc -b`) y build de producción en `dist/`. |
+| `npm run preview` | Sirve el build de producción. |
+| `npm run typecheck` | Solo verificación de TypeScript. |
+| `npm run test:e2e` | Suite end-to-end con Playwright contra un servidor local. |
 
 ## Pruebas
 
 ```bash
 npm run typecheck
+npm run build
+
+# En una terminal:
+npm run dev:local -- --port 5173 --strictPort
+
+# En otra terminal:
 npm run test:e2e
 ```
 
-El script E2E (`scripts/e2e.mjs`, Playwright) recorre el flujo completo en modo local: onboarding, cuentas, gastos/ingresos/transferencias, filtros y edición, presupuestos, metas, deudas y cobros, recurrentes manuales y automáticos, categorías, ajustes, tasas, tema oscuro, ocultar saldos, exportar/importar respaldo y reinicio. Requiere el servidor corriendo en `http://localhost:5173` y los navegadores de Playwright instalados (`npx playwright install chromium`). Si tu `.env` ya apunta a Supabase, levanta el servidor con `npm run dev:local` antes de correr las pruebas. Variables opcionales: `BASE_URL`, `SHOT_DIR` (por defecto `screenshots/`) y `CHROMIUM_PATH`.
+`scripts/e2e.mjs` recorre en modo local: onboarding, cuentas, gastos/ingresos/transferencias, filtros y edición, presupuestos, metas, deudas y cobros, recurrentes manuales y automáticos, categorías, ajustes, tasas, tema oscuro, ocultar saldos, exportar/importar respaldo y reinicio.
 
-## Despliegue
-
-Ya está desplegada en **https://faro-finanzas-chi.vercel.app**. Para publicar cambios locales:
-
-```bash
-npx vercel deploy --prod --yes
-```
-
-La CLI de Vercel ya está autenticada en esta máquina y el proyecto está vinculado. Las variables de entorno están guardadas en el proyecto de Vercel (`Production`, `Preview` y `Development`).
-
-Alternativas:
-
-- **Vercel (otro equipo):** importa el repositorio; framework *Vite*; variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` si usas nube. `vercel.json` incluye el rewrite de SPA.
-- **Netlify:** build `npm run build`, directorio `dist`, mismas variables de entorno. `public/_redirects` incluye el rewrite de SPA.
-- **Cualquier hosting estático:** sirve `dist/` con fallback a `index.html` para rutas de React Router.
-
-## Estructura del proyecto
-
-```
-faro/
-├─ public/                 íconos PWA, favicon, _redirects
-├─ scripts/e2e.mjs         prueba end-to-end (Playwright)
-├─ supabase/schema.sql     tabla + políticas RLS para Supabase
-├─ src/
-│  ├─ components/          UI (modales, gráficos, shell/sidebar/nav, filas…)
-│  ├─ lib/                 finanzas, seed/demo, utilidades, Supabase, tasas, storage
-│  ├─ pages/               Inicio, Movimientos, Cuentas, Presupuestos, Metas, Deudas, Analíticas, Recurrentes, Categorías, Ajustes, Onboarding, Auth
-│  ├─ store/AppProvider.tsx estado global, acciones, sync local/nube, toasts
-│  ├─ App.tsx              rutas y flujo auth/onboarding
-│  └─ index.css            Tailwind + tokens de tema claro/oscuro
-├─ .env.example
-├─ vite.config.ts
-└─ vercel.json
-```
+Requisitos para E2E: servidor en `http://localhost:5173` (o `BASE_URL`) y navegadores de Playwright instalados (`npx playwright install chromium`). Variables opcionales: `BASE_URL`, `SHOT_DIR` (por defecto `screenshots/`) y `CHROMIUM_PATH`.
 
 ## Versionado y releases
 
-Faro sigue [Semantic Versioning](https://semver.org/lang/es/) y, mientras dure la fase beta, usa el sufijo `-beta.N` (actualmente `1.0.0-beta.1`).
+Faro sigue [Semantic Versioning](https://semver.org/lang/es/). Durante la fase beta las versiones usan el sufijo `-beta.N` (actualmente **`1.0.0-beta.1`**).
 
 - La versión vive en `package.json` y Vite la inyecta en la app como `__APP_VERSION__` (`src/lib/version.ts`).
 - La pantalla de acceso, el onboarding, la barra lateral y *Ajustes → Acerca de* muestran la versión y el canal (`Beta` / `Estable`).
-- Cada cambio relevante se anota en [`CHANGELOG.md`](CHANGELOG.md).
+- Los cambios relevantes se documentan en [`CHANGELOG.md`](CHANGELOG.md) (formato Keep a Changelog).
 - Cada versión se etiqueta en Git (`vX.Y.Z-beta.N`) y se publica como **prerelease** en [GitHub Releases](https://github.com/JavierAsh/faro-finanzas/releases).
-- Un push a `main` despliega automáticamente en producción vía Vercel.
 
 Para publicar una nueva beta:
 
@@ -156,21 +166,93 @@ git push --follow-tags
 gh release create v1.0.0-beta.2 --prerelease --generate-notes
 ```
 
-## Skills para agentes (opcional)
+## Despliegue
 
-El proyecto usa skills de agentes para desarrollo asistido (React, Vite, Supabase, Tailwind, Playwright, diseño y accesibilidad). El contenido de `.agents/` no se versiona; si quieres restaurarlas desde el lockfile:
+La app está desplegada en **https://faro-finanzas-chi.vercel.app** con despliegue automático:
+
+- **Push a `main`** → build y despliegue a producción en Vercel.
+- **Ramas y pull requests** → deployments de preview.
+
+No necesitas hacer nada manual: al mergear un PR o pushear a `main`, Vercel construye y publica. Para forzar un despliegue manual desde tu máquina (con la CLI de Vercel autenticada):
 
 ```bash
-npx skills install
+npx vercel deploy --prod --yes
 ```
 
-## Notas
+Las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` deben estar configuradas en Vercel (*Project Settings → Environment Variables*) para producción, preview y desarrollo.
 
-- Los cálculos de importes se hacen en números de punto flotante redondeados a 2 decimales; es suficiente para finanzas personales, pero no es un sistema contable.
-- La evolución del patrimonio histórico se calcula con los saldos iniciales y los movimientos registrados, convertidos a las tasas actuales.
-- Los datos de ejemplo son ficticios y se generan relativos a la fecha actual.
-- Faro no ofrece asesoría financiera ni fiscal.
+Alternativas de hosting: cualquier plataforma que sirva una SPA con fallback a `index.html` (Netlify usa `public/_redirects`; Vercel usa `vercel.json`).
+
+## Estructura del proyecto
+
+```text
+faro-finanzas/
+├─ .agents/                  README y skills locales de agentes (skills ignoradas por git)
+├─ .opencode/                Configuración de OpenCode: permisos y agentes del proyecto
+│  ├─ opencode.json          Permisos totales + agente por defecto `faro`
+│  └─ agents/
+│     ├─ faro.md             Agente principal de desarrollo
+│     └─ reviewer.md         Subagente de revisión (sin edición)
+├─ AGENTS.md                 Guía del proyecto para agentes
+├─ docs/screenshot.png       Captura para el README
+├─ public/                   Íconos PWA, favicon, _redirects
+├─ scripts/e2e.mjs           Prueba end-to-end (Playwright)
+├─ supabase/schema.sql       Tabla + políticas RLS para Supabase
+├─ src/
+│  ├─ components/            UI: modales, gráficos, shell/sidebar/nav, filas, UI base
+│  ├─ lib/                   Dominio y utilidades: finance, seed, cloud, rates, storage, utils, version
+│  ├─ pages/                 Inicio, Movimientos, Cuentas, Presupuestos, Metas, Deudas, Analíticas,
+│  │                         Recurrentes, Categorías, Ajustes, Onboarding, Auth
+│  ├─ store/AppProvider.tsx  Estado global, acciones CRUD, auth y sincronización
+│  ├─ App.tsx                Rutas y flujo auth/onboarding
+│  └─ index.css              Tailwind + tokens de tema claro/oscuro
+├─ CHANGELOG.md              Historial de versiones
+├─ LICENSE                   Licencia MIT
+├─ vite.config.ts            Vite + PWA + versión inyectada
+└─ vercel.json               Rewrite SPA para Vercel
+```
+
+## Desarrollo con agentes
+
+El repositorio está preparado para desarrollo asistido por agentes (OpenCode y compatibles):
+
+- **[`AGENTS.md`](AGENTS.md):** contexto persistente del proyecto — comandos, arquitectura, convenciones, flujo de trabajo y reglas de seguridad.
+- **[`.opencode/opencode.json`](.opencode/opencode.json):** configuración de OpenCode para el proyecto. Define el agente por defecto `faro` y **permisos totales** (incluida la lectura de `.env`). Revísalo antes de abrir el repo con agentes en un entorno sensible.
+- **[`.opencode/agents/faro.md`](.opencode/agents/faro.md):** agente principal de desarrollo con permisos totales.
+- **[`.opencode/agents/reviewer.md`](.opencode/agents/reviewer.md):** subagente de revisión de código sin permisos de edición.
+- **[`.agents/README.md`](.agents/README.md):** explica la carpeta de skills locales. Las skills instaladas (`.agents/skills/`) no se versionan por sus licencias; `skills-lock.json` permite restaurarlas con `npx skills install`.
+
+Los servidores MCP (Supabase, Vercel) se configuran a nivel global de OpenCode y no se versionan en este repositorio.
+
+## Contribuir
+
+¡Las contribuciones son bienvenidas! Para mantener la calidad del proyecto:
+
+1. Abre un **issue** antes de cambios grandes para discutir el enfoque (o toma un issue existente).
+2. Haz un **fork** y crea una rama descriptiva: `feat/nombre-corto`, `fix/nombre-corto`, `docs/...`.
+3. Sigue las convenciones de [`AGENTS.md`](AGENTS.md) (interfaz en español, tokens de Tailwind, TypeScript estricto, redondeo a 2 decimales).
+4. Usa **Conventional Commits** en tus commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`…).
+5. Verifica antes de abrir el PR:
+   ```bash
+   npm run typecheck
+   npm run build
+   npm run dev:local -- --port 5173 --strictPort   # en otra terminal
+   npm run test:e2e
+   ```
+6. Si el cambio es visible para el usuario, añade una entrada en `CHANGELOG.md` bajo `[Unreleased]` y actualiza la documentación si aplica. No cambies la versión ni crees releases en un PR normal.
+7. Abre el **pull request** describiendo el problema, la solución, cómo probarlo y capturas si hay cambios visuales.
+
+Las ramas y PRs generan automáticamente un preview en Vercel para revisar los cambios antes de mergear.
+
+## Seguridad
+
+- **Nunca** subas `.env`, `.env.local`, `.vercel/` ni credenciales a un commit o issue.
+- La `VITE_SUPABASE_ANON_KEY` es pública por diseño (viaja al cliente); protege tus datos con RLS. **Nunca** uses la `service_role` key en el cliente ni la compartas.
+- La app no envía datos a terceros más allá de las consultas a Supabase (si lo configuras) y a `ve.dolarapi.com` para las tasas oficiales.
+- Para reportar una vulnerabilidad, usa el canal privado de **GitHub Security Advisories** del repositorio en lugar de abrir un issue público con detalles explotables.
 
 ## Licencia
 
 [MIT](LICENSE) © 2026 Javier Nuñez.
+
+Faro es software libre y de código abierto; puedes usarlo, estudiarlo, modificarlo y distribuirlo bajo los términos de la licencia MIT.

@@ -10,5 +10,5 @@ playwright-report
 test-results
 screenshots
 .vercel
-.agents
+.agents/skills
 supabase/.temp
