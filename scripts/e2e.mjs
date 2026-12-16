@@ -17,6 +17,18 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 
+// Tasas fijas para que la suite sea determinista e independiente de la red/BCV.
+await context.route('https://ve.dolarapi.com/**', async (route) => {
+  const isEur = route.request().url().includes('/euros/');
+  await route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(
+      isEur ? { moneda: 'EUR', promedio: 1013.58588269 } : { moneda: 'USD', promedio: 939.5581 },
+    ),
+  });
+});
+
 const errors = [];
 page.on('console', (msg) => {
   if (msg.type() === 'error') errors.push(`[console] ${msg.text()}`);

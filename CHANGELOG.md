@@ -15,6 +15,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Cambiado
 
+- Las pruebas E2E simulan respuestas fijas de `ve.dolarapi.com` para ser deterministas e independientes de la tasa BCV en vivo.
 - El repositorio de GitHub está conectado a Vercel: cada push a `main` despliega automáticamente en producción.
 - `.agents/README.md` documenta las skills locales; `.agents/skills/` sigue fuera de Git y se restaura con `npx skills install`.
 
