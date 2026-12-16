@@ -4,6 +4,7 @@ import { useApp } from '../store/AppProvider';
 import { Button } from '../components/ui/Button';
 import { Segmented } from '../components/ui/Controls';
 import { BrandPanel } from './Onboarding';
+import { APP_VERSION_LABEL, IS_BETA } from '../lib/version';
 import { cn } from '../lib/utils';
 
 type Mode = 'signin' | 'signup';
@@ -216,6 +217,10 @@ export default function AuthPage() {
               Faro guarda un documento privado por usuario en Supabase. Solo tu cuenta puede leerlo
               o modificarlo.
             </div>
+
+            <p className="mt-5 text-center text-[11px] font-semibold text-faint">
+              Faro {APP_VERSION_LABEL} · {IS_BETA ? 'Fase beta' : 'Versión estable'}
+            </p>
           </div>
         </div>
       </div>

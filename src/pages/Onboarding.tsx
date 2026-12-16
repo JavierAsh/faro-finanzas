@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { ArrowRight, BarChart3, Cloud, Globe2, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
 import { useApp } from '../store/AppProvider';
 import { Button } from '../components/ui/Button';
+import { APP_VERSION_LABEL, IS_BETA } from '../lib/version';
 import { cn } from '../lib/utils';
 
 const BASE_OPTIONS = [
@@ -197,6 +198,10 @@ export default function Onboarding() {
                   </>
                 )}
               </div>
+
+              <p className="text-center text-[11px] font-semibold text-faint">
+                Faro {APP_VERSION_LABEL} · {IS_BETA ? 'Fase beta' : 'Versión estable'}
+              </p>
             </div>
           </div>
         </div>

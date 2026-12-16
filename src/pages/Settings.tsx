@@ -17,6 +17,7 @@ import type { Currency, ThemeMode } from '../types';
 import { useApp } from '../store/AppProvider';
 import { EXTRA_CURRENCIES } from '../lib/constants';
 import { normalizeAppData } from '../lib/seed';
+import { APP_CHANNEL_LABEL, APP_VERSION, IS_BETA } from '../lib/version';
 import { cn, downloadFile, initials, parseAmount, roundTo } from '../lib/utils';
 import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/Feedback';
@@ -684,9 +685,20 @@ export default function Settings() {
         <div className="flex items-center gap-3">
           <img src="/favicon.svg" alt="Faro" className="h-11 w-11 rounded-xl" />
           <div>
-            <div className="text-[14px] font-extrabold text-text">Faro · Finanzas personales</div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[14px] font-extrabold text-text">Faro · Finanzas personales</span>
+              <span
+                className={
+                  IS_BETA
+                    ? 'rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-extrabold text-primary'
+                    : 'rounded-full bg-info-soft px-2 py-0.5 text-[10px] font-extrabold text-info'
+                }
+              >
+                {APP_CHANNEL_LABEL}
+              </span>
+            </div>
             <div className="mt-0.5 text-[12px] font-semibold text-muted">
-              Versión 1.0.0 · PWA instalable · Hecha para Venezuela
+              Versión {APP_VERSION} · PWA instalable · Hecha para Venezuela
             </div>
           </div>
         </div>

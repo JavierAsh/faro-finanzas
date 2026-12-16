@@ -25,6 +25,7 @@ import {
   type NavItem,
 } from '../../lib/nav';
 import { cn, convert, formatRate, initials } from '../../lib/utils';
+import { APP_VERSION_LABEL, IS_BETA } from '../../lib/version';
 import { Logo } from '../Logo';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
@@ -103,8 +104,14 @@ function Sidebar() {
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-border bg-surface md:flex">
-      <div className="px-5 pt-5 pb-4">
+      <div className="flex items-center justify-between gap-2 px-5 pt-5 pb-4">
         <Logo />
+        <span
+          title={`Versión ${APP_VERSION_LABEL}`}
+          className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-primary uppercase"
+        >
+          {IS_BETA ? 'Beta' : APP_VERSION_LABEL}
+        </span>
       </div>
 
       <nav className="no-scrollbar flex-1 overflow-y-auto px-3.5 pb-4">

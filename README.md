@@ -8,8 +8,10 @@ App web instalable (PWA) de finanzas personales pensada para Venezuela: cuentas 
 
 ## Estado actual (desplegada)
 
+- **Versión actual:** `v1.0.0-beta.1` (fase beta; ver [CHANGELOG.md](CHANGELOG.md)).
 - **Repositorio público:** [github.com/JavierAsh/faro-finanzas](https://github.com/JavierAsh/faro-finanzas) (código abierto bajo licencia MIT).
 - **App en producción:** [https://faro-finanzas-chi.vercel.app](https://faro-finanzas-chi.vercel.app)
+- **Despliegue automático:** Vercel está conectado al repositorio de GitHub; cada push a `main` publica en producción y las ramas/PRs generan previews.
 - **Vercel:** proyecto `2007javiernunez-1991/faro-finanzas` (variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` cargadas en Production, Preview y Development). La carpeta local está vinculada con `.vercel/` y la CLI ya tiene sesión iniciada.
 - **Supabase:** proyecto `faro-finanzas` (ref `kczuenvofhcdlqatmwam`, región East US Ohio `us-east-2`). Esquema `faro_states` + políticas RLS aplicadas; Site URL = `https://faro-finanzas-chi.vercel.app` y Redirect URLs configuradas para producción y `localhost:5173` / `localhost:4173`.
 - **`.env` local:** ya contiene las credenciales reales (no se versiona). La contraseña de la base de datos de Supabase está guardada en esta máquina en `~/.config/faro/supabase-db-password` (permisos 600).
@@ -131,6 +133,27 @@ faro/
 ├─ .env.example
 ├─ vite.config.ts
 └─ vercel.json
+```
+
+## Versionado y releases
+
+Faro sigue [Semantic Versioning](https://semver.org/lang/es/) y, mientras dure la fase beta, usa el sufijo `-beta.N` (actualmente `1.0.0-beta.1`).
+
+- La versión vive en `package.json` y Vite la inyecta en la app como `__APP_VERSION__` (`src/lib/version.ts`).
+- La pantalla de acceso, el onboarding, la barra lateral y *Ajustes → Acerca de* muestran la versión y el canal (`Beta` / `Estable`).
+- Cada cambio relevante se anota en [`CHANGELOG.md`](CHANGELOG.md).
+- Cada versión se etiqueta en Git (`vX.Y.Z-beta.N`) y se publica como **prerelease** en [GitHub Releases](https://github.com/JavierAsh/faro-finanzas/releases).
+- Un push a `main` despliega automáticamente en producción vía Vercel.
+
+Para publicar una nueva beta:
+
+```bash
+npm version 1.0.0-beta.2 --no-git-tag-version
+# Actualiza CHANGELOG.md con la nueva sección
+git add -A && git commit -m "chore(release): v1.0.0-beta.2"
+git tag -a v1.0.0-beta.2 -m "Faro v1.0.0-beta.2"
+git push --follow-tags
+gh release create v1.0.0-beta.2 --prerelease --generate-notes
 ```
 
 ## Skills para agentes (opcional)
