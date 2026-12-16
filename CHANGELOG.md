@@ -8,17 +8,15 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Añadido
 
-- Repositorio preparado como proyecto open source: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md`, `SUPPORT.md`, plantillas de issues y PR, `CODEOWNERS`, CI con GitHub Actions (typecheck, build, E2E y CodeQL), Dependabot, `.editorconfig`, `.gitattributes` y `.nvmrc`.
-- Configuración de agentes del proyecto en `.opencode/`: plantilla segura `opencode.example.json` con agente por defecto `faro`, agente principal y subagente revisor sin edición.
-- Seguridad: la configuración local de permisos ampliados de OpenCode (`.opencode/opencode.json`) queda ignorada por Git; el repositorio solo versiona la plantilla con confirmación para leer `.env`.
-- Guía `AGENTS.md` en la raíz con comandos, arquitectura, convenciones y flujo de trabajo para agentes.
-- README reescrito con enfoque open source: badges, demo, guía de inicio, configuración de Supabase, pruebas, versionado, despliegue y contribución.
+- Repositorio open source: `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md`, `AGENTS.md`, plantillas de issues y PR, Dependabot y un único workflow de CI con build, auditoría de dependencias de producción, E2E y CodeQL.
+- README con badges, demo, guía de inicio, configuración de Supabase, pruebas, versionado, despliegue y contribución.
 
 ### Cambiado
 
+- CI unificado en `.github/workflows/ci.yml` con caché de npm, concurrencia, timeouts, permisos mínimos y capturas de E2E como artefacto si falla.
 - Las pruebas E2E simulan respuestas fijas de `ve.dolarapi.com` para ser deterministas e independientes de la tasa BCV en vivo.
 - El repositorio de GitHub está conectado a Vercel: cada push a `main` despliega automáticamente en producción.
-- `.agents/README.md` documenta las skills locales; `.agents/skills/` sigue fuera de Git y se restaura con `npx skills install`.
+- Repositorio simplificado: se eliminaron archivos de comunidad y tooling innecesarios; la configuración local de agentes y skills (`.opencode/`, `.agents/`) queda fuera de Git para mantener limpio y seguro el proyecto público.
 
 ## [1.0.0-beta.1] - 2026-12-15
 

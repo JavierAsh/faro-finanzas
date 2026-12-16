@@ -9,7 +9,7 @@ Contexto persistente para cualquier agente que trabaje en este repositorio. Apli
 - **Despliegue:** Vercel (producción en https://faro-finanzas-chi.vercel.app), conectado a GitHub (`JavierAsh/faro-finanzas`). Cada push a `main` despliega producción; las ramas y PRs generan previews.
 - **Supabase:** proyecto `kczuenvofhcdlqatmwam`; tabla `public.faro_states` (un documento JSON por usuario con RLS). El esquema está en `supabase/schema.sql`.
 - **Versión:** definida en `package.json` (actualmente `1.0.0-beta.1`) y disponible en la app como `__APP_VERSION__` (`src/lib/version.ts`). Versionado SemVer con sufijo `-beta.N` durante la beta.
-- **Open source:** licencia MIT; guías en `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` y `SUPPORT.md`; plantillas en `.github/`; CI en GitHub Actions (`ci.yml`: typecheck + build + E2E; `codeql.yml`: análisis de seguridad) y Dependabot semanal. Los PRs se integran con squash merge y CI en verde.
+- **Open source:** licencia MIT; guías en `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` y `SECURITY.md`; plantillas en `.github/`; CI único en `.github/workflows/ci.yml` (build + auditoría de producción + E2E + CodeQL) y Dependabot semanal. Los PRs se integran con squash merge y CI en verde.
 
 ## Comandos
 
@@ -54,19 +54,17 @@ npm run test:e2e       # Playwright E2E (requiere servidor en :5173)
 3. Verifica: `npm run typecheck`, `npm run build` y, si toca UI o flujos, la suite E2E.
 4. Si el cambio es visible para el usuario, añade una entrada en `CHANGELOG.md` bajo `[Unreleased]` y actualiza el README si aplica.
 5. Publica releases solo cuando se pida: actualiza versión, CHANGELOG, tag `vX.Y.Z-beta.N`, push y prerelease en GitHub. No hagas push sin verificar.
-6. No hay que reiniciar OpenCode tras editar configuración de `.opencode/` (se recarga en vivo).
+6. La configuración local de agentes (`.opencode/`, `.agents/`) está fuera de Git y no forma parte del repositorio público; no la commitees.
 
 ## Seguridad y secretos
 
-- **Nunca** versionar `.env`, `.env.local`, `.vercel/`, `.opencode/opencode.json` (permisos locales de agentes) ni la contraseña de la base (`~/.config/faro/supabase-db-password`).
+- **Nunca** versionar `.env`, `.env.local`, `.vercel/`, `.opencode/` (permisos locales de agentes), `.agents/` (skills locales) ni la contraseña de la base (`~/.config/faro/supabase-db-password`).
 - La `VITE_SUPABASE_ANON_KEY` es pública por diseño (viaja al cliente); la seguridad depende de RLS. **Nunca** pongas la `service_role` key en el cliente ni en el repo.
 - La app usa `emailRedirectTo: window.location.origin`; si cambias de dominio, actualiza Site URL y Redirect URLs en Supabase Auth.
 - No incluyas capturas con datos reales de cuentas o correos en documentación pública.
 
 ## Agentes, permisos y skills
 
-- `.opencode/opencode.example.json` es la plantilla versionada con defaults seguros: agente por defecto `faro` y confirmación antes de leer `.env`.
-- `.opencode/opencode.json` es la configuración local de permisos (ignorada por Git). El mantenedor puede usar permisos ampliados ahí; **nunca** se commitea. Para configurarla: copia el ejemplo y ajusta las reglas.
-- `.opencode/agents/faro.md` es el agente principal de desarrollo y no define permisos ampliados en el repo; `.opencode/agents/reviewer.md` es un subagente de revisión sin permisos de edición.
-- Las skills locales viven en `.agents/skills/` (gestionadas con `npx skills`; ver `.agents/README.md`). No se versionan por licencias de terceros; `skills-lock.json` permite restaurarlas con `npx skills install`.
+- La configuración local de OpenCode (`.opencode/`: permisos totales para el mantenedor y agentes `faro`/`reviewer`) y las skills (`.agents/skills/` y `.agents/skills-lock.json`) viven solo en esta máquina y están ignoradas por Git. El repositorio público no las incluye.
+- `AGENTS.md` es la única guía de agentes versionada en el repo.
 - MCP disponibles a nivel global de OpenCode: `supabase` (proyecto Faro) y `vercel`. No hay MCP de GitHub configurado.

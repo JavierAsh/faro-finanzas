@@ -15,7 +15,7 @@ Al participar en este proyecto aceptas cumplir nuestro [Código de Conducta](COD
 
 ## Preparar el entorno
 
-Requisitos: Node.js 20+ (recomendado 22, ver `.nvmrc`) y npm.
+Requisitos: Node.js 20+ (recomendado 22) y npm.
 
 ```bash
 # 1. Haz fork del repositorio en GitHub y clónalo
@@ -53,7 +53,7 @@ La app queda disponible en `http://localhost:5173`. Para trabajar con Supabase n
    npm run test:e2e
    ```
 6. Si el cambio es visible para el usuario, añade una entrada en [`CHANGELOG.md`](CHANGELOG.md) bajo `[Unreleased]`. No cambies la versión ni crees releases en un PR normal.
-7. Abre un **pull request** hacia `main` completando la plantilla. El CI ejecutará typecheck, build, E2E y CodeQL; Vercel generará un preview automático.
+7. Abre un **pull request** hacia `main` completando la plantilla. El CI ejecutará build, auditoría de dependencias de producción, E2E y CodeQL; Vercel generará un preview automático.
 
 ## Convenciones de commits
 

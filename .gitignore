@@ -10,6 +10,6 @@ playwright-report
 test-results
 screenshots
 .vercel
-.agents/skills
-.opencode/opencode.json
+.agents/
+.opencode/
 supabase/.temp

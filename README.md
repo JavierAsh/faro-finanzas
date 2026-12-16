@@ -2,7 +2,6 @@
 
 [![Versión](https://img.shields.io/github/v/release/JavierAsh/faro-finanzas?include_prereleases&label=versi%C3%B3n&color=0E9F6E)](https://github.com/JavierAsh/faro-finanzas/releases)
 [![CI](https://github.com/JavierAsh/faro-finanzas/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JavierAsh/faro-finanzas/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/JavierAsh/faro-finanzas/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/JavierAsh/faro-finanzas/actions/workflows/codeql.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-yellow.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-bienvenidos-brightgreen.svg)](CONTRIBUTING.md)
 [![Demo](https://img.shields.io/badge/demo-faro--finanzas--chi.vercel.app-000?logo=vercel)](https://faro-finanzas-chi.vercel.app)
@@ -30,7 +29,6 @@
 - [Versionado y releases](#versionado-y-releases)
 - [Despliegue](#despliegue)
 - [Estructura del proyecto](#estructura-del-proyecto)
-- [Desarrollo con agentes](#desarrollo-con-agentes)
 - [Comunidad y gobernanza](#comunidad-y-gobernanza)
 - [Contribuir](#contribuir)
 - [Seguridad](#seguridad)
@@ -152,12 +150,13 @@ Requisitos para E2E: servidor en `http://localhost:5173` (o `BASE_URL`) y navega
 
 ### Integración continua
 
-Cada push a `main` y cada pull request ejecutan GitHub Actions:
+Un único workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) se ejecuta en cada push a `main`, en cada pull request y de forma manual:
 
-- **CI** (`.github/workflows/ci.yml`): `npm ci`, typecheck, build, verificación de artefactos PWA y suite E2E completa con Chromium.
-- **CodeQL** (`.github/workflows/codeql.yml`): análisis estático de seguridad para JavaScript/TypeScript en pushes, PRs y semanalmente.
-- **Dependabot** (`.github/dependabot.yml`): actualizaciones semanales agrupadas de dependencias npm y GitHub Actions.
-- **Vercel**: preview por rama/PR y despliegue a producción al mergear en `main`.
+- **build:** `npm ci`, auditoría de dependencias de producción, typecheck, build y verificación de artefactos PWA.
+- **e2e:** instala Chromium de Playwright, levanta el servidor local y ejecuta la suite completa; sube capturas si falla.
+- **codeql:** análisis estático de seguridad para JavaScript/TypeScript.
+
+El workflow usa concurrencia para cancelar ejecuciones anteriores de la misma rama, timeouts por job y permisos mínimos (`contents: read`; `security-events: write` solo en CodeQL). **Dependabot** actualiza semanalmente npm y GitHub Actions (minor/patch agrupados; las versiones mayores van en PRs individuales) y **Vercel** genera previews por rama/PR y despliega a producción al mergear en `main`.
 
 ## Versionado y releases
 
@@ -200,19 +199,11 @@ Alternativas de hosting: cualquier plataforma que sirva una SPA con fallback a `
 
 ```text
 faro-finanzas/
-├─ .agents/                  README y skills locales de agentes (skills ignoradas por git)
 ├─ .github/
 │  ├─ ISSUE_TEMPLATE/        Formularios de bug y solicitud de funcionalidad
-│  ├─ workflows/             CI (typecheck, build, E2E) y CodeQL
-│  ├─ CODEOWNERS             Revisión automática del mantenedor
+│  ├─ workflows/ci.yml       CI: build, E2E y CodeQL
 │  ├─ dependabot.yml         Actualizaciones semanales de npm y Actions
 │  └─ pull_request_template.md
-├─ .opencode/                Configuración de agentes para OpenCode
-│  ├─ opencode.example.json  Plantilla segura (copiar a opencode.json local)
-│  └─ agents/
-│     ├─ faro.md             Agente principal de desarrollo
-│     └─ reviewer.md         Subagente de revisión (sin edición)
-├─ AGENTS.md                 Guía del proyecto para agentes
 ├─ docs/screenshot.png       Captura para el README
 ├─ public/                   Íconos PWA, favicon, _redirects
 ├─ scripts/e2e.mjs           Prueba end-to-end (Playwright)
@@ -225,30 +216,17 @@ faro-finanzas/
 │  ├─ store/AppProvider.tsx  Estado global, acciones CRUD, auth y sincronización
 │  ├─ App.tsx                Rutas y flujo auth/onboarding
 │  └─ index.css              Tailwind + tokens de tema claro/oscuro
+├─ AGENTS.md                 Guía para agentes que trabajan en el repo
 ├─ CHANGELOG.md              Historial de versiones (Keep a Changelog)
 ├─ CODE_OF_CONDUCT.md        Contributor Covenant 2.1
 ├─ CONTRIBUTING.md           Guía de contribución
 ├─ SECURITY.md               Política de reporte de vulnerabilidades
-├─ SUPPORT.md                Canales de ayuda
 ├─ LICENSE                   Licencia MIT
-├─ .editorconfig             Estilo de edición consistente
-├─ .gitattributes            Normalización de finales de línea
-├─ .nvmrc                    Versión recomendada de Node (22)
+├─ .env.example
+├─ .gitignore
 ├─ vite.config.ts            Vite + PWA + versión inyectada
 └─ vercel.json               Rewrite SPA para Vercel
 ```
-
-## Desarrollo con agentes
-
-El repositorio está preparado para desarrollo asistido por agentes (OpenCode y compatibles):
-
-- **[`AGENTS.md`](AGENTS.md):** contexto persistente del proyecto — comandos, arquitectura, convenciones, flujo de trabajo y reglas de seguridad.
-- **[`.opencode/opencode.example.json`](.opencode/opencode.example.json):** plantilla de configuración de OpenCode con el agente por defecto `faro` y confirmación explícita antes de leer `.env`. Cópiala a `.opencode/opencode.json` para personalizarla.
-- **[`.opencode/agents/faro.md`](.opencode/agents/faro.md):** agente principal de desarrollo; hereda los permisos configurados localmente y no concede permisos ampliados por sí solo.
-- **[`.opencode/agents/reviewer.md`](.opencode/agents/reviewer.md):** subagente de revisión de código sin permisos de edición.
-- **[`.agents/README.md`](.agents/README.md):** explica la carpeta de skills locales. Las skills instaladas (`.agents/skills/`) no se versionan por sus licencias; `skills-lock.json` permite restaurarlas con `npx skills install`.
-
-Los permisos ampliados de agentes (lectura automática de `.env`, shell sin confirmaciones, etc.) son una decisión local de cada desarrollador: `.opencode/opencode.json` está ignorado por Git y no se versiona. Configura solo los permisos que necesites. Los servidores MCP (Supabase, Vercel) también se configuran a nivel global de OpenCode y quedan fuera del repositorio.
 
 ## Comunidad y gobernanza
 
@@ -259,7 +237,6 @@ Faro se desarrolla en abierto y agradece todo tipo de contribuciones. Estos son 
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Cómo preparar el entorno, convenciones de commits, pruebas y proceso de pull requests. |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1: esperamos un ambiente respetuoso e inclusivo. |
 | [SECURITY.md](SECURITY.md) | Cómo reportar vulnerabilidades de forma privada y qué está dentro del alcance. |
-| [SUPPORT.md](SUPPORT.md) | Dónde pedir ayuda según el tipo de consulta. |
 | [CHANGELOG.md](CHANGELOG.md) | Historial de cambios por versión (Keep a Changelog). |
 | [Issues](https://github.com/JavierAsh/faro-finanzas/issues) | Bugs y propuestas con plantillas estructuradas. |
 | [Discussions](https://github.com/JavierAsh/faro-finanzas/discussions) | Preguntas, ideas y conversación general. |
