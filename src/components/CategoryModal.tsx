@@ -7,7 +7,7 @@ import type { Category, CategoryType } from '../types';
 import { Button } from './ui/Button';
 import { ColorPicker, Field, Segmented } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
-import { Modal } from './ui/Modal';
+import { Modal, revealFormError } from './ui/Modal';
 
 export function CategoryModal({
   open,
@@ -50,7 +50,7 @@ function CategoryForm({
   const [name, setName] = useState(category?.name ?? '');
   const [type, setType] = useState<CategoryType>(category?.type ?? defaultType);
   const [emoji, setEmoji] = useState(category?.emoji ?? '📦');
-  const [color, setColor] = useState(category?.color ?? '#0E9F6E');
+  const [color, setColor] = useState(category?.color ?? COLOR_PALETTE[0]);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -98,25 +98,34 @@ function CategoryForm({
         subtitle="Personaliza cómo se ve en tus movimientos, presupuestos y reportes."
         size="lg"
         footer={
-          <div className="flex items-center gap-2.5">
-            {category && (
-              <Button
-                variant="danger-soft"
-                size="icon"
-                aria-label="Eliminar categoría"
-                className="h-11 w-11"
-                onClick={() => setConfirmDelete(true)}
-              >
-                <Trash2 className="h-[18px] w-[18px]" />
-              </Button>
+          <>
+            {category && !fallback && (
+              <p className="mb-3 text-[13px] font-semibold text-muted">
+                Para eliminar esta categoría, primero crea otra de{' '}
+                {category.type === 'income' ? 'ingresos' : 'gastos'}.
+              </p>
             )}
-            <Button variant="secondary" className="h-11 flex-1 sm:flex-none" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button className="h-11 flex-1" onClick={submit}>
-              {category ? 'Guardar cambios' : 'Crear categoría'}
-            </Button>
-          </div>
+            <div className="flex items-center gap-2.5">
+              {category && (
+                <Button
+                  variant="danger-soft"
+                  size="icon"
+                  aria-label="Eliminar categoría"
+                  disabled={!fallback}
+                  className="h-11 w-11"
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  <Trash2 className="h-[18px] w-[18px]" />
+                </Button>
+              )}
+              <Button variant="secondary" className="h-11 flex-1 sm:flex-none" onClick={onClose}>
+                Cancelar
+              </Button>
+              <Button className="h-11 flex-1" onClick={submit}>
+                {category ? 'Guardar cambios' : 'Crear categoría'}
+              </Button>
+            </div>
+          </>
         }
       >
         <div className="space-y-4">
@@ -152,19 +161,20 @@ function CategoryForm({
 
           <div>
             <div className="mb-1.5 text-[12.5px] font-bold tracking-wide text-muted">Tipo</div>
-            <Segmented<CategoryType>
-              value={type}
-              onChange={(next) => {
-                if (!category) setType(next);
-              }}
-              options={[
-                { value: 'expense', label: 'Gasto' },
-                { value: 'income', label: 'Ingreso' },
-              ]}
-            />
+            {!category && (
+              <Segmented<CategoryType>
+                value={type}
+                onChange={setType}
+                options={[
+                  { value: 'expense', label: 'Gasto' },
+                  { value: 'income', label: 'Ingreso' },
+                ]}
+              />
+            )}
             {category && (
               <p className="mt-1.5 text-xs font-medium text-faint">
-                El tipo no se puede cambiar en una categoría existente para no alterar tus reportes.
+                {type === 'income' ? 'Ingreso' : 'Gasto'} · No se puede cambiar el tipo de una
+                categoría existente.
               </p>
             )}
           </div>
@@ -196,7 +206,11 @@ function CategoryForm({
           </div>
 
           {error && (
-            <div className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger">
+            <div
+              role="alert"
+              ref={revealFormError}
+              className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger"
+            >
               {error}
             </div>
           )}

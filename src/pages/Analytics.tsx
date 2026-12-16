@@ -3,11 +3,14 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   BarChart3,
+  CalendarDays,
   Lightbulb,
   PieChart as PieChartIcon,
-  Sparkles,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { CashflowChart, CategoryDonut, NetWorthChart } from '../components/charts';
 import { useShell } from '../components/layout/AppShell';
 import { Money } from '../components/Money';
@@ -29,7 +32,7 @@ import {
   type PeriodPreset,
   toBase,
 } from '../lib/finance';
-import { cn, formatMoney } from '../lib/utils';
+import { cn, formatPercent } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 
 function combineSlices(slices: CategorySlice[], max = 6): CategorySlice[] {
@@ -44,7 +47,7 @@ function combineSlices(slices: CategorySlice[], max = 6): CategorySlice[] {
         name: 'Otras categorías',
         type: 'expense',
         emoji: '📦',
-        color: '#94A3B8',
+        color: 'var(--faint)',
       },
       amount: rest.reduce((s, x) => s + x.amount, 0),
       pct: rest.reduce((s, x) => s + x.pct, 0),
@@ -54,22 +57,26 @@ function combineSlices(slices: CategorySlice[], max = 6): CategorySlice[] {
 
 function DeltaBadge({ value, upIsGood }: { value: number | null; upIsGood: boolean }) {
   if (value === null || !Number.isFinite(value)) {
-    return <span className="text-[11px] font-semibold text-faint">Sin comparación</span>;
+    return <span>Sin comparación</span>;
   }
+  if (value === 0) return <span>Sin cambios</span>;
   const up = value >= 0;
   const good = up === upIsGood;
   const Icon = up ? ArrowUpRight : ArrowDownRight;
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-extrabold',
-        good ? 'bg-primary-soft text-primary' : 'bg-danger-soft text-danger',
-      )}
-    >
-      <Icon className="h-3 w-3" />
-      {value > 0 ? '+' : ''}
-      {Math.abs(value) >= 100 ? Math.round(value) : value.toFixed(1)}%
-    </span>
+    <>
+      <span
+        className={cn(
+          'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-bold tabular-nums',
+          good ? 'bg-positive-soft text-positive' : 'bg-danger-soft text-danger',
+        )}
+      >
+        <Icon aria-hidden="true" className="h-3 w-3 shrink-0" />
+        {up ? '+' : ''}
+        {formatPercent(value, Math.abs(value) >= 100 ? 0 : 1)}
+      </span>
+      <span>vs. anterior</span>
+    </>
   );
 }
 
@@ -175,133 +182,170 @@ export default function Analytics() {
   );
 
   const insights = useMemo(() => {
-    const items: { emoji: string; text: string; tone: 'good' | 'warn' | 'info' }[] = [];
+    const items: { id: string; emoji: string; text: ReactNode; tone: 'good' | 'warn' | 'info' }[] =
+      [];
     if (expenseChange !== null && Math.abs(expenseChange) >= 1) {
       const up = expenseChange > 0;
       items.push({
+        id: 'expenses',
         emoji: up ? '📈' : '📉',
         tone: up ? 'warn' : 'good',
-        text: `Tus gastos ${up ? 'subieron' : 'bajaron'} ${Math.abs(expenseChange).toFixed(0)}% respecto al período anterior.`,
+        text: `Tus gastos ${up ? 'subieron' : 'bajaron'} un ${formatPercent(Math.abs(expenseChange))} respecto al período anterior.`,
       });
     }
     if (breakdown.length > 0) {
       const top = breakdown[0];
       items.push({
+        id: 'category',
         emoji: top.category.emoji,
         tone: 'info',
-        text: `${top.category.name} es tu mayor gasto del período: ${top.pct.toFixed(0)}% del total (${formatMoney(top.amount, base, currencies)}).`,
+        text: (
+          <>
+            <strong>{top.category.name}</strong> fue tu mayor categoría de gasto con un{' '}
+            {formatPercent(top.pct)} del total (<Money value={top.amount} currency={base} />
+            ).
+          </>
+        ),
       });
     }
     if (savingsRate !== null) {
       if (savingsRate >= 0) {
         items.push({
+          id: 'savings',
           emoji: '🐷',
           tone: savingsRate >= 20 ? 'good' : 'info',
-          text: `Estás ahorrando ${savingsRate.toFixed(0)}% de tus ingresos en este período (${formatMoney(current.net, base, currencies)}).`,
+          text: (
+            <>
+              Ahorraste el <strong>{formatPercent(savingsRate)}</strong> de tus ingresos en este
+              período (<Money value={current.net} currency={base} />
+              ).
+            </>
+          ),
         });
       } else {
         items.push({
+          id: 'deficit',
           emoji: '⚠️',
           tone: 'warn',
-          text: `Gastaste ${formatMoney(Math.abs(current.net), base, currencies)} más de lo que ingresaste en este período.`,
+          text: (
+            <>
+              Gastaste <Money value={Math.abs(current.net)} currency={base} className="font-bold" />{' '}
+              más de lo que ingresaste en este período.
+            </>
+          ),
         });
       }
     }
     if (topExpenses.length > 0) {
       const first = topExpenses[0];
       items.push({
+        id: 'largest',
         emoji: '🧾',
         tone: 'info',
-        text: `Tu mayor gasto individual fue en "${describeTransaction(first.t, state0).title}" por ${formatMoney(first.baseAmount, base, currencies)} (${formatDateShort(first.t.date)}).`,
+        text: (
+          <>
+            Tu mayor gasto individual fue en{' '}
+            <strong>«{describeTransaction(first.t, state0).title}»</strong> por{' '}
+            <Money value={first.baseAmount} currency={base} /> el {formatDateShort(first.t.date)}.
+          </>
+        ),
       });
     }
     return items;
-  }, [expenseChange, breakdown, savingsRate, current, topExpenses, base, currencies, state0]);
+  }, [expenseChange, breakdown, savingsRate, current.net, topExpenses, base, state0]);
 
   if (!state) return null;
 
+  const hasTransactions = periodTransactions.length > 0;
+  const metrics = [
+    {
+      label: 'Ingresos',
+      icon: TrendingUp,
+      tone: 'bg-positive-soft text-positive',
+      value: current.income,
+      detail: <DeltaBadge value={incomeChange} upIsGood />,
+    },
+    {
+      label: 'Gastos',
+      icon: TrendingDown,
+      tone: 'bg-danger-soft text-danger',
+      value: current.expense,
+      detail: <DeltaBadge value={expenseChange} upIsGood={false} />,
+    },
+    {
+      label: 'Balance',
+      icon: Wallet,
+      tone: 'bg-primary-soft text-primary',
+      value: current.net,
+      signed: true,
+      detail:
+        savingsRate !== null ? (
+          <span>
+            Tasa de ahorro <strong className="text-text">{formatPercent(savingsRate)}</strong>
+          </span>
+        ) : (
+          'Sin ingresos en el período'
+        ),
+    },
+    {
+      label: 'Gasto promedio diario',
+      icon: CalendarDays,
+      tone: 'bg-surface-2 text-muted',
+      value: avgDaily,
+      detail: `${daysElapsed} día${daysElapsed === 1 ? '' : 's'} · ${period.label.toLowerCase()}`,
+    },
+  ];
+
   return (
-    <div className="animate-fade-up space-y-5">
+    <div className="@container animate-fade-up space-y-5">
       {/* Selector de período */}
-      <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-0.5">
-        {PERIOD_OPTIONS.map((opt) => {
-          const active = opt.value === preset;
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => setPreset(opt.value)}
-              aria-pressed={active}
-              className={cn(
-                'focus-ring h-9 shrink-0 cursor-pointer rounded-full border px-3.5 text-[12.5px] font-bold transition-all',
-                active
-                  ? 'border-primary bg-primary text-primary-fg shadow-[0_6px_16px_-8px_var(--primary)]'
-                  : 'border-border bg-surface text-muted hover:bg-surface-2 hover:text-text',
-              )}
-            >
-              {opt.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* KPIs */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="card p-4 sm:p-5">
-          <div className="text-[11px] font-bold tracking-wide text-faint uppercase">Ingresos</div>
-          <div className="mt-1.5 truncate text-[22px] leading-none font-extrabold tracking-[-0.03em] text-text sm:text-[26px]">
-            <Money value={current.income} currency={base} />
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <DeltaBadge value={incomeChange} upIsGood />
-            <span className="text-[11px] font-semibold text-faint">vs. anterior</span>
-          </div>
-        </div>
-        <div className="card p-4 sm:p-5">
-          <div className="text-[11px] font-bold tracking-wide text-faint uppercase">Gastos</div>
-          <div className="mt-1.5 truncate text-[22px] leading-none font-extrabold tracking-[-0.03em] text-text sm:text-[26px]">
-            <Money value={current.expense} currency={base} />
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <DeltaBadge value={expenseChange} upIsGood={false} />
-            <span className="text-[11px] font-semibold text-faint">vs. anterior</span>
-          </div>
-        </div>
-        <div className="card p-4 sm:p-5">
-          <div className="text-[11px] font-bold tracking-wide text-faint uppercase">Balance</div>
-          <div
-            className={cn(
-              'mt-1.5 truncate text-[22px] leading-none font-extrabold tracking-[-0.03em] sm:text-[26px]',
-              current.net >= 0 ? 'text-primary' : 'text-danger',
-            )}
+      <fieldset className="grid min-w-0 grid-cols-2 gap-1 rounded-2xl border border-border bg-surface p-1 @md:grid-cols-3 @3xl:flex @3xl:w-fit">
+        <legend className="sr-only">Período</legend>
+        {PERIOD_OPTIONS.map((opt) => (
+          <Button
+            key={opt.value}
+            size="sm"
+            variant={opt.value === preset ? 'primary' : 'ghost'}
+            onClick={() => setPreset(opt.value)}
+            aria-pressed={opt.value === preset}
           >
-            <Money value={current.net} currency={base} signed />
+            {opt.label}
+          </Button>
+        ))}
+      </fieldset>
+
+      {/* Resumen del período */}
+      <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @md:gap-4 @4xl:grid-cols-4">
+        {metrics.map(({ label, icon: Icon, tone, value, signed, detail }) => (
+          <div
+            key={label}
+            className="card flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 p-4 @md:flex-col @md:items-start @md:gap-3 @md:p-5"
+          >
+            <div className="flex items-center gap-2 text-xs font-bold text-muted">
+              <span
+                className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg', tone)}
+              >
+                <Icon aria-hidden="true" className="h-4 w-4" />
+              </span>
+              {label}
+            </div>
+            <Money
+              value={value}
+              currency={base}
+              signed={signed}
+              className={cn(
+                'min-w-0 text-xl leading-tight font-extrabold tracking-tight wrap-anywhere tabular-nums @xl:text-2xl @4xl:text-xl @5xl:text-2xl',
+                signed ? 'text-primary' : 'text-text',
+              )}
+            />
+            <div className="flex min-h-5 w-full flex-wrap items-center gap-1.5 text-xs font-semibold wrap-anywhere text-muted">
+              {detail}
+            </div>
           </div>
-          <div className="mt-3 text-[11.5px] font-semibold text-muted">
-            {savingsRate !== null ? (
-              <>
-                Tasa de ahorro:{' '}
-                <span className="font-extrabold text-text">{savingsRate.toFixed(0)}%</span>
-              </>
-            ) : (
-              'Sin ingresos en el período'
-            )}
-          </div>
-        </div>
-        <div className="card p-4 sm:p-5">
-          <div className="text-[11px] font-bold tracking-wide text-faint uppercase">
-            Gasto promedio diario
-          </div>
-          <div className="mt-1.5 truncate text-[22px] leading-none font-extrabold tracking-[-0.03em] text-text sm:text-[26px]">
-            <Money value={avgDaily} currency={base} />
-          </div>
-          <div className="mt-3 text-[11.5px] font-semibold text-muted">
-            {daysElapsed} día{daysElapsed === 1 ? '' : 's'} · {period.label.toLowerCase()}
-          </div>
-        </div>
+        ))}
       </div>
 
-      {periodTransactions.length === 0 ? (
+      {!hasTransactions ? (
         <div className="card">
           <EmptyState
             icon={<BarChart3 className="h-6 w-6" />}
@@ -318,174 +362,166 @@ export default function Analytics() {
           />
         </div>
       ) : (
-        <>
-          {/* Flujo + categorías */}
-          <div className="grid gap-5 xl:grid-cols-5">
-            <section className="card p-4 sm:p-5 xl:col-span-3">
-              <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-[15px] font-extrabold tracking-tight text-text">
-                    {period.monthCount === 1
-                      ? 'Ingresos vs. gastos por semana'
-                      : 'Ingresos vs. gastos por mes'}
-                  </h3>
-                  <p className="mt-0.5 text-[12px] font-medium text-muted">
-                    {period.label} · {formatDateShort(period.from)} – {formatDateShort(period.to)} ·{' '}
-                    {base}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 text-[11.5px] font-bold text-muted">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-primary" /> Ingresos
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-amber" /> Gastos
-                  </span>
-                </div>
-              </div>
-              <CashflowChart data={flowSeries} currency={base} currencies={currencies} />
-            </section>
-
-            <section className="card p-4 sm:p-5 xl:col-span-2">
-              <div className="mb-1">
-                <h3 className="text-[15px] font-extrabold tracking-tight text-text">
-                  Gastos por categoría
-                </h3>
-                <p className="mt-0.5 text-[12px] font-medium text-muted">
-                  {breakdown.length} categoría{breakdown.length === 1 ? '' : 's'} con gastos
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
+          <section className="card flex flex-col gap-6 p-4 sm:p-5 xl:col-span-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-extrabold tracking-tight text-text">
+                  {period.monthCount === 1
+                    ? 'Ingresos vs. gastos por semana'
+                    : 'Ingresos vs. gastos por mes'}
+                </h2>
+                <p className="mt-0.5 text-xs font-medium text-muted">
+                  {period.label} · {formatDateShort(period.from)} – {formatDateShort(period.to)} ·{' '}
+                  {base}
                 </p>
               </div>
-              {breakdown.length > 0 ? (
-                <>
-                  <CategoryDonut
-                    data={donutSlices}
-                    total={current.expense}
-                    currency={base}
-                    currencies={currencies}
-                  />
-                  <div className="mt-2 space-y-1.5">
-                    {donutSlices.map((s) => (
-                      <div key={s.category.id} className="flex items-center gap-2 text-[12.5px]">
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: s.category.color }}
-                        />
-                        <span className="min-w-0 flex-1 truncate font-bold text-text">
-                          {s.category.emoji} {s.category.name}
-                        </span>
-                        <span className="w-9 shrink-0 text-right font-semibold text-muted">
-                          {s.pct.toFixed(0)}%
-                        </span>
-                        <Money
-                          value={s.amount}
-                          currency={base}
-                          className="shrink-0 text-right font-extrabold whitespace-nowrap text-text tabular-nums"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <EmptyState
-                  icon={<PieChartIcon className="h-6 w-6" />}
-                  title="Sin gastos"
-                  description="En este período solo hay ingresos o transferencias."
-                  className="py-10"
+              <div className="flex items-center gap-3 text-xs font-bold text-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-primary" /> Ingresos
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-outflow" /> Gastos
+                </span>
+              </div>
+            </div>
+            <div className="flex flex-1 items-center">
+              <CashflowChart data={flowSeries} currency={base} />
+            </div>
+          </section>
+
+          <section className="card p-4 sm:p-5 xl:col-span-2">
+            <div className="mb-1">
+              <h2 className="text-base font-extrabold tracking-tight text-text">
+                Gastos por categoría
+              </h2>
+              <p className="mt-0.5 text-xs font-medium text-muted">
+                {breakdown.length} categoría{breakdown.length === 1 ? '' : 's'} con gastos
+              </p>
+            </div>
+            {breakdown.length > 0 ? (
+              <>
+                <CategoryDonut
+                  data={donutSlices}
+                  total={current.expense}
+                  currency={base}
+                  currencies={currencies}
                 />
-              )}
-            </section>
-          </div>
-
-          {/* Patrimonio + top gastos */}
-          <div className="grid gap-5 xl:grid-cols-5">
-            <section className="card p-4 sm:p-5 xl:col-span-3">
-              <div className="mb-1">
-                <h3 className="text-[15px] font-extrabold tracking-tight text-text">
-                  Evolución de tu patrimonio
-                </h3>
-                <p className="mt-0.5 text-[12px] font-medium text-muted">
-                  Últimos {nwCount} meses, calculado con tus saldos y movimientos
-                </p>
-              </div>
-              <NetWorthChart data={netWorthData} currency={base} currencies={currencies} />
-            </section>
-
-            <section className="card p-4 sm:p-5 xl:col-span-2">
-              <div className="mb-2">
-                <h3 className="text-[15px] font-extrabold tracking-tight text-text">
-                  Mayores gastos del período
-                </h3>
-                <p className="mt-0.5 text-[12px] font-medium text-muted">
-                  Toca uno para ver o editar el detalle
-                </p>
-              </div>
-              {topExpenses.length > 0 ? (
-                <div className="-mx-1 divide-y divide-border/60">
-                  {topExpenses.map(({ t }) => (
-                    <TransactionRow key={t.id} tx={t} showDate onClick={() => openTransaction(t)} />
+                <div className="space-y-2">
+                  {donutSlices.map((s) => (
+                    <div key={s.category.id} className="flex items-center gap-2 text-[12.5px]">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: s.category.color }}
+                      />
+                      <span className="min-w-0 flex-1 truncate font-bold text-text">
+                        {s.category.emoji} {s.category.name}
+                      </span>
+                      <span className="w-9 shrink-0 text-right font-semibold text-muted tabular-nums">
+                        {formatPercent(s.pct)}
+                      </span>
+                      <Money
+                        value={s.amount}
+                        currency={base}
+                        className="max-w-1/2 text-right font-extrabold wrap-anywhere text-text tabular-nums"
+                      />
+                    </div>
                   ))}
                 </div>
-              ) : (
-                <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-[12.5px] font-semibold text-muted">
-                  No hay gastos registrados en este período.
-                </p>
-              )}
-            </section>
-          </div>
-
-          {/* Insights */}
-          {insights.length > 0 && (
-            <section className="card p-4 sm:p-5">
-              <div className="mb-3 flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-soft text-amber">
-                  <Lightbulb className="h-4 w-4" />
-                </span>
-                <div>
-                  <h3 className="text-[15px] leading-tight font-extrabold tracking-tight text-text">
-                    Lo que dicen tus números
-                  </h3>
-                  <p className="text-[11.5px] font-semibold text-muted">
-                    Resumen automático de {period.label.toLowerCase()}
-                  </p>
-                </div>
-              </div>
-              <div className="grid gap-2.5 md:grid-cols-2">
-                {insights.map((ins) => (
-                  <div
-                    key={ins.text}
-                    className={cn(
-                      'flex items-start gap-3 rounded-2xl border px-3.5 py-3 text-[13px] leading-relaxed font-semibold',
-                      ins.tone === 'good' && 'border-primary/20 bg-primary-soft/60 text-text',
-                      ins.tone === 'warn' && 'border-amber/25 bg-amber-soft/70 text-text',
-                      ins.tone === 'info' && 'border-border bg-surface-2 text-text',
-                    )}
-                  >
-                    <span className="text-lg leading-none">{ins.emoji}</span>
-                    <span>{ins.text}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-        </>
+              </>
+            ) : (
+              <EmptyState
+                icon={<PieChartIcon className="h-6 w-6" />}
+                title="Sin gastos"
+                description="En este período solo hay ingresos o transferencias."
+                className="py-10"
+              />
+            )}
+          </section>
+        </div>
       )}
 
-      {periodTransactions.length === 0 && (
-        <section className="card p-4 sm:p-5">
-          <div className="mb-1">
-            <h3 className="text-[15px] font-extrabold tracking-tight text-text">
+      {/* Patrimonio + mayores gastos */}
+      <div className={cn('grid grid-cols-1 gap-5', hasTransactions && 'xl:grid-cols-5')}>
+        <section
+          className={cn('card flex flex-col gap-4 p-4 sm:p-5', hasTransactions && 'xl:col-span-3')}
+        >
+          <div>
+            <h2 className="text-base font-extrabold tracking-tight text-text">
               Evolución de tu patrimonio
-            </h3>
-            <p className="mt-0.5 text-[12px] font-medium text-muted">
+            </h2>
+            <p className="mt-0.5 text-xs font-medium text-muted">
               Últimos {nwCount} meses, calculado con tus saldos y movimientos
             </p>
           </div>
-          <NetWorthChart data={netWorthData} currency={base} currencies={currencies} />
+          <div className="flex flex-1 items-center">
+            <NetWorthChart data={netWorthData} currency={base} currencies={currencies} />
+          </div>
+        </section>
+
+        {hasTransactions && (
+          <section className="card p-4 sm:p-5 xl:col-span-2">
+            <div className="mb-2">
+              <h2 className="text-base font-extrabold tracking-tight text-text">
+                Mayores gastos del período
+              </h2>
+              <p className="mt-0.5 text-xs font-medium text-muted">
+                Selecciona un gasto para ver o editar el detalle
+              </p>
+            </div>
+            {topExpenses.length > 0 ? (
+              <div className="-mx-1 divide-y divide-border/60">
+                {topExpenses.map(({ t }) => (
+                  <TransactionRow key={t.id} tx={t} showDate onClick={() => openTransaction(t)} />
+                ))}
+              </div>
+            ) : (
+              <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-[12.5px] font-semibold text-muted">
+                No hay gastos registrados en este período.
+              </p>
+            )}
+          </section>
+        )}
+      </div>
+
+      {/* Resumen automático */}
+      {hasTransactions && insights.length > 0 && (
+        <section className="card p-4 sm:p-5">
+          <div className="mb-3 flex items-center gap-2">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <Lightbulb className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="text-base leading-tight font-extrabold tracking-tight text-text">
+                Lo que dicen tus números
+              </h2>
+              <p className="text-xs font-semibold text-muted">
+                Resumen automático · {period.label}
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-2">
+            {insights.map((ins) => (
+              <div
+                key={ins.id}
+                className={cn(
+                  'flex items-start gap-3 rounded-2xl p-4 text-[13px] leading-relaxed font-medium text-text',
+                  ins.tone === 'good' && 'bg-positive-soft',
+                  ins.tone === 'warn' && 'bg-amber-soft',
+                  ins.tone === 'info' && 'bg-surface-2',
+                )}
+              >
+                <span aria-hidden="true" className="text-lg leading-tight">
+                  {ins.emoji}
+                </span>
+                <span className="min-w-0 wrap-anywhere">{ins.text}</span>
+              </div>
+            ))}
+          </div>
         </section>
       )}
 
-      <p className="flex items-center justify-center gap-1.5 pb-1 text-center text-[11.5px] font-medium text-faint">
-        <Sparkles className="h-3.5 w-3.5" />
+      <p className="pb-1 text-center text-xs font-medium text-muted">
         Los valores en otras monedas se convierten a {base} con las tasas de cambio actuales.
       </p>
     </div>

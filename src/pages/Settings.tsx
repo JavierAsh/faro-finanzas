@@ -10,16 +10,16 @@ import {
   Sun,
   Trash2,
   Upload,
-  UserRound,
 } from 'lucide-react';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { Logo } from '../components/Logo';
 import { Button } from '../components/ui/Button';
 import { Field, Toggle } from '../components/ui/Controls';
 import { ConfirmDialog } from '../components/ui/Feedback';
 import { EXTRA_CURRENCIES } from '../lib/constants';
 import { normalizeAppData } from '../lib/seed';
 import { cn, downloadFile, initials, parseAmount, roundTo } from '../lib/utils';
-import { APP_CHANNEL_LABEL, APP_VERSION, IS_BETA } from '../lib/version';
+import { APP_CHANNEL_LABEL, APP_VERSION } from '../lib/version';
 import { useApp } from '../store/AppProvider';
 import type { Currency, ThemeMode } from '../types';
 
@@ -30,6 +30,7 @@ function CurrencyRow({ currency }: { currency: Currency }) {
   const base = state!.settings.baseCurrency;
   const isBase = currency.code === base;
   const isUsd = currency.code === 'USD';
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const [rateStr, setRateStr] = useState(() => String(roundTo(currency.usdRate, 6)));
 
   useEffect(() => {
@@ -53,42 +54,36 @@ function CurrencyRow({ currency }: { currency: Currency }) {
   };
 
   return (
-    <div
-      className={cn(
-        'flex flex-col gap-3 rounded-2xl border border-border bg-surface-2 px-3.5 py-3 sm:flex-row sm:items-center',
-        !currency.enabled && 'opacity-70',
-      )}
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface text-[12px] font-extrabold text-text shadow-[0_1px_2px_rgba(16,24,40,0.06)]">
+    <li className="grid grid-cols-[1fr_auto] items-center gap-3 py-4 @2xl:grid-cols-[1fr_auto_6rem] @2xl:gap-5">
+      <div className="flex min-w-0 items-center gap-3">
+        <span
+          aria-hidden="true"
+          className={cn(
+            'flex size-11 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold',
+            currency.enabled ? 'bg-primary-soft text-primary' : 'bg-surface-2 text-muted',
+          )}
+        >
           {currency.symbol.length > 4 ? currency.code.slice(0, 3) : currency.symbol}
         </span>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-[13.5px] font-extrabold text-text">{currency.code}</span>
-            {isBase && (
-              <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-extrabold text-primary">
-                Moneda base
-              </span>
-            )}
-            {currency.code === 'USD' && !isBase && (
-              <span className="rounded-full bg-info-soft px-2 py-0.5 text-[10px] font-extrabold text-info">
-                Referencia
+        <div className="min-w-0 wrap-anywhere">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-sm font-extrabold text-text">{currency.code}</span>
+            {(isBase || isUsd) && (
+              <span className="rounded-lg bg-primary-soft px-2 py-1 text-xs font-bold text-primary">
+                {isBase ? 'Moneda base' : 'Referencia'}
               </span>
             )}
           </div>
-          <div className="mt-0.5 truncate text-[11.5px] font-semibold text-muted">
-            {currency.name}
-          </div>
+          <div className="mt-1 text-xs font-semibold text-muted">{currency.name}</div>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+      <div className="col-span-2 row-start-2 text-xs font-semibold text-muted @2xl:col-span-1 @2xl:row-start-auto @2xl:text-right">
         {currency.enabled ? (
           isUsd ? (
-            <span className="text-[11.5px] font-semibold text-faint">Tasa fija: 1 USD = 1 USD</span>
+            <span>Tasa fija de 1 USD</span>
           ) : (
-            <label className="flex items-center gap-2 text-[11.5px] font-bold text-muted">
+            <label className="flex items-center gap-2 font-bold">
               <span className="whitespace-nowrap">1 USD =</span>
               <input
                 value={rateStr}
@@ -99,50 +94,59 @@ function CurrencyRow({ currency }: { currency: Currency }) {
                 }}
                 inputMode="decimal"
                 aria-label={`Tasa de cambio de ${currency.code}`}
-                className="h-9 w-[108px] rounded-xl border border-border bg-surface px-2.5 text-right text-[12.5px] font-extrabold text-text outline-none transition-colors focus:border-primary focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_16%,transparent)]"
+                className="field h-11 min-w-0 flex-1 px-2 text-right tabular-nums @2xl:w-36 @2xl:flex-none"
               />
-              <span className="w-10 font-extrabold text-text">{currency.code}</span>
+              <span className="min-w-0 wrap-anywhere text-left text-text @2xl:w-16">
+                {currency.code}
+              </span>
             </label>
           )
         ) : (
-          <span className="text-[11.5px] font-semibold text-faint">Moneda inactiva</span>
+          <span>Moneda inactiva</span>
         )}
-
-        <div className="flex items-center gap-2.5">
-          <Toggle
-            checked={currency.enabled}
-            disabled={isBase}
-            onChange={(checked) => {
-              const ok = updateCurrency(currency.code, { enabled: checked });
-              if (ok) {
-                toast(
-                  checked
-                    ? `${currency.code} activada. Ya puedes usarla en cuentas.`
-                    : `${currency.code} desactivada.`,
-                  'info',
-                );
-              }
-            }}
-            label={currency.enabled ? `Desactivar ${currency.code}` : `Activar ${currency.code}`}
-            hideText
-          />
-          {!isBase && (
-            <button
-              type="button"
-              aria-label={`Eliminar ${currency.code}`}
-              title="Eliminar moneda"
-              onClick={() => {
-                const ok = removeCurrency(currency.code);
-                if (ok) toast(`Moneda ${currency.code} eliminada.`, 'info');
-              }}
-              className="focus-ring flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-faint transition-colors hover:bg-danger-soft hover:text-danger"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          )}
-        </div>
       </div>
-    </div>
+      <div className="flex items-center gap-2">
+        <Toggle
+          checked={currency.enabled}
+          disabled={isBase}
+          onChange={(checked) => {
+            const ok = updateCurrency(currency.code, { enabled: checked });
+            if (ok) {
+              toast(
+                checked
+                  ? `${currency.code} activada. Ya puedes usarla en cuentas.`
+                  : `${currency.code} desactivada.`,
+                'info',
+              );
+            }
+          }}
+          label={currency.enabled ? `Desactivar ${currency.code}` : `Activar ${currency.code}`}
+          hideText
+        />
+        {!isBase && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Eliminar ${currency.code}`}
+            title="Eliminar moneda"
+            onClick={() => setConfirmRemove(true)}
+            className="hover:bg-danger-soft! hover:text-danger!"
+          >
+            <Trash2 aria-hidden="true" className="h-4 w-4" />
+          </Button>
+        )}
+      </div>
+      <ConfirmDialog
+        open={confirmRemove}
+        onClose={() => setConfirmRemove(false)}
+        title={`¿Eliminar ${currency.code}?`}
+        message="Se eliminarán la moneda y su tasa de cambio. También puedes desactivarla para conservar su configuración."
+        confirmLabel="Eliminar moneda"
+        onConfirm={() => {
+          if (removeCurrency(currency.code)) toast(`Moneda ${currency.code} eliminada.`, 'info');
+        }}
+      />
+    </li>
   );
 }
 
@@ -153,6 +157,7 @@ export default function Settings() {
     state,
     theme,
     setTheme,
+    setHideBalances,
     cloudEnabled,
     user,
     syncStatus,
@@ -292,8 +297,8 @@ export default function Settings() {
     : 'Aún no se han actualizado en este dispositivo';
 
   const themes: { value: ThemeMode; label: string; icon: typeof Sun; desc: string }[] = [
-    { value: 'light', label: 'Claro', icon: Sun, desc: 'Luminoso y cálido' },
-    { value: 'dark', label: 'Oscuro', icon: Moon, desc: 'Cómodo de noche' },
+    { value: 'light', label: 'Claro', icon: Sun, desc: 'Fondo claro' },
+    { value: 'dark', label: 'Oscuro', icon: Moon, desc: 'Fondo oscuro' },
     { value: 'system', label: 'Sistema', icon: Monitor, desc: 'Sigue tu dispositivo' },
   ];
 
@@ -307,102 +312,103 @@ export default function Settings() {
           : 'Conectado';
 
   return (
-    <div className="animate-fade-up mx-auto max-w-4xl space-y-5">
-      {/* Perfil */}
-      <section className="card p-5 sm:p-6">
-        <div className="mb-4 flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-soft text-primary">
-            <UserRound className="h-4.5 w-4.5" />
-          </span>
-          <div>
-            <h3 className="text-[15px] leading-tight font-extrabold text-text">Perfil</h3>
-            <p className="text-[12px] font-medium text-muted">
-              Cómo te saludamos y te identificamos.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="flex shrink-0 items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-navy text-sm font-extrabold text-white">
+    <div className="animate-fade-up mx-auto max-w-5xl space-y-5 wrap-anywhere">
+      <div className="grid gap-5 md:grid-cols-2">
+        <section className="card flex min-w-0 flex-col gap-5 p-5 sm:p-6">
+          <div className="flex items-center gap-3">
+            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary-soft font-extrabold text-primary">
               {initials(state0.profile.name || 'Marea')}
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-lg font-extrabold tracking-tight text-text">Perfil</h2>
+              <p className="mt-1 text-sm text-muted">
+                {user?.email ?? 'Perfil de este dispositivo'}
+              </p>
             </div>
           </div>
-          <Field label="Nombre" className="flex-1">
-            <input
-              className="field h-11"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={40}
-              placeholder="Tu nombre"
-            />
-          </Field>
-          <Button
-            className="h-11"
-            onClick={handleSaveProfile}
-            disabled={!name.trim() || name.trim() === state0.profile.name}
+          <form
+            className="flex flex-wrap items-end gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSaveProfile();
+            }}
           >
-            Guardar
-          </Button>
-        </div>
-        {user?.email && (
-          <p className="mt-3 text-[12px] font-semibold text-muted">
-            Cuenta: <span className="font-bold text-text">{user.email}</span>
-          </p>
-        )}
-      </section>
-
-      {/* Apariencia */}
-      <section className="card p-5 sm:p-6">
-        <div className="mb-4">
-          <h3 className="text-[15px] leading-tight font-extrabold text-text">Apariencia</h3>
-          <p className="mt-0.5 text-[12px] font-medium text-muted">
-            Elige cómo se ve Marea en tu dispositivo.
-          </p>
-        </div>
-        <div className="grid grid-cols-3 gap-2.5 sm:max-w-md">
-          {themes.map((t) => {
-            const active = theme === t.value;
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.value}
-                type="button"
-                onClick={() => setTheme(t.value)}
-                aria-pressed={active}
-                className={cn(
-                  'focus-ring flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border px-3 py-3.5 transition-all sm:items-start sm:text-left',
-                  active
-                    ? 'border-primary bg-primary-soft shadow-[0_0_0_1px_var(--primary)]'
-                    : 'border-border bg-surface-2 hover:bg-surface-3',
-                )}
-              >
-                <span
+            <Field label="Nombre" className="min-w-32 flex-1">
+              <input
+                className="field h-11"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={40}
+                placeholder="Tu nombre"
+                autoComplete="given-name"
+                name="name"
+              />
+            </Field>
+            <Button
+              type="submit"
+              className="h-11"
+              disabled={!name.trim() || name.trim() === state0.profile.name}
+            >
+              Guardar
+            </Button>
+          </form>
+          <div className="mt-auto border-t border-border pt-4">
+            <Toggle
+              checked={state0.settings.hideBalances}
+              onChange={setHideBalances}
+              label="Ocultar montos"
+              description="Oculta las cifras en los resúmenes y las listas. Los formularios siguen mostrando los importes."
+            />
+          </div>
+        </section>
+        <section className="card flex min-w-0 flex-col gap-5 p-5 sm:p-6">
+          <div>
+            <h2 className="text-lg font-extrabold tracking-tight text-text">Apariencia</h2>
+            <p className="mt-1 text-sm text-muted">Elige el tema para este dispositivo.</p>
+          </div>
+          <div className="grid flex-1 grid-cols-3 gap-2">
+            {themes.map((t) => {
+              const active = theme === t.value;
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  onClick={() => setTheme(t.value)}
+                  aria-pressed={active}
                   className={cn(
-                    'flex h-9 w-9 items-center justify-center rounded-xl',
-                    active ? 'bg-primary text-primary-fg' : 'bg-surface text-muted',
+                    'focus-ring flex min-w-0 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border px-1 py-4 transition-colors',
+                    active
+                      ? 'border-primary bg-primary-soft shadow-[0_0_0_1px_var(--primary)]'
+                      : 'border-border bg-surface-2 hover:bg-surface-3',
                   )}
                 >
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span className="text-[13px] font-extrabold text-text">{t.label}</span>
-                <span className="hidden text-[10.5px] font-semibold text-muted sm:block">
-                  {t.desc}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+                  <span
+                    className={cn(
+                      'flex h-9 w-9 items-center justify-center rounded-xl',
+                      active ? 'bg-primary text-primary-fg' : 'bg-surface text-muted',
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span className="text-[13px] font-extrabold text-text">{t.label}</span>
+                  <span className="hidden text-xs font-medium text-muted xl:block">{t.desc}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </div>
 
       {/* Monedas y tasas */}
       <section className="card p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-[15px] leading-tight font-extrabold text-text">
+            <h2 className="text-lg font-extrabold tracking-tight text-text">
               Monedas y tasas de cambio
-            </h3>
-            <p className="mt-0.5 text-[12px] font-medium text-muted">
-              Las tasas se guardan contra el dólar: 1 USD = X moneda.
+            </h2>
+            <p className="mt-0.5 text-sm font-medium text-muted">
+              Cada tasa indica cuánto vale 1 USD en la otra moneda.
             </p>
           </div>
           <Button variant="secondary" size="sm" onClick={handleRefreshRates} disabled={refreshing}>
@@ -456,11 +462,11 @@ export default function Settings() {
           puedes editar cualquier tasa manualmente; se usa para convertir entre monedas.
         </p>
 
-        <div className="mt-4 space-y-2">
+        <ul className="@container mt-4 divide-y divide-border border-y border-border">
           {currencies.map((c) => (
             <CurrencyRow key={c.code} currency={c} />
           ))}
-        </div>
+        </ul>
 
         {showAddCurrency ? (
           <div className="mt-3 animate-fade-in space-y-3 rounded-2xl border border-border bg-surface-2 p-4">
@@ -511,11 +517,14 @@ export default function Settings() {
               description="Útil para cripto: 12,50 USDT en lugar de USDT 12,50."
             />
             {currencyError && (
-              <div className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[12.5px] font-bold text-danger">
+              <div
+                role="alert"
+                className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[12.5px] font-bold text-danger"
+              >
                 {currencyError}
               </div>
             )}
-            <div className="flex gap-2.5">
+            <div className="flex flex-wrap gap-2.5">
               <Button
                 variant="secondary"
                 size="sm"
@@ -554,11 +563,13 @@ export default function Settings() {
             )}
           </span>
           <div>
-            <h3 className="text-[15px] leading-tight font-extrabold text-text">
-              Sincronización en la nube
-            </h3>
-            <p className="text-[12px] font-medium text-muted">
-              Supabase · un documento privado por usuario.
+            <h2 className="text-lg font-extrabold tracking-tight text-text">
+              {cloudEnabled ? 'Sincronización en la nube' : 'Modo local'}
+            </h2>
+            <p className="text-sm font-medium text-muted">
+              {cloudEnabled
+                ? 'Consulta cuándo se guardó tu último cambio.'
+                : 'Tus datos se guardan solo en este navegador.'}
             </p>
           </div>
         </div>
@@ -578,7 +589,7 @@ export default function Settings() {
                   <div className="mt-1.5 text-[12px] font-semibold text-danger">{syncError}</div>
                 )}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button variant="secondary" size="sm" onClick={() => void syncNow()}>
                   <RefreshCw
                     className={cn('h-3.5 w-3.5', syncStatus === 'syncing' && 'animate-spin')}
@@ -597,45 +608,17 @@ export default function Settings() {
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
-            <div className="rounded-2xl border border-border bg-surface-2 px-4 py-3.5 text-[12.5px] leading-relaxed font-medium text-muted">
-              <span className="font-extrabold text-text">Estás en modo local.</span> Tus datos se
-              guardan solo en este navegador con localStorage. Si borras los datos del navegador o
-              cambias de dispositivo, no los tendrás: exporta un respaldo periódicamente.
-            </div>
-            <div className="rounded-2xl border border-dashed border-border px-4 py-3.5">
-              <div className="text-[12.5px] font-extrabold text-text">¿Cómo activar la nube?</div>
-              <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-[12px] leading-relaxed font-medium text-muted">
-                <li>Crea un proyecto gratuito en supabase.com.</li>
-                <li>
-                  En el SQL Editor, ejecuta el archivo{' '}
-                  <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-text">
-                    supabase/schema.sql
-                  </code>{' '}
-                  del proyecto.
-                </li>
-                <li>
-                  Copia tu URL y tu anon key (Project Settings → API) en el archivo{' '}
-                  <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-text">
-                    .env
-                  </code>{' '}
-                  como <code className="font-mono text-[11px] text-text">VITE_SUPABASE_URL</code> y{' '}
-                  <code className="font-mono text-[11px] text-text">VITE_SUPABASE_ANON_KEY</code>.
-                </li>
-                <li>
-                  Reinicia la app, crea tu cuenta y, si quieres, importa aquí tu respaldo JSON.
-                </li>
-              </ol>
-            </div>
-          </div>
+          <p className="text-sm leading-relaxed text-muted">
+            Exporta un respaldo antes de cambiar de dispositivo o borrar los datos de tu navegador.
+          </p>
         )}
       </section>
 
       {/* Datos */}
       <section className="card p-5 sm:p-6">
         <div className="mb-4">
-          <h3 className="text-[15px] leading-tight font-extrabold text-text">Tus datos</h3>
-          <p className="mt-0.5 text-[12px] font-medium text-muted">
+          <h2 className="text-lg font-extrabold tracking-tight text-text">Tus datos</h2>
+          <p className="mt-0.5 text-sm font-medium text-muted">
             Exporta, importa o reinicia Marea. El respaldo incluye cuentas, movimientos,
             presupuestos, metas y deudas.
           </p>
@@ -711,7 +694,7 @@ export default function Settings() {
               <span className="block text-[13px] font-extrabold text-danger">
                 Borrar todos mis datos
               </span>
-              <span className="text-[11.5px] font-semibold text-danger/75">
+              <span className="text-[11.5px] font-semibold text-danger">
                 Reinicia Marea desde cero
               </span>
             </span>
@@ -722,30 +705,17 @@ export default function Settings() {
       {/* Acerca de */}
       <section className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex items-center gap-3">
-          <img src="/favicon.svg" alt="Marea" className="h-11 w-11 rounded-xl" />
+          <Logo compact imgClassName="size-11" />
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[14px] font-extrabold text-text">
-                Marea · Finanzas personales
-              </span>
-              <span
-                className={
-                  IS_BETA
-                    ? 'rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-extrabold text-primary'
-                    : 'rounded-full bg-info-soft px-2 py-0.5 text-[10px] font-extrabold text-info'
-                }
-              >
-                {APP_CHANNEL_LABEL}
-              </span>
-            </div>
-            <div className="mt-0.5 text-[12px] font-semibold text-muted">
-              Versión {APP_VERSION} · PWA instalable · Hecha para Venezuela
-            </div>
+            <h2 className="font-extrabold tracking-tight">Marea · {APP_CHANNEL_LABEL}</h2>
+            <p className="mt-1 text-xs font-semibold text-muted">
+              Versión {APP_VERSION} · Hecha para Venezuela
+            </p>
           </div>
         </div>
-        <p className="max-w-sm text-[11.5px] leading-relaxed font-medium text-faint">
-          Instálala desde el menú de tu navegador (“Instalar app” o “Añadir a pantalla de inicio”)
-          para usarla como una app. Tus cuentas son tuyas: nada se comparte con terceros.
+        <p className="max-w-sm text-sm leading-relaxed text-muted">
+          Para instalar Marea, elige “Instalar app” o “Añadir a pantalla de inicio” en el menú del
+          navegador.
         </p>
       </section>
 

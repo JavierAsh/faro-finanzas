@@ -7,6 +7,7 @@ import {
   categoryBreakdown,
   debtPaid,
   debtRemaining,
+  financialSummary,
   getAccountBalance,
   getBudgetSpent,
   getPeriodInfo,
@@ -131,6 +132,15 @@ describe('saldos y patrimonio', () => {
     state.accounts[1].archived = false;
     state.accounts[1].includeInNetWorth = false;
     expect(netWorth(state)).toBe(1000);
+  });
+
+  it('solo desglosa los activos y deudas incluidos en el patrimonio', () => {
+    const state = makeState();
+    state.accounts[0].initialBalance = -150;
+    state.accounts[1].includeInNetWorth = false;
+    expect(financialSummary(state)).toMatchObject({ liquid: 0, debt: -150, net: -150 });
+    state.accounts[0].archived = true;
+    expect(financialSummary(state).net).toBe(0);
   });
 
   it('convierte montos a la moneda base', () => {
@@ -379,6 +389,41 @@ describe('metas y deudas', () => {
 });
 
 describe('alertas', () => {
+  it('distingue el límite exacto del exceso y calcula los avisos en la fecha indicada', () => {
+    const state = makeState({
+      budgets: [{ id: 'b', categoryId: 'food', limit: 25, currency: 'USD', createdAt: '' }],
+      transactions: [
+        tx({
+          type: 'expense',
+          amount: 25,
+          currency: 'USD',
+          accountId: 'usd',
+          categoryId: 'food',
+          date: '2026-12-10',
+        }),
+      ],
+      recurring: [
+        {
+          id: 'r',
+          name: 'Internet',
+          type: 'expense',
+          accountId: 'usd',
+          categoryId: 'food',
+          amount: 30,
+          currency: 'USD',
+          frequency: 'monthly',
+          nextDate: '2026-12-16',
+          autoPost: false,
+          active: true,
+          createdAt: '',
+        },
+      ],
+    });
+    const alerts = alertsFor(state, new Date(2026, 11, 15, 18));
+    expect(alerts.find((a) => a.id === 'budget-b')?.subtitle).toBe('Límite alcanzado (100%)');
+    expect(alerts.find((a) => a.id === 'rec-r')?.subtitle).toMatch(/^En 1 día/);
+  });
+
   it('genera alertas de deudas vencidas y presupuestos excedidos', () => {
     const state = makeState({
       budgets: [{ id: 'b', categoryId: 'food', limit: 10, currency: 'USD', createdAt: '' }],
@@ -409,5 +454,13 @@ describe('alertas', () => {
     const alerts = alertsFor(state, new Date(2026, 11, 15));
     expect(alerts.some((a) => a.id === 'budget-b' && a.tone === 'danger')).toBe(true);
     expect(alerts.some((a) => a.id === 'debt-d' && a.tone === 'danger')).toBe(true);
+
+    state.settings.hideBalances = true;
+    const masked = alertsFor(state, new Date(2026, 11, 15));
+    expect(masked).toHaveLength(alerts.length);
+    for (const item of masked) {
+      expect(item.subtitle).toContain('••••••');
+      expect(item.subtitle).not.toMatch(/\$|100,00|15,00/);
+    }
   });
 });

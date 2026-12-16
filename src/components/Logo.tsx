@@ -10,19 +10,16 @@ export function Logo({
   imgClassName?: string;
 }) {
   return (
-    <div className={cn('flex items-center gap-2.5', className)}>
+    <div className={cn('flex items-center gap-2.5', className)} translate="no">
       <img
         src="/favicon.svg"
-        alt="Marea"
-        className={cn(
-          'h-9 w-9 rounded-[11px] shadow-[0_4px_12px_-4px_rgba(11,19,43,0.5)]',
-          imgClassName,
-        )}
+        alt={compact ? 'Marea' : ''}
+        width="40"
+        height="40"
+        className={imgClassName ?? 'size-10'}
       />
       {!compact && (
-        <span className="text-[22px] leading-none font-extrabold tracking-[-0.03em] text-text">
-          Marea
-        </span>
+        <span className="text-[26px] leading-none font-extrabold tracking-[-0.05em]">Marea</span>
       )}
     </div>
   );

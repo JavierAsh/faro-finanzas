@@ -15,7 +15,7 @@ import {
   goalSaved,
   toBase,
 } from '../lib/finance';
-import { cn, colorAlpha, formatMoney } from '../lib/utils';
+import { cn } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 import type { Goal } from '../types';
 
@@ -30,7 +30,6 @@ export default function Goals() {
 
   const state0 = state!;
   const base = state0.settings.baseCurrency;
-  const currencies = state0.settings.currencies;
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -65,32 +64,40 @@ export default function Goals() {
   };
 
   return (
-    <div className="animate-fade-up space-y-5">
+    <div className="@container animate-fade-up space-y-5">
       {/* Resumen */}
-      <section className="card flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex-1">
-          <div className="text-[11.5px] font-bold tracking-wide text-faint uppercase">
-            Ahorrado en tus metas
-          </div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className="text-[30px] leading-none font-extrabold tracking-[-0.03em] text-text sm:text-[34px]">
-              <Money value={totals.saved} currency={base} />
-            </span>
-            <span className="text-[13px] font-semibold text-muted">
-              de <Money value={totals.target} currency={base} />
-            </span>
+      <section
+        aria-labelledby="goals-summary"
+        className="card flex flex-col gap-5 p-5 @xl:flex-row @xl:items-center @xl:p-6"
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-4 @3xl:flex-row @3xl:items-center @3xl:gap-6">
+          <div className="min-w-0 flex-1">
+            <h2 id="goals-summary" className="text-sm font-bold text-muted">
+              Ahorrado en tus metas
+            </h2>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 wrap-anywhere tabular-nums">
+              <Money
+                value={totals.saved}
+                currency={base}
+                className="text-3xl leading-tight font-extrabold tracking-tight text-text"
+              />
+              <span className="text-sm font-semibold text-muted">
+                de <Money value={totals.target} currency={base} />
+              </span>
+            </div>
           </div>
           {state0.goals.length > 0 && (
-            <div className="mt-3 max-w-md">
-              <ProgressBar value={totals.pct} height={8} color="var(--primary)" />
-              <div className="mt-1.5 text-[11.5px] font-bold text-muted">
-                {Math.round(totals.pct)}% de todas tus metas
+            <div className="min-w-0 @3xl:flex-1 @3xl:pr-4">
+              <div className="mb-2 flex justify-between gap-2 text-sm font-bold text-muted">
+                Progreso total
+                <span className="text-primary tabular-nums">{Math.round(totals.pct)}%</span>
               </div>
+              <ProgressBar label="Progreso total de tus metas" value={totals.pct} />
             </div>
           )}
         </div>
         <Button size="lg" onClick={openNew}>
-          <Plus className="h-4 w-4" strokeWidth={2.6} />
+          <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.6} />
           Nueva meta
         </Button>
       </section>
@@ -98,18 +105,18 @@ export default function Goals() {
       {state0.goals.length === 0 ? (
         <div className="card">
           <EmptyState
-            icon={<Target className="h-6 w-6" />}
+            icon={<Target aria-hidden="true" className="h-6 w-6" />}
             title="¿Qué quieres lograr?"
-            description="Crea una meta de ahorro, define cuánto necesitas y ve registrando tus abonos. Marea te muestra cuánto te falta y cuánto tiempo queda."
+            description="Define cuánto quieres ahorrar y registra tus abonos para ver cuánto te falta."
             action={
               <Button onClick={openNew}>
-                <Plus className="h-4 w-4" /> Crear mi primera meta
+                <Plus aria-hidden="true" className="h-4 w-4" /> Crear mi primera meta
               </Button>
             }
           />
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
           {state0.goals.map((g) => {
             const saved = goalSaved(g);
             const pct = goalProgress(g);
@@ -125,10 +132,13 @@ export default function Goals() {
                   text: `Vencida hace ${Math.abs(diff)} día${Math.abs(diff) === 1 ? '' : 's'}`,
                   tone: 'danger',
                 };
-              } else if (diff === 0) {
+              } else if (diff === 0 && !done) {
                 deadlineChip = { text: 'Vence hoy', tone: 'warn' };
               } else if (diff <= 30 && !done) {
-                deadlineChip = { text: `Faltan ${diff} día${diff === 1 ? '' : 's'}`, tone: 'warn' };
+                deadlineChip = {
+                  text: diff === 1 ? 'Vence mañana' : `Vence en ${diff} días`,
+                  tone: 'warn',
+                };
               } else {
                 deadlineChip = { text: formatDateShort(g.deadline), tone: 'muted' };
               }
@@ -137,68 +147,68 @@ export default function Goals() {
             return (
               <article
                 key={g.id}
-                className="card relative flex flex-col overflow-hidden p-4 sm:p-5"
+                aria-labelledby={`goal-${g.id}`}
+                className="card flex min-w-0 flex-col gap-5 p-4 wrap-anywhere sm:p-5"
               >
-                <div
-                  className="pointer-events-none absolute inset-x-0 top-0 h-24 opacity-70"
-                  style={{
-                    background: `linear-gradient(180deg, ${colorAlpha(g.color, 0.14)} 0%, transparent 100%)`,
-                  }}
-                />
-                <div className="relative flex items-start gap-3">
+                <div className="flex items-center gap-3">
                   <EmojiBadge emoji={g.emoji} color={g.color} size="lg" />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[16px] leading-tight font-extrabold text-text">
+                    <h2
+                      id={`goal-${g.id}`}
+                      className="text-base leading-tight font-extrabold tracking-tight text-text"
+                    >
                       {g.name}
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] font-semibold text-muted">
-                      {g.deadline && (
+                    </h2>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-muted">
+                      {deadlineChip && (
                         <span
                           className={cn(
                             'inline-flex items-center gap-1',
-                            deadlineChip?.tone === 'danger' && 'text-danger',
-                            deadlineChip?.tone === 'warn' && 'text-amber',
+                            deadlineChip.tone === 'danger' && 'text-danger',
+                            deadlineChip.tone === 'warn' && 'text-amber',
                           )}
                         >
-                          <CalendarDays className="h-3.5 w-3.5" />
-                          {deadlineChip?.text}
+                          <CalendarDays aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                          {deadlineChip.text}
                         </span>
                       )}
+                      {!deadlineChip && !done && 'Sin fecha límite'}
                       {done && (
-                        <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10.5px] font-extrabold text-primary">
-                          Meta cumplida 🎉
+                        <span className="rounded-full bg-positive-soft px-2 py-1 font-bold text-positive">
+                          Meta cumplida
                         </span>
                       )}
                     </div>
                   </div>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     onClick={() => openEdit(g)}
                     aria-label={`Editar meta ${g.name}`}
-                    className="focus-ring relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-faint transition-colors hover:bg-surface-2 hover:text-text"
                   >
-                    <Pencil className="h-4 w-4" />
-                  </button>
+                    <Pencil aria-hidden="true" className="h-4 w-4" />
+                  </Button>
                 </div>
 
-                <div className="relative mt-5">
-                  <div className="flex items-baseline justify-between gap-2">
+                <div className="tabular-nums">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <Money
                       value={saved}
                       currency={g.currency}
-                      className="text-[24px] leading-none font-extrabold tracking-tight text-text"
+                      className="text-2xl leading-tight font-extrabold tracking-tight text-text"
                     />
-                    <span className="text-[12px] font-bold text-muted">
+                    <span className="text-sm font-semibold text-muted">
                       de <Money value={g.target} currency={g.currency} />
                     </span>
                   </div>
-                  <div className="mt-3">
-                    <ProgressBar value={pct} color={done ? 'var(--primary)' : g.color} height={9} />
-                  </div>
-                  <div className="mt-2 flex items-center justify-between text-[12px] font-bold">
-                    <span style={{ color: done ? 'var(--primary)' : g.color }}>
-                      {Math.round(pct)}% completado
-                    </span>
+                  <ProgressBar
+                    className="mt-3"
+                    label={`Progreso de ${g.name}`}
+                    value={pct}
+                    color={done ? 'var(--positive)' : g.color}
+                  />
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-bold">
+                    <span className="text-text">{Math.round(pct)}% completado</span>
                     <span className="text-muted">
                       {done ? (
                         '¡Lo lograste!'
@@ -211,44 +221,46 @@ export default function Goals() {
                   </div>
                 </div>
 
-                {lastContrib && (
-                  <div className="relative mt-4 rounded-2xl border border-border bg-surface-2 px-3 py-2.5 text-[11.5px] font-semibold text-muted">
-                    <span className="font-bold text-text">
-                      {lastContrib.amount >= 0 ? 'Último abono:' : 'Último retiro:'}
-                    </span>{' '}
-                    {formatMoney(Math.abs(lastContrib.amount), g.currency, currencies)} ·{' '}
-                    {formatDayLabel(lastContrib.date)}
-                    {lastContrib.note ? ` · ${lastContrib.note}` : ''}
-                    {g.contributions.length > 1 && (
-                      <span className="text-faint">
-                        {' '}
-                        · {g.contributions.length} movimiento
-                        {g.contributions.length === 1 ? '' : 's'}
-                      </span>
+                <div className="mt-auto space-y-4">
+                  {lastContrib && (
+                    <div className="border-t border-border pt-4 text-xs font-semibold text-muted">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                        <span>{lastContrib.amount >= 0 ? 'Último abono' : 'Último retiro'}</span>
+                        <Money
+                          value={lastContrib.amount}
+                          currency={g.currency}
+                          abs
+                          className="text-sm font-extrabold text-text tabular-nums"
+                        />
+                      </div>
+                      <p className="mt-1">
+                        {formatDayLabel(lastContrib.date)}
+                        {g.contributions.length > 1 && ` · ${g.contributions.length} movimientos`}
+                      </p>
+                      {lastContrib.note && <p className="mt-1 text-text">{lastContrib.note}</p>}
+                    </div>
+                  )}
+                  <div className="flex gap-2">
+                    <Button
+                      variant="soft"
+                      className="flex-1"
+                      onClick={() => openContribution(g, 'add')}
+                    >
+                      <Plus aria-hidden="true" className="h-4 w-4" />
+                      {done ? 'Seguir ahorrando' : 'Abonar'}
+                    </Button>
+                    {saved > 0 && (
+                      <Button
+                        variant="secondary"
+                        size="icon"
+                        aria-label="Retirar de la meta"
+                        title="Retirar"
+                        onClick={() => openContribution(g, 'withdraw')}
+                      >
+                        <Minus aria-hidden="true" className="h-4 w-4" />
+                      </Button>
                     )}
                   </div>
-                )}
-
-                <div className="relative mt-4 flex gap-2">
-                  <Button
-                    variant="soft"
-                    className="flex-1"
-                    onClick={() => openContribution(g, 'add')}
-                  >
-                    <Plus className="h-4 w-4" />
-                    {done ? 'Seguir ahorrando' : 'Abonar'}
-                  </Button>
-                  {saved > 0 && (
-                    <Button
-                      variant="secondary"
-                      size="icon"
-                      aria-label="Retirar de la meta"
-                      title="Retirar"
-                      onClick={() => openContribution(g, 'withdraw')}
-                    >
-                      <Minus className="h-4 w-4" />
-                    </Button>
-                  )}
                 </div>
               </article>
             );

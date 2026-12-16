@@ -10,6 +10,7 @@ import {
   Plus,
   RefreshCw,
   Settings,
+  Smartphone,
 } from 'lucide-react';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
@@ -49,16 +50,16 @@ function SidebarLink({ item }: { item: NavItem }) {
       end={item.end}
       className={({ isActive }) =>
         cn(
-          'focus-ring group flex h-10 items-center gap-3 rounded-xl px-3 text-[13.5px] font-bold transition-colors',
+          'focus-ring group flex h-11 items-center gap-3.5 rounded-xl px-3.5 text-sm font-semibold transition-colors',
           isActive
-            ? 'bg-primary-soft text-primary'
+            ? 'bg-primary-soft font-extrabold text-primary'
             : 'text-muted hover:bg-surface-2 hover:text-text',
         )
       }
     >
       {({ isActive }) => (
         <>
-          <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={isActive ? 2.4 : 2} />
+          <Icon className="size-5 shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
           <span className="truncate">{item.label}</span>
         </>
       )}
@@ -73,9 +74,9 @@ function Sidebar() {
 
   const isSyncing = syncStatus === 'syncing';
   let statusLabel = 'Modo local';
-  let statusSub = 'Datos solo en este dispositivo';
+  let statusSub = 'Solo en este dispositivo';
   let statusColor = 'bg-faint';
-  let StatusIcon = CloudOff;
+  let StatusIcon = Smartphone;
   if (cloudEnabled) {
     if (syncStatus === 'synced') {
       statusLabel = 'Nube al día';
@@ -103,37 +104,38 @@ function Sidebar() {
   }
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-border bg-surface md:flex">
-      <div className="flex items-center justify-between gap-2 px-5 pt-5 pb-4">
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-border bg-surface lg:flex">
+      <div className="flex items-center justify-between gap-2 px-6 py-7">
         <Logo />
         <span
           title={`Versión ${APP_VERSION_LABEL}`}
-          className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-primary uppercase"
+          className="rounded-md bg-surface-2 px-2 py-1 text-[11px] font-bold text-muted"
         >
           {IS_BETA ? 'Beta' : APP_VERSION_LABEL}
         </span>
       </div>
 
-      <nav className="no-scrollbar flex-1 overflow-y-auto px-3.5 pb-4">
-        <div className="mb-1.5 px-3 text-[10.5px] font-extrabold tracking-[0.12em] text-faint uppercase">
-          Principal
-        </div>
-        <div className="space-y-0.5">
-          {NAV_MAIN.map((item) => (
-            <SidebarLink key={item.to} item={item} />
-          ))}
-        </div>
-        <div className="mt-5 mb-1.5 px-3 text-[10.5px] font-extrabold tracking-[0.12em] text-faint uppercase">
-          Configuración
-        </div>
-        <div className="space-y-0.5">
-          {NAV_SETTINGS.map((item) => (
-            <SidebarLink key={item.to} item={item} />
-          ))}
-        </div>
+      <nav
+        aria-label="Principal"
+        className="no-scrollbar flex-1 space-y-6 overflow-y-auto px-4 pb-4"
+      >
+        {[
+          { label: 'General', items: NAV_MAIN.slice(0, 3) },
+          { label: 'Planificación', items: NAV_MAIN.slice(3) },
+          { label: 'Preferencias', items: NAV_SETTINGS },
+        ].map(({ label, items }) => (
+          <div key={label}>
+            <div className="mb-2 px-3.5 text-xs font-semibold text-faint">{label}</div>
+            <div className="space-y-1">
+              {items.map((item) => (
+                <SidebarLink key={item.to} item={item} />
+              ))}
+            </div>
+          </div>
+        ))}
       </nav>
 
-      <div className="space-y-2.5 border-t border-border px-3.5 py-4">
+      <div className="space-y-2.5 border-t border-border px-4 py-5">
         <button
           type="button"
           onClick={() => {
@@ -141,7 +143,7 @@ function Sidebar() {
           }}
           disabled={!cloudEnabled}
           className={cn(
-            'focus-ring flex w-full items-center gap-2.5 rounded-2xl border border-border bg-surface-2 px-3 py-2.5 text-left transition-colors',
+            'focus-ring flex w-full items-center gap-2.5 rounded-xl bg-surface-2 px-2.5 py-2.5 text-left transition-colors',
             cloudEnabled ? 'cursor-pointer hover:bg-surface-3' : 'cursor-default',
           )}
           title={
@@ -168,7 +170,7 @@ function Sidebar() {
         </button>
 
         <div className="flex items-center gap-2.5 px-1">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy text-[12px] font-extrabold text-white">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-extrabold text-primary">
             {initials(state.profile.name)}
           </div>
           <div className="min-w-0 flex-1">
@@ -232,6 +234,7 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
   const location = useLocation();
   const navigate = useNavigate();
   const meta = findNavMeta(location.pathname);
+  const isHome = location.pathname === '/';
   const [bellOpen, setBellOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
@@ -242,8 +245,24 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
     const onDocClick = (e: MouseEvent) => {
       if (bellRef.current && !bellRef.current.contains(e.target as Node)) setBellOpen(false);
     };
-    if (bellOpen) document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
+    if (!bellOpen) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setBellOpen(false);
+        bellRef.current?.querySelector('button')?.focus();
+      }
+    };
+    const onFocus = (event: FocusEvent) => {
+      if (!bellRef.current?.contains(event.target as Node)) setBellOpen(false);
+    };
+    document.addEventListener('focusin', onFocus);
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onEscape);
+    return () => {
+      document.removeEventListener('focusin', onFocus);
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onEscape);
+    };
   }, [bellOpen]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: cerrar el popover al cambiar de ruta
@@ -252,12 +271,20 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
   }, [location.pathname]);
 
   useEffect(() => {
+    const originalTitle = document.title;
     document.title = `${meta.title} · Marea`;
+    return () => {
+      document.title = originalTitle;
+    };
   }, [meta.title]);
 
   if (!state) return null;
 
   const ves = state.settings.currencies.find((c) => c.code === 'VES' && c.enabled);
+  const today = new Date();
+  const firstName = state.profile.name.trim().split(' ')[0];
+  const greeting =
+    firstName && state.profile.name !== 'Mis finanzas' ? `Hola, ${firstName}` : 'Mis finanzas';
   const usdToVes = ves ? convert(1, 'USD', 'VES', state.settings.currencies) : null;
 
   const handleRefresh = async () => {
@@ -271,31 +298,50 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border/70 bg-bg/85 backdrop-blur-xl">
-      <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 md:h-[74px] lg:px-8">
+    <header className="sticky top-0 z-30 bg-bg/95 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+      <div className="mx-auto flex min-h-[72px] max-w-[1360px] items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:min-h-24 lg:px-8">
         <div className="flex min-w-0 items-center gap-2.5">
-          <img src="/favicon.svg" alt="" className="h-8 w-8 rounded-[10px] md:hidden" />
+          <Logo className="max-[379px]:hidden lg:hidden" compact imgClassName="size-9 shrink-0" />
           <div className="min-w-0">
-            <h1 className="truncate text-[19px] leading-tight font-extrabold tracking-[-0.02em] text-text md:text-[23px]">
-              {meta.title}
+            <h1 className="truncate text-xl leading-tight font-extrabold tracking-tight text-text lg:text-[28px]">
+              {isHome ? greeting : meta.title}
             </h1>
-            <p className="hidden text-[12.5px] font-semibold text-muted lg:block">
-              {meta.description}
-            </p>
+            {isHome ? (
+              <p className="mt-1 truncate text-xs font-medium text-muted first-letter:uppercase lg:text-sm">
+                <span className="hidden min-[460px]:inline">
+                  {today.toLocaleDateString('es-VE', { weekday: 'long' })},{' '}
+                </span>
+                {today.toLocaleDateString('es-VE', {
+                  day: 'numeric',
+                  month: 'long',
+                })}
+              </p>
+            ) : (
+              <p className="mt-1 hidden text-sm font-medium text-muted xl:block">
+                {meta.description}
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {ves && usdToVes && (
             <button
               type="button"
               onClick={handleRefresh}
-              title="Actualizar tasa oficial (BCV) desde ve.dolarapi.com"
-              className="focus-ring hidden h-10 cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-3 text-[12px] font-bold text-muted transition-colors hover:bg-surface-2 hover:text-text lg:flex"
+              title="Actualizar tasa oficial (BCV)"
+              aria-label={`Actualizar tasa oficial. 1 USD equivale a ${formatRate(usdToVes)} ${ves.code}`}
+              disabled={refreshing}
+              className={cn(
+                'focus-ring h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-surface px-2 text-xs font-bold text-muted transition-colors hover:border-primary/40 hover:text-primary sm:gap-2 sm:px-3 sm:text-[13px]',
+                isHome ? 'flex' : 'hidden sm:flex',
+              )}
             >
-              <span className="text-faint">1 USD =</span>
-              <span className="text-text">Bs. {formatRate(usdToVes)}</span>
-              <RefreshCw className={cn('h-3.5 w-3.5 text-faint', refreshing && 'animate-spin')} />
+              <span className="hidden sm:block">1 USD =</span>
+              <span className="text-text">
+                {ves.symbol} {formatRate(usdToVes)}
+              </span>
+              <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} />
             </button>
           )}
 
@@ -309,7 +355,7 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
             >
               <Bell className="h-[18px] w-[18px]" />
               {alerts.length > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-extrabold text-white ring-2 ring-bg">
+                <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-extrabold text-white dark:text-bg ring-2 ring-bg">
                   {alerts.length > 9 ? '9+' : alerts.length}
                 </span>
               )}
@@ -351,7 +397,7 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
             )}
           </div>
 
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <Button onClick={onNewTransaction}>
               <Plus className="h-4 w-4" strokeWidth={2.6} />
               Nuevo movimiento
@@ -401,12 +447,15 @@ function MobileNav({
   const AccountsIcon = NAV_MAIN[2].icon;
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+    <nav
+      aria-label="Principal"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+    >
       <div className="mx-auto grid h-[62px] max-w-lg grid-cols-5 items-center px-2">
         <NavLink to="/" end className={itemCls}>
           {({ isActive }) => (
             <>
-              <HomeIcon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.4 : 2} />
+              <HomeIcon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.2 : 1.8} />
               <span>Inicio</span>
             </>
           )}
@@ -414,7 +463,7 @@ function MobileNav({
         <NavLink to="/transactions" className={itemCls}>
           {({ isActive }) => (
             <>
-              <MovesIcon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.4 : 2} />
+              <MovesIcon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.2 : 1.8} />
               <span>Movimientos</span>
             </>
           )}
@@ -424,7 +473,7 @@ function MobileNav({
             type="button"
             onClick={onNewTransaction}
             aria-label="Nuevo movimiento"
-            className="focus-ring -mt-7 flex h-14 w-14 cursor-pointer items-center justify-center rounded-[1.25rem] bg-primary text-primary-fg shadow-[0_12px_26px_-8px_var(--primary)] ring-4 ring-bg transition-transform active:scale-95"
+            className="focus-ring -mt-7 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-fg shadow-[0_12px_26px_-8px_var(--primary)] ring-4 ring-bg transition-transform active:scale-95"
           >
             <Plus className="h-7 w-7" strokeWidth={2.6} />
           </button>
@@ -432,7 +481,7 @@ function MobileNav({
         <NavLink to="/accounts" className={itemCls}>
           {({ isActive }) => (
             <>
-              <AccountsIcon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.4 : 2} />
+              <AccountsIcon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.2 : 1.8} />
               <span>Cuentas</span>
             </>
           )}
@@ -517,7 +566,7 @@ export function AppShell() {
       const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable)
         return;
-      if (document.querySelector('[role="dialog"]')) return;
+      if (document.querySelector('dialog[open]')) return;
       e.preventDefault();
       setTxEditing(null);
       setTxOpen(true);
@@ -530,10 +579,20 @@ export function AppShell() {
 
   return (
     <div className="min-h-dvh bg-bg">
+      <a
+        href="#contenido"
+        className="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-primary-fg focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      >
+        Saltar al contenido
+      </a>
       <Sidebar />
-      <div className="md:pl-[264px]">
+      <div className="lg:pl-60">
         <Topbar onNewTransaction={() => openTransaction()} />
-        <main className="mx-auto w-full max-w-[1360px] px-4 pt-4 pb-28 sm:px-6 md:pt-6 md:pb-10 lg:px-8">
+        <main
+          id="contenido"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-[1360px] px-4 pt-1 pb-[calc(7rem+env(safe-area-inset-bottom))] outline-none sm:px-6 lg:px-8 lg:pb-10"
+        >
           <Suspense
             fallback={
               <div className="flex h-64 items-center justify-center">

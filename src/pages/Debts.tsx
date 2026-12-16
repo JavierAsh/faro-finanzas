@@ -1,4 +1,14 @@
-import { CalendarDays, HandCoins, Pencil, Plus } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CalendarDays,
+  CircleAlert,
+  CircleCheck,
+  Clock3,
+  HandCoins,
+  Pencil,
+  Plus,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { DebtModal, DebtPaymentModal } from '../components/DebtModals';
 import { Money } from '../components/Money';
@@ -14,26 +24,9 @@ import {
   isDebtPaid,
   toBase,
 } from '../lib/finance';
-import { cn, colorAlpha, formatMoney, initials } from '../lib/utils';
+import { cn, initials } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
-import type { Debt, DebtType } from '../types';
-
-const AVATAR_COLORS = [
-  '#0E9F6E',
-  '#3B82F6',
-  '#8B5CF6',
-  '#F59E0B',
-  '#EC4899',
-  '#06B6D4',
-  '#F97316',
-  '#6366F1',
-];
-
-function avatarColor(name: string): string {
-  let sum = 0;
-  for (let i = 0; i < name.length; i++) sum += name.charCodeAt(i);
-  return AVATAR_COLORS[sum % AVATAR_COLORS.length];
-}
+import type { Debt, DebtPayment, DebtType } from '../types';
 
 export default function Debts() {
   const { state } = useApp();
@@ -45,7 +38,6 @@ export default function Debts() {
 
   const state0 = state!;
   const base = state0.settings.baseCurrency;
-  const currencies = state0.settings.currencies;
 
   const list = useMemo(() => {
     const filtered = state0.debts.filter((d) => d.type === tab);
@@ -92,229 +84,243 @@ export default function Debts() {
   };
 
   const isReceivable = tab === 'receivable';
+  const summary = [
+    {
+      label: isReceivable ? 'Total por cobrar' : 'Total por pagar',
+      value: <Money value={stats.pending} currency={base} />,
+      detail: `En ${base} a tasas actuales`,
+      icon: HandCoins,
+      tone: 'bg-primary-soft text-primary',
+    },
+    {
+      label: 'Pendientes',
+      value: stats.openCount,
+      detail: `${stats.paidCount} ${stats.paidCount === 1 ? 'saldada' : 'saldadas'}`,
+      icon: Clock3,
+      tone: 'bg-amber-soft text-amber',
+    },
+    {
+      label: 'Vencidas',
+      value: stats.overdueCount,
+      detail: stats.overdueCount ? 'De las pendientes' : 'Todo al día',
+      icon: stats.overdueCount ? CircleAlert : CircleCheck,
+      tone: stats.overdueCount ? 'bg-danger-soft text-danger' : 'bg-positive-soft text-positive',
+    },
+  ];
 
   return (
-    <div className="animate-fade-up space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="@container animate-fade-up space-y-5">
+      <div className="flex flex-col gap-3 @xl:flex-row @xl:items-center @xl:justify-between">
         <Segmented<DebtType>
           value={tab}
           onChange={setTab}
-          className="sm:max-w-xs"
+          className="border border-border @xl:max-w-xs"
           options={[
-            { value: 'receivable', label: 'Me deben' },
-            { value: 'payable', label: 'Debo' },
+            {
+              value: 'receivable',
+              label: 'Me deben',
+              icon: <ArrowDownLeft aria-hidden="true" className="h-4 w-4" />,
+            },
+            {
+              value: 'payable',
+              label: 'Debo',
+              icon: <ArrowUpRight aria-hidden="true" className="h-4 w-4" />,
+            },
           ]}
         />
-        <Button onClick={openNew}>
-          <Plus className="h-4 w-4" strokeWidth={2.6} />
+        <Button size="lg" onClick={openNew}>
+          <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.6} />
           {isReceivable ? 'Nuevo cobro pendiente' : 'Nueva deuda'}
         </Button>
       </div>
 
-      {/* Resumen */}
-      <section className="card grid gap-4 p-5 sm:grid-cols-3 sm:p-6">
-        <div>
-          <div className="text-[11.5px] font-bold tracking-wide text-faint uppercase">
-            {isReceivable ? 'Total por cobrar' : 'Total por pagar'}
-          </div>
-          <div className="mt-1 text-[26px] leading-none font-extrabold tracking-[-0.03em] text-text sm:text-[30px]">
-            <Money value={stats.pending} currency={base} />
-          </div>
-          <div className="mt-1.5 text-[11.5px] font-semibold text-muted">
-            Convertido a {base} con las tasas actuales
-          </div>
-        </div>
-        <div className="flex flex-col justify-center gap-1 border-t border-border pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
-          <div className="text-[11.5px] font-bold tracking-wide text-faint uppercase">
-            Pendientes
-          </div>
-          <div className="text-[22px] font-extrabold text-text">{stats.openCount}</div>
-          <div className="text-[11.5px] font-semibold text-muted">
-            {stats.paidCount} ya {stats.paidCount === 1 ? 'saldado' : 'saldados'}
-          </div>
-        </div>
-        <div className="flex flex-col justify-center gap-1 border-t border-border pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
-          <div className="text-[11.5px] font-bold tracking-wide text-faint uppercase">Vencidas</div>
+      <dl
+        aria-label={isReceivable ? 'Resumen de cobros' : 'Resumen de deudas'}
+        className="card grid grid-cols-2 gap-y-4 py-4 @lg:grid-cols-3 @lg:py-5"
+      >
+        {summary.map(({ label, value, detail, icon: Icon, tone }) => (
           <div
-            className={cn(
-              'text-[22px] font-extrabold',
-              stats.overdueCount > 0 ? 'text-danger' : 'text-text',
-            )}
+            key={label}
+            className="relative min-w-0 border-border px-2 text-center wrap-anywhere last:border-l @max-lg:first:col-span-2 @max-lg:first:border-b @max-lg:first:pb-4 @lg:px-4 @lg:not-first:border-l @3xl:px-5 @3xl:pl-20 @3xl:text-left"
           >
-            {stats.overdueCount}
+            <dt className="flex items-center justify-center gap-2 text-xs font-bold text-muted @lg:flex-col @lg:text-sm @3xl:items-start">
+              <span
+                className={cn(
+                  'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl @3xl:absolute @3xl:top-1/2 @3xl:left-5 @3xl:h-11 @3xl:w-11 @3xl:-translate-y-1/2',
+                  tone,
+                )}
+              >
+                <Icon aria-hidden="true" className="h-4 w-4 @3xl:h-5 @3xl:w-5" />
+              </span>
+              {label}
+            </dt>
+            <dd className="mt-1 text-xl leading-tight font-extrabold tracking-tight text-text tabular-nums @3xl:text-2xl">
+              {value}
+            </dd>
+            <dd className="mt-1 text-xs font-semibold text-muted">{detail}</dd>
           </div>
-          <div className="text-[11.5px] font-semibold text-muted">
-            {stats.overdueCount > 0 ? 'Requieren tu atención' : 'Todo al día'}
-          </div>
-        </div>
-      </section>
+        ))}
+      </dl>
 
       {list.length === 0 ? (
         <div className="card">
           <EmptyState
-            icon={<HandCoins className="h-6 w-6" />}
-            title={isReceivable ? 'Nadie te debe nada por ahora' : 'No tienes deudas registradas'}
+            icon={<HandCoins aria-hidden="true" className="h-6 w-6" />}
+            title={isReceivable ? 'No tienes cobros registrados' : 'No tienes deudas registradas'}
             description={
               isReceivable
-                ? 'Cuando prestes dinero o vendas a plazos, regístralo aquí para no perder la cuenta de quién te debe y cuánto te falta por cobrar.'
-                : 'Si tienes un préstamo o una compra a crédito, regístrala aquí y lleva el control de tus abonos.'
+                ? 'Registra los préstamos que hiciste y tus ventas a plazos para saber cuánto te falta por cobrar.'
+                : 'Registra tus préstamos y compras a crédito para llevar la cuenta de los abonos y vencimientos.'
             }
             action={
               <Button onClick={openNew}>
-                <Plus className="h-4 w-4" />
+                <Plus aria-hidden="true" className="h-4 w-4" />
                 {isReceivable ? 'Registrar cobro pendiente' : 'Registrar deuda'}
               </Button>
             }
           />
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
           {list.map((d) => {
             const paid = debtPaid(d);
             const remaining = debtRemaining(d);
             const settled = isDebtPaid(d);
             const overdue = isDebtOverdue(d);
             const pct = d.amount > 0 ? Math.min(100, (paid / d.amount) * 100) : 0;
-            const aColor = avatarColor(d.person);
             const diff = d.dueDate ? daysUntil(d.dueDate) : null;
+            const lastPayment = d.payments.reduce<DebtPayment | undefined>(
+              (latest, payment) => (!latest || payment.date >= latest.date ? payment : latest),
+              undefined,
+            );
+            let dueLabel = '';
+            if (d.dueDate && diff !== null) {
+              const date = formatDateShort(d.dueDate);
+              if (settled) dueLabel = `Vencía el ${date}`;
+              else if (overdue)
+                dueLabel = `Vencida hace ${-diff} día${diff === -1 ? '' : 's'} (${date})`;
+              else if (diff === 0) dueLabel = `Vence hoy (${date})`;
+              else if (diff <= 7)
+                dueLabel = `Vence el ${date} · en ${diff} día${diff === 1 ? '' : 's'}`;
+              else dueLabel = `Vence el ${date}`;
+            }
 
             return (
-              <article key={d.id} className="card flex flex-col p-4 sm:p-5">
+              <article
+                key={d.id}
+                aria-labelledby={`debt-${d.id}`}
+                className="card flex min-w-0 flex-col gap-5 p-4 wrap-anywhere sm:p-5"
+              >
                 <div className="flex items-start gap-3">
                   <span
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-[13px] font-extrabold"
-                    style={{ backgroundColor: colorAlpha(aColor, 0.16), color: aColor }}
+                    aria-hidden="true"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-sm font-extrabold text-primary"
                   >
                     {initials(d.person)}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="truncate text-[15px] leading-tight font-extrabold text-text">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <h2
+                        id={`debt-${d.id}`}
+                        className="text-base leading-tight font-extrabold tracking-tight text-text"
+                      >
                         {d.person}
-                      </h3>
-                      {settled ? (
-                        <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-extrabold text-primary">
-                          Saldada
-                        </span>
-                      ) : overdue ? (
-                        <span className="shrink-0 rounded-full bg-danger-soft px-2 py-0.5 text-[10px] font-extrabold text-danger">
-                          Vencida
-                        </span>
-                      ) : (
-                        <span className="shrink-0 rounded-full bg-amber-soft px-2 py-0.5 text-[10px] font-extrabold text-amber">
-                          Pendiente
-                        </span>
-                      )}
+                      </h2>
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-1 text-xs font-bold',
+                          settled
+                            ? 'bg-positive-soft text-positive'
+                            : overdue
+                              ? 'bg-danger-soft text-danger'
+                              : 'bg-amber-soft text-amber',
+                        )}
+                      >
+                        {settled ? 'Saldada' : overdue ? 'Vencida' : 'Pendiente'}
+                      </span>
                     </div>
-                    <p className="mt-1 line-clamp-1 text-[11.5px] font-semibold text-muted">
-                      {d.description || (isReceivable ? 'Cobro pendiente' : 'Deuda')}
+                    <p className="mt-1 text-xs font-semibold text-muted">
+                      {d.description || (isReceivable ? 'Cobro' : 'Deuda')}
                     </p>
                   </div>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     onClick={() => openEdit(d)}
                     aria-label={`Editar ${d.person}`}
-                    className="focus-ring flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-faint transition-colors hover:bg-surface-2 hover:text-text"
                   >
-                    <Pencil className="h-4 w-4" />
-                  </button>
+                    <Pencil aria-hidden="true" className="h-4 w-4" />
+                  </Button>
                 </div>
 
-                <div className="mt-4">
-                  <div className="flex items-baseline justify-between gap-2">
+                <div className="tabular-nums">
+                  <div className="text-xs font-semibold text-muted">Saldo pendiente</div>
+                  <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <Money
                       value={remaining}
                       currency={d.currency}
-                      className={cn(
-                        'text-[24px] leading-none font-extrabold tracking-tight',
-                        settled ? 'text-muted' : 'text-text',
-                      )}
+                      className="text-2xl leading-tight font-extrabold tracking-tight text-text"
                     />
-                    <span className="text-[11.5px] font-semibold text-muted">
+                    <span className="text-sm font-semibold text-muted">
                       de <Money value={d.amount} currency={d.currency} />
                     </span>
                   </div>
-                  <div className="mt-3">
-                    <ProgressBar
-                      value={pct}
-                      height={8}
-                      color={settled ? 'var(--primary)' : overdue ? 'var(--danger)' : 'var(--info)'}
-                    />
-                  </div>
-                  <div className="mt-2 flex items-center justify-between text-[11.5px] font-semibold">
-                    <span className="text-muted">
-                      {settled
-                        ? 'Pagado completo'
-                        : isReceivable
-                          ? `Cobrado ${Math.round(pct)}%`
-                          : `Abonado ${Math.round(pct)}%`}
+                  <ProgressBar
+                    className="mt-3"
+                    label={isReceivable ? `Cobrado a ${d.person}` : `Abonado a ${d.person}`}
+                    value={pct}
+                    color={settled ? 'var(--positive)' : overdue ? 'var(--danger)' : undefined}
+                  />
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-bold">
+                    <span className="text-text">
+                      {Math.round(pct)}% {isReceivable ? 'cobrado' : 'abonado'}
                     </span>
                     {d.payments.length > 0 && (
-                      <span className="text-faint">
+                      <span className="text-muted">
                         {d.payments.length} pago{d.payments.length === 1 ? '' : 's'}
                       </span>
                     )}
                   </div>
                 </div>
 
-                {d.dueDate && (
-                  <div
-                    className={cn(
-                      'mt-4 flex items-center gap-1.5 text-[11.5px] font-bold',
-                      settled
-                        ? 'text-faint'
-                        : overdue
+                <div className="mt-auto space-y-4">
+                  {dueLabel && (
+                    <div
+                      className={cn(
+                        'flex items-center gap-2 text-xs font-bold',
+                        overdue
                           ? 'text-danger'
-                          : diff !== null && diff <= 7
+                          : !settled && diff !== null && diff <= 7
                             ? 'text-amber'
                             : 'text-muted',
-                    )}
-                  >
-                    <CalendarDays className="h-3.5 w-3.5" />
-                    {settled ? (
-                      <>Vencía el {formatDateShort(d.dueDate)}</>
-                    ) : overdue ? (
-                      <>
-                        Vencida hace {Math.abs(diff ?? 0)} día{Math.abs(diff ?? 0) === 1 ? '' : 's'}{' '}
-                        ({formatDateShort(d.dueDate)})
-                      </>
-                    ) : diff === 0 ? (
-                      <>Vence hoy ({formatDateShort(d.dueDate)})</>
-                    ) : (
-                      <>
-                        Vence el {formatDateShort(d.dueDate)}
-                        {diff !== null && diff <= 7
-                          ? ` · en ${diff} día${diff === 1 ? '' : 's'}`
-                          : ''}
-                      </>
-                    )}
-                  </div>
-                )}
+                      )}
+                    >
+                      <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0" />
+                      <time dateTime={d.dueDate}>{dueLabel}</time>
+                    </div>
+                  )}
 
-                {!settled && (
-                  <div className="mt-4 flex gap-2">
-                    <Button variant="soft" className="flex-1" onClick={() => openPayment(d)}>
+                  {lastPayment && (
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-t border-border pt-4 text-xs font-semibold text-muted">
+                      <span>
+                        Último pago ·{' '}
+                        <time dateTime={lastPayment.date}>{formatDateShort(lastPayment.date)}</time>
+                      </span>
+                      <Money
+                        value={lastPayment.amount}
+                        currency={d.currency}
+                        className="text-sm font-extrabold text-text tabular-nums"
+                      />
+                    </div>
+                  )}
+
+                  {!settled && (
+                    <Button variant="soft" className="w-full" onClick={() => openPayment(d)}>
+                      <Plus aria-hidden="true" className="h-4 w-4" />
                       {isReceivable ? 'Registrar cobro' : 'Registrar abono'}
                     </Button>
-                  </div>
-                )}
-
-                {d.payments.length > 0 && (
-                  <div className="mt-3 border-t border-border pt-3 text-[11px] font-semibold text-faint">
-                    Último pago:{' '}
-                    <span className="font-bold text-muted">
-                      {formatMoney(
-                        [...d.payments].sort((a, b) => (a.date < b.date ? 1 : -1))[0].amount,
-                        d.currency,
-                        currencies,
-                      )}
-                    </span>{' '}
-                    ·{' '}
-                    {formatDateShort(
-                      [...d.payments].sort((a, b) => (a.date < b.date ? 1 : -1))[0].date,
-                    )}
-                  </div>
-                )}
+                  )}
+                </div>
               </article>
             );
           })}

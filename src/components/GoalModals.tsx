@@ -8,7 +8,7 @@ import type { Goal } from '../types';
 import { Button } from './ui/Button';
 import { ColorPicker, Field } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
-import { Modal } from './ui/Modal';
+import { Modal, revealFormError } from './ui/Modal';
 
 /* ------------------------------- Crear / editar meta ------------------------------- */
 
@@ -45,7 +45,7 @@ function GoalForm({
   const [currency, setCurrency] = useState(goal?.currency ?? appState.settings.baseCurrency);
   const [deadline, setDeadline] = useState(goal?.deadline ?? '');
   const [emoji, setEmoji] = useState(goal?.emoji ?? '🎯');
-  const [color, setColor] = useState(goal?.color ?? '#0E9F6E');
+  const [color, setColor] = useState(goal?.color ?? COLOR_PALETTE[0]);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -204,7 +204,11 @@ function GoalForm({
           </div>
 
           {error && (
-            <div className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger">
+            <div
+              role="alert"
+              ref={revealFormError}
+              className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger"
+            >
               {error}
             </div>
           )}
@@ -366,7 +370,11 @@ function ContributionForm({
         </div>
 
         {error && (
-          <div className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger">
+          <div
+            role="alert"
+            ref={revealFormError}
+            className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger"
+          >
             {error}
           </div>
         )}

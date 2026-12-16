@@ -38,8 +38,8 @@ export function TransactionRow({
   const isTransfer = tx.type === 'transfer';
   const amountValue = tx.type === 'expense' ? -tx.amount : tx.amount;
   const amountCls = cn(
-    'text-[13.5px] font-extrabold tabular-nums whitespace-nowrap',
-    isIncome ? 'text-primary' : isTransfer ? 'text-info' : 'text-text',
+    'text-sm font-extrabold tabular-nums [overflow-wrap:anywhere]',
+    isIncome ? 'text-positive' : isTransfer ? 'text-primary' : 'text-text',
   );
 
   return (
@@ -48,19 +48,19 @@ export function TransactionRow({
       onClick={onClick}
       disabled={!onClick}
       className={cn(
-        'flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left transition-colors',
+        'flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors',
         onClick ? 'focus-ring cursor-pointer hover:bg-surface-2' : 'cursor-default',
         className,
       )}
     >
       <EmojiBadge emoji={info.emoji} color={info.color} size="md" />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13.5px] leading-tight font-bold text-text">{info.title}</div>
-        <div className="mt-0.5 truncate text-[11.5px] leading-tight font-semibold text-muted">
+        <div className="truncate text-sm leading-tight font-bold text-text">{info.title}</div>
+        <div className="mt-0.5 truncate text-xs leading-tight font-semibold text-muted">
           {subtitle}
         </div>
       </div>
-      <div className="shrink-0 text-right">
+      <div className="max-w-[48%] text-right">
         <Money value={amountValue} currency={tx.currency} className={amountCls} signed={isIncome} />
         {isTransfer &&
           tx.toCurrency &&

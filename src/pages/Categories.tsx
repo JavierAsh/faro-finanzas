@@ -62,25 +62,27 @@ export default function Categories() {
         </Button>
       </div>
 
-      <p className="text-[12.5px] font-medium text-muted">
-        {list.length} categoría{list.length === 1 ? '' : 's'} de{' '}
-        {tab === 'expense' ? 'gastos' : 'ingresos'}. Toca una para editar su nombre, ícono o color.
-      </p>
+      <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-text">
+        Categorías de {tab === 'expense' ? 'gastos' : 'ingresos'}
+        <span className="rounded-lg bg-primary-soft px-2 py-1 text-xs font-bold text-primary">
+          {list.length}
+        </span>
+      </h2>
 
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {list.map((c) => (
           <button
             key={c.id}
             type="button"
             onClick={() => openEdit(c)}
-            className="card focus-ring group flex cursor-pointer items-center gap-3.5 p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-pop)]"
+            className="card focus-ring group flex cursor-pointer items-center min-w-0 gap-3 p-4 text-left transition-colors hover:border-primary/50"
           >
             <EmojiBadge emoji={c.emoji} color={c.color} size="lg" />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[14px] leading-tight font-extrabold text-text">
+              <div className="wrap-anywhere text-sm leading-tight font-extrabold text-text">
                 {c.name}
               </div>
-              <div className="mt-1 text-[11.5px] font-semibold text-muted">
+              <div className="mt-1 text-xs font-semibold text-muted">
                 {counts.get(c.id) ?? 0} movimiento{counts.get(c.id) === 1 ? '' : 's'}
               </div>
             </div>
@@ -93,7 +95,7 @@ export default function Categories() {
         <button
           type="button"
           onClick={openNew}
-          className="focus-ring flex min-h-[84px] cursor-pointer items-center justify-center gap-2 rounded-3xl border border-dashed border-border bg-surface/40 p-4 text-muted transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary"
+          className="focus-ring flex min-h-[84px] cursor-pointer items-center justify-center gap-2 rounded-[1.25rem] border border-dashed border-primary/35 bg-primary-soft/40 p-4 text-primary transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary"
         >
           <Plus className="h-4 w-4" />
           <span className="text-[13px] font-extrabold">Agregar categoría</span>

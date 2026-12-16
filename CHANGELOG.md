@@ -6,9 +6,25 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+### Añadido
+
+- Portada pública con una demostración interactiva y preguntas frecuentes. Las rutas `/acceso` y `/registro` llevan directamente a los formularios. En modo local, `/empezar` abre la configuración inicial. Quienes ya tienen sesión o datos locales entran directamente a Inicio.
+- Resumen diario de ingresos menos gastos en Movimientos, según los filtros activos y sin contar transferencias entre cuentas.
+- Control para ocultar montos desde Ajustes y confirmación antes de eliminar una moneda.
+- Pruebas de privacidad en listas, gráficos y recordatorios, de navegación móvil y de acceso a los gráficos con teclado.
+
 ### Cambiado
 
 - La aplicación pasa a llamarse **Marea**, con nuevo ícono de olas, textos, metadatos PWA, documentación y URLs de GitHub/Vercel actualizados. La tabla de Supabase se renombra a `marea_states` conservando los datos existentes, y las claves de `localStorage` se migran automáticamente de `faro:` a `marea:`.
+- Nueva identidad azul con una M en forma de ola, íconos para la app instalada y una ilustración de la costa que también se guarda para el uso sin conexión.
+- Rediseño del acceso, la bienvenida y las diez secciones de Marea en los temas claro y oscuro. Inicio destaca el patrimonio, las cuentas y el balance mensual. La navegación móvil deja a mano el registro de movimientos.
+- Los diálogos conservan el foco dentro del formulario, muestran los avisos de validación en pantalla y devuelven el foco al cerrar. Los selectores admiten las flechas del teclado.
+
+### Corregido
+
+- El patrimonio neto excluye las cuentas archivadas y las marcadas para quedar fuera del cálculo.
+- Al ocultar montos, las cifras también se ocultan en los avisos, las analíticas y las etiquetas accesibles de los gráficos.
+- Los recordatorios usan la fecha de consulta y distinguen un presupuesto al límite de uno excedido.
 
 ## [1.0.0-beta.2] - 2026-12-16
 

@@ -71,6 +71,7 @@ export const EXTRA_CURRENCIES: Currency[] = [
 ];
 
 export const COLOR_PALETTE = [
+  '#1552DC',
   '#0E9F6E',
   '#14B8A6',
   '#06B6D4',

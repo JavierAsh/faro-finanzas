@@ -1,4 +1,13 @@
-import { CalendarClock, Pencil, Plus, Repeat } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CalendarClock,
+  Info,
+  Pencil,
+  Plus,
+  Repeat,
+  Wallet,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { EmojiBadge } from '../components/AccountIcon';
@@ -9,7 +18,7 @@ import { Toggle } from '../components/ui/Controls';
 import { EmptyState } from '../components/ui/Feedback';
 import { FREQUENCY_LABEL } from '../lib/constants';
 import { daysUntil, formatDateShort, toBase } from '../lib/finance';
-import { cn } from '../lib/utils';
+import { cn, roundTo } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 import type { Recurring } from '../types';
 
@@ -65,7 +74,13 @@ export default function RecurringPage() {
       if (r.type === 'income') income += monthly;
       else expense += monthly;
     }
-    return { income, expense, net: income - expense, activeCount, autoCount };
+    return {
+      income: roundTo(income),
+      expense: roundTo(expense),
+      net: roundTo(income - expense),
+      activeCount,
+      autoCount,
+    };
   }, [state0]);
 
   const openNew = () => {
@@ -77,189 +92,214 @@ export default function RecurringPage() {
     setModalOpen(true);
   };
 
+  const metrics = [
+    {
+      label: 'Ingresos',
+      amount: summary.income,
+      icon: ArrowDownLeft,
+      tone: 'bg-positive-soft text-positive',
+    },
+    {
+      label: 'Gastos',
+      amount: summary.expense,
+      icon: ArrowUpRight,
+      tone: 'bg-danger-soft text-danger',
+    },
+    {
+      label: 'Balance',
+      amount: summary.net,
+      icon: Wallet,
+      tone: 'bg-primary-soft text-primary',
+      signed: true,
+    },
+  ];
+
   return (
-    <div className="animate-fade-up space-y-5">
-      {/* Resumen */}
-      <section className="card flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="grid flex-1 gap-4 sm:grid-cols-3">
+    <div className="@container animate-fade-up space-y-5">
+      <section aria-labelledby="recurring-summary" className="card">
+        <div className="flex flex-col gap-3 border-b border-border p-4 sm:p-5 @xl:flex-row @xl:items-center @xl:justify-between">
           <div>
-            <div className="text-[11px] font-bold tracking-wide text-faint uppercase">
-              Ingresos recurrentes / mes
-            </div>
-            <div className="mt-1 text-[22px] leading-none font-extrabold tracking-tight text-text">
-              <Money value={summary.income} currency={base} />
-            </div>
+            <h2 id="recurring-summary" className="text-lg font-extrabold tracking-tight text-text">
+              Estimación mensual en {base}
+            </h2>
+            <p className="mt-1 text-xs font-semibold text-muted">
+              {summary.activeCount}{' '}
+              {summary.activeCount === 1 ? 'recurrente activo' : 'recurrentes activos'} ·{' '}
+              {summary.autoCount} {summary.autoCount === 1 ? 'automático' : 'automáticos'}
+            </p>
           </div>
-          <div>
-            <div className="text-[11px] font-bold tracking-wide text-faint uppercase">
-              Gastos recurrentes / mes
-            </div>
-            <div className="mt-1 text-[22px] leading-none font-extrabold tracking-tight text-text">
-              <Money value={summary.expense} currency={base} />
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] font-bold tracking-wide text-faint uppercase">
-              Balance mensual
-            </div>
-            <div
-              className={cn(
-                'mt-1 text-[22px] leading-none font-extrabold tracking-tight',
-                summary.net >= 0 ? 'text-primary' : 'text-danger',
-              )}
-            >
-              <Money value={summary.net} currency={base} signed />
-            </div>
-          </div>
-          <div className="text-[11.5px] font-semibold text-muted sm:col-span-3">
-            {summary.activeCount} recurrente{summary.activeCount === 1 ? '' : 's'} activo
-            {summary.activeCount === 1 ? '' : 's'} · {summary.autoCount} automático
-            {summary.autoCount === 1 ? '' : 's'} · Montos aproximados convertidos a {base}
-          </div>
+          <Button size="lg" onClick={openNew}>
+            <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.6} />
+            Nuevo recurrente
+          </Button>
         </div>
-        <Button size="lg" onClick={openNew}>
-          <Plus className="h-4 w-4" strokeWidth={2.6} />
-          Nuevo recurrente
-        </Button>
+        <dl className="grid grid-cols-3 divide-x divide-border py-4 sm:py-5">
+          {metrics.map(({ label, amount, icon: Icon, tone, signed }) => (
+            <div
+              key={label}
+              className="min-w-0 px-2 text-center @lg:px-4 @3xl:relative @3xl:px-5 @3xl:pl-20 @3xl:text-left"
+            >
+              <dt className="flex flex-col items-center gap-2 text-xs font-bold text-muted @lg:text-sm @3xl:items-start">
+                <span
+                  className={cn(
+                    'flex h-8 w-8 items-center justify-center rounded-xl @3xl:absolute @3xl:top-1/2 @3xl:left-5 @3xl:h-11 @3xl:w-11 @3xl:-translate-y-1/2',
+                    tone,
+                  )}
+                >
+                  <Icon aria-hidden="true" className="h-4 w-4 @3xl:h-5 @3xl:w-5" />
+                </span>
+                {label}
+              </dt>
+              <dd className="mt-1 text-sm leading-tight font-extrabold tracking-tight wrap-anywhere text-text tabular-nums @lg:text-xl @5xl:text-2xl">
+                <Money
+                  value={amount}
+                  currency={base}
+                  signed={signed}
+                  compact={Math.abs(amount) >= 1000}
+                  className="@lg:hidden"
+                />
+                <Money
+                  value={amount}
+                  currency={base}
+                  signed={signed}
+                  className="hidden @lg:inline"
+                />
+              </dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       {list.length === 0 ? (
         <div className="card">
           <EmptyState
-            icon={<Repeat className="h-6 w-6" />}
+            icon={<Repeat aria-hidden="true" className="h-6 w-6" />}
             title="Sin movimientos recurrentes"
-            description="Registra aquí tu sueldo, alquiler, internet, streaming o cualquier pago que se repita. Marea puede registrarlo automáticamente cuando llega la fecha."
+            description="Programa tu sueldo, el alquiler o cualquier movimiento que se repita. Tú eliges si Marea lo registra automáticamente o te avisa."
             action={
               <Button onClick={openNew}>
-                <Plus className="h-4 w-4" /> Crear recurrente
+                <Plus aria-hidden="true" className="h-4 w-4" /> Crear recurrente
               </Button>
             }
           />
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
           {list.map((r) => {
             const cat = state0.categories.find((c) => c.id === r.categoryId);
             const acc = state0.accounts.find((a) => a.id === r.accountId);
             const diff = daysUntil(r.nextDate);
-            const due = diff <= 0;
+            const due = r.active && diff <= 0;
             const isIncome = r.type === 'income';
+            const titleId = `recurring-${r.id}`;
             return (
               <article
                 key={r.id}
-                className={cn(
-                  'card flex flex-col p-4 transition-opacity sm:p-5',
-                  !r.active && 'opacity-65',
-                )}
+                aria-labelledby={titleId}
+                className="card flex min-w-0 flex-col gap-5 p-4 wrap-anywhere sm:p-5"
               >
-                <div className="flex items-start gap-3">
+                <div className="flex items-center gap-3">
                   <EmojiBadge
                     emoji={cat?.emoji ?? (isIncome ? '💰' : '🔁')}
-                    color={cat?.color ?? '#64748B'}
+                    color={cat?.color ?? 'var(--primary-soft)'}
                     size="lg"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate text-[15px] leading-tight font-extrabold text-text">
-                        {r.name}
-                      </h3>
-                      {!r.active && (
-                        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-extrabold text-muted">
-                          Pausado
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 truncate text-[11.5px] font-semibold text-muted">
+                    <h2
+                      id={titleId}
+                      className="text-base leading-tight font-extrabold tracking-tight text-text"
+                    >
+                      {r.name}
+                    </h2>
+                    <p className="mt-1 text-xs font-semibold text-muted">
                       {cat?.name ?? 'Sin categoría'} · {acc?.name ?? 'Cuenta'}
                     </p>
                   </div>
-                  <div className="shrink-0">
-                    <Toggle
-                      checked={r.active}
-                      onChange={(v) => {
-                        setRecurringActive(r.id, v);
-                        toast(v ? `"${r.name}" activado.` : `"${r.name}" pausado.`, 'info');
-                      }}
-                      label={r.active ? `Pausar ${r.name}` : `Activar ${r.name}`}
-                      hideText
-                    />
-                  </div>
+                  <Toggle
+                    checked={r.active}
+                    onChange={(v) => {
+                      setRecurringActive(r.id, v);
+                      toast(v ? `"${r.name}" activado.` : `"${r.name}" pausado.`, 'info');
+                    }}
+                    label={r.active ? `Pausar ${r.name}` : `Activar ${r.name}`}
+                    hideText
+                  />
                 </div>
 
-                <div className="mt-4 flex items-end justify-between gap-3">
-                  <div>
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <Money
                       value={isIncome ? r.amount : -r.amount}
                       currency={r.currency}
                       signed={isIncome}
-                      className={cn(
-                        'block text-[24px] leading-none font-extrabold tracking-tight',
-                        isIncome ? 'text-primary' : 'text-text',
-                      )}
+                      className="text-2xl leading-tight font-extrabold tracking-tight text-text tabular-nums"
                     />
-                    <div className="mt-1.5 text-[11.5px] font-semibold text-muted">
-                      {FREQUENCY_LABEL[r.frequency]} · {r.autoPost ? 'Automático' : 'Manual'}
-                    </div>
+                    <span
+                      className={cn(
+                        'rounded-full px-2 py-1 text-xs font-bold',
+                        isIncome ? 'bg-positive-soft text-positive' : 'bg-danger-soft text-danger',
+                      )}
+                    >
+                      {isIncome ? 'Ingreso' : 'Gasto'}
+                    </span>
                   </div>
-                  <span
+                  <p className="mt-1 text-xs font-semibold text-muted">
+                    {FREQUENCY_LABEL[r.frequency]} · {r.autoPost ? 'Automático' : 'Manual'}
+                  </p>
+                  {r.note && (
+                    <p className="mt-2 text-sm leading-relaxed font-medium text-muted">{r.note}</p>
+                  )}
+                </div>
+
+                <div className="mt-auto space-y-4">
+                  <div
                     className={cn(
-                      'rounded-full px-2.5 py-1 text-[10.5px] font-extrabold',
-                      isIncome ? 'bg-primary-soft text-primary' : 'bg-surface-2 text-muted',
+                      'flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl px-3 py-2 text-xs font-bold',
+                      !r.active
+                        ? 'bg-surface-2 text-muted'
+                        : diff < 0
+                          ? 'bg-danger-soft text-danger'
+                          : diff === 0
+                            ? 'bg-amber-soft text-amber'
+                            : 'bg-primary-soft text-primary',
                     )}
                   >
-                    {isIncome ? 'Ingreso' : 'Gasto'}
-                  </span>
-                </div>
+                    <span className="inline-flex items-center gap-2">
+                      <CalendarClock aria-hidden="true" className="h-4 w-4 shrink-0" />
+                      {!r.active
+                        ? 'Pausado'
+                        : diff < 0
+                          ? `Vencido hace ${-diff} día${diff === -1 ? '' : 's'}`
+                          : diff === 0
+                            ? 'Vence hoy'
+                            : diff === 1
+                              ? 'Mañana'
+                              : `En ${diff} días`}
+                    </span>
+                    <time dateTime={r.nextDate}>{formatDateShort(r.nextDate)}</time>
+                  </div>
 
-                <div
-                  className={cn(
-                    'mt-4 flex items-center gap-1.5 rounded-2xl border px-3 py-2.5 text-[11.5px] font-bold',
-                    r.active && diff < 0
-                      ? 'border-danger/20 bg-danger-soft text-danger'
-                      : r.active && diff === 0
-                        ? 'border-amber/20 bg-amber-soft text-amber'
-                        : 'border-border bg-surface-2 text-muted',
-                  )}
-                >
-                  <CalendarClock className="h-3.5 w-3.5 shrink-0" />
-                  {!r.active ? (
-                    <>Próximo: {formatDateShort(r.nextDate)} (pausado)</>
-                  ) : diff < 0 ? (
-                    <>
-                      Vencido hace {Math.abs(diff)} día{Math.abs(diff) === 1 ? '' : 's'} ·{' '}
-                      {formatDateShort(r.nextDate)}
-                    </>
-                  ) : diff === 0 ? (
-                    <>Vence hoy · {formatDateShort(r.nextDate)}</>
-                  ) : diff === 1 ? (
-                    <>Mañana · {formatDateShort(r.nextDate)}</>
-                  ) : (
-                    <>
-                      Próximo: {formatDateShort(r.nextDate)} · en {diff} días
-                    </>
-                  )}
-                </div>
-
-                {r.note && (
-                  <p className="mt-3 line-clamp-2 text-[11.5px] leading-relaxed font-medium text-muted">
-                    “{r.note}”
-                  </p>
-                )}
-
-                <div className="mt-4 flex gap-2">
-                  {due && r.active && (
-                    <Button variant="soft" className="flex-1" onClick={() => postRecurring(r.id)}>
-                      Registrar ahora
+                  <div className="flex flex-wrap gap-2">
+                    {due && (
+                      <Button
+                        variant="soft"
+                        className="grow"
+                        aria-describedby={titleId}
+                        onClick={() => postRecurring(r.id)}
+                      >
+                        Registrar ahora
+                      </Button>
+                    )}
+                    <Button
+                      variant="secondary"
+                      className="grow"
+                      aria-describedby={titleId}
+                      onClick={() => openEdit(r)}
+                    >
+                      <Pencil aria-hidden="true" className="h-4 w-4" />
+                      Editar
                     </Button>
-                  )}
-                  <Button
-                    variant="secondary"
-                    className={due && r.active ? '' : 'flex-1'}
-                    onClick={() => openEdit(r)}
-                  >
-                    <Pencil className="h-4 w-4" />
-                    Editar
-                  </Button>
+                  </div>
                 </div>
               </article>
             );
@@ -267,12 +307,11 @@ export default function RecurringPage() {
         </div>
       )}
 
-      <div className="flex items-start gap-2.5 rounded-2xl border border-border bg-surface/60 px-4 py-3 text-[12px] leading-relaxed font-medium text-muted">
-        <span className="text-base leading-none">💡</span>
+      <div className="flex items-start gap-2 rounded-2xl bg-primary-soft px-4 py-3 text-sm leading-relaxed font-medium text-text">
+        <Info aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-primary" />
         <p>
-          Los recurrentes automáticos se registran solos al abrir Marea si su fecha ya llegó,
-          incluso si pasaron varios días. Los manuales te aparecen como recordatorio en la
-          campanita.
+          Al abrir Marea se registran los movimientos automáticos pendientes. Para los manuales,
+          encontrarás un recordatorio en las notificaciones.
         </p>
       </div>
 

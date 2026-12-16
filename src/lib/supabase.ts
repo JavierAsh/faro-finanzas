@@ -1,5 +1,19 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+// Supabase puede devolver los errores de confirmación y OAuth en la consulta o el fragmento.
+export function authCallbackError(search: string, hash: string) {
+  const query = new URLSearchParams(search);
+  const fragment = new URLSearchParams(hash.replace(/^#/, ''));
+  const get = (key: string) => query.get(key) || fragment.get(key);
+  const code = get('error_code') || get('error');
+  if (code === 'otp_expired')
+    return 'El enlace de confirmación venció o ya se utilizó. Solicita otro enlace.';
+  if (code === 'access_denied') return 'Acceso cancelado. Puedes volver a intentarlo.';
+  if (code || get('error_description'))
+    return 'No se pudo completar el acceso. Vuelve a intentarlo.';
+  return null;
+}
+
 const url = (import.meta.env.VITE_SUPABASE_URL ?? '').trim();
 const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
 

@@ -44,55 +44,64 @@
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
-  --color-navy: #0b132b;
+  --color-navy: #0a2052;
+  --color-positive: var(--positive);
+  --color-positive-soft: var(--positive-soft);
+  --color-outflow: var(--outflow);
 }
 
 :root {
   color-scheme: light;
-  --bg: #f5f3ee;
-  --surface: #ffffff;
-  --surface-2: #f1eee7;
-  --surface-3: #e8e4da;
-  --border: #e6e1d7;
-  --text: #101828;
-  --muted: #5e6a7c;
-  --faint: #8e98a8;
-  --primary: #0e9f6e;
-  --primary-hover: #0b855c;
-  --primary-soft: #e2f5ed;
-  --primary-fg: #ffffff;
-  --amber: #cf861b;
-  --amber-soft: #fdf1dc;
-  --danger: #d64545;
-  --danger-soft: #fdeaea;
-  --info: #2e6fd8;
-  --info-soft: #e8f0fd;
-  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 30px -18px rgba(16, 24, 40, 0.18);
-  --shadow-pop: 0 12px 40px -12px rgba(16, 24, 40, 0.28), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --bg: #f5f8fd;
+  --surface: #fff;
+  --surface-2: #f0f4fa;
+  --surface-3: #e2eaf6;
+  --border: #dee6f1;
+  --text: #102044;
+  --muted: #4e6080;
+  --faint: #5d6d88;
+  --primary: #1552dc;
+  --primary-hover: #103fb8;
+  --primary-soft: #e9f1ff;
+  --primary-fg: #fff;
+  --positive: #007953;
+  --positive-soft: #dcf8ef;
+  --outflow: #ed6d59;
+  --amber: #955208;
+  --amber-soft: #fff1d9;
+  --danger: #be3346;
+  --danger-soft: #ffedf0;
+  --info: #2452b8;
+  --info-soft: #edf3ff;
+  --shadow-card: 0 2px 5px #17346205, 0 5px 18px -12px #12368016;
+  --shadow-pop: 0 20px 60px -16px #071d4b33, 0 4px 12px #1434610a;
 }
 
 .dark {
   color-scheme: dark;
-  --bg: #070f1e;
-  --surface: #0e1a2e;
-  --surface-2: #15233b;
-  --surface-3: #1d2f4c;
-  --border: #1e2f4a;
-  --text: #f1f5fb;
-  --muted: #92a2bc;
-  --faint: #64748b;
-  --primary: #34d399;
-  --primary-hover: #4ade80;
-  --primary-soft: rgba(52, 211, 153, 0.12);
-  --primary-fg: #052e22;
-  --amber: #f5b955;
-  --amber-soft: rgba(245, 185, 85, 0.13);
-  --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.13);
-  --info: #6ea8fe;
-  --info-soft: rgba(110, 168, 254, 0.13);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 14px 34px -20px rgba(0, 0, 0, 0.65);
-  --shadow-pop: 0 18px 50px -12px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --bg: #091326;
+  --surface: #111f36;
+  --surface-2: #192c48;
+  --surface-3: #263b58;
+  --border: #263953;
+  --text: #f3f7ff;
+  --muted: #b2c3dc;
+  --faint: #a1b3cf;
+  --primary: #8cb9ff;
+  --primary-hover: #aecfff;
+  --primary-soft: #19365f;
+  --primary-fg: #071d47;
+  --positive: #56dfba;
+  --positive-soft: #103934;
+  --outflow: #ff917f;
+  --amber: #ffc679;
+  --amber-soft: #3c3028;
+  --danger: #ff95a1;
+  --danger-soft: #442536;
+  --info: #9ac4ff;
+  --info-soft: #1b3659;
+  --shadow-card: 0 2px 8px #03081520;
+  --shadow-pop: 0 20px 60px -16px #0009, 0 4px 12px #0003;
 }
 
 * {
@@ -154,15 +163,15 @@ body {
   .card {
     background-color: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 1.5rem;
+    border-radius: 1.25rem;
     box-shadow: var(--shadow-card);
   }
 
   .field {
     width: 100%;
-    border-radius: 0.9rem;
-    border: 1px solid var(--border);
-    background-color: var(--surface-2);
+    border-radius: 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--border), var(--muted) 20%);
+    background-color: var(--surface);
     padding: 0.7rem 0.9rem;
     font-size: 0.925rem;
     font-weight: 550;
@@ -198,6 +207,12 @@ body {
   }
 }
 
+:where(button, a, input, textarea, select) {
+  scroll-margin-block: 6rem;
+  touch-action: manipulation;
+}
+
+:where(button, a):focus-visible,
 .focus-ring:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
@@ -289,42 +304,106 @@ body {
   animation: spin 0.8s linear infinite;
 }
 
-.stagger > * {
-  animation: fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.stagger > *:nth-child(1) {
-  animation-delay: 0.02s;
-}
-.stagger > *:nth-child(2) {
-  animation-delay: 0.06s;
-}
-.stagger > *:nth-child(3) {
-  animation-delay: 0.1s;
-}
-.stagger > *:nth-child(4) {
-  animation-delay: 0.14s;
-}
-.stagger > *:nth-child(5) {
-  animation-delay: 0.18s;
-}
-.stagger > *:nth-child(6) {
-  animation-delay: 0.22s;
-}
-
-/* Hero card pattern */
-.hero-pattern {
-  background:
-    radial-gradient(120% 140% at 100% 0%, rgba(52, 211, 153, 0.28) 0%, transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, rgba(56, 189, 248, 0.16) 0%, transparent 55%),
-    linear-gradient(135deg, #0b132b 0%, #0f243d 55%, #0c3a3a 100%);
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* La costa se encuadra de forma distinta en la portada y en el resumen. */
+.entry-layout {
+  display: grid;
+  min-height: 100dvh;
+  background: var(--surface);
+  grid-template-rows: auto 1fr;
+}
+
+.entry-brand {
+  color: white;
+  background:
+    linear-gradient(135deg, #002b947d, transparent 52%),
+    #0842c8 url("/costa.webp") center 72% / cover;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1.5rem;
+  min-height: clamp(9rem, 24svh, 15rem);
+}
+
+.entry-form {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 2rem max(1.25rem, 5vw) max(2rem, env(safe-area-inset-bottom));
+}
+
+@media (min-width: 64rem) {
+  .entry-layout {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto;
+  }
+  .entry-brand {
+    padding: 6vh 6vw;
+    background:
+      linear-gradient(#063abc55 20%, #073fb92e 42%, transparent 57%),
+      #0842c8 url("/costa.webp") center 52% / cover;
+  }
+  .entry-brand > :last-child {
+    margin-top: 8vh;
+    font-size: clamp(3.5rem, min(5vw, 8vh), 6rem);
+    line-height: 1.04;
+  }
+}
+
+.hero-pattern {
+  color: white;
+  background:
+    linear-gradient(95deg, #0939bd 0%, #0a45cd max(46%, calc(100% - 25rem)), transparent 88%),
+    url("/costa.webp") right 70% / clamp(16rem, 66%, 26rem) auto no-repeat,
+    #0a45cd;
+}
+
+.hero-pattern .focus-ring:focus-visible,
+.entry-brand .focus-ring:focus-visible {
+  outline-color: white;
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog [role="alert"] {
+  scroll-margin-block: 1.25rem;
+}
+
+@media (max-width: 40rem) {
+  .modal-footer button {
+    height: auto;
+    min-height: 2.75rem;
+    padding: 0.375rem 0.625rem;
+    white-space: normal;
+    line-height: 1.25;
+    font-size: 0.8125rem;
+  }
+
+  .modal-footer button:where(:not([aria-label])) {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  [role="tablist"] button {
+    flex-basis: auto;
+    min-width: 0;
+    padding-inline: 0.25rem;
+    font-size: 0.75rem;
+  }
+  [role="tablist"] svg {
+    display: none;
+  }
+
+  .field {
+    font-size: 1rem;
   }
 }

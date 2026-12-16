@@ -1,5 +1,14 @@
 import { addMonths, isSameMonth, startOfMonth, subMonths } from 'date-fns';
-import { ChevronLeft, ChevronRight, Pencil, PiggyBank, Plus } from 'lucide-react';
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  Pencil,
+  PiggyBank,
+  Plus,
+  Wallet,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { EmojiBadge } from '../components/AccountIcon';
@@ -8,10 +17,14 @@ import { Money } from '../components/Money';
 import { Button } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/Controls';
 import { EmptyState } from '../components/ui/Feedback';
-import { formatDateMedium, getBudgetSpent, monthLongLabel, toBase, toISO } from '../lib/finance';
-import { cn } from '../lib/utils';
+import { getBudgetSpent, monthLongLabel, toBase } from '../lib/finance';
+import { cn, roundTo } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 import type { Budget } from '../types';
+
+function budgetColor(pct: number) {
+  return pct >= 100 ? 'var(--danger)' : pct >= 85 ? 'var(--amber)' : 'var(--primary)';
+}
 
 export default function Budgets() {
   const { state } = useApp();
@@ -34,13 +47,13 @@ export default function Budgets() {
   const rows = useMemo(
     () =>
       state0.budgets
-        .map((b) => {
+        .flatMap((b) => {
           const cat = state0.categories.find((c) => c.id === b.categoryId);
+          if (!cat) return [];
           const spent = getBudgetSpent(b, state0, monthDate);
           const pct = b.limit > 0 ? (spent / b.limit) * 100 : 0;
-          return { budget: b, cat, spent, pct };
+          return [{ budget: b, cat, spent, pct }];
         })
-        .filter((r) => r.cat)
         .sort((a, b) => b.pct - a.pct),
     [state0, monthDate],
   );
@@ -52,11 +65,15 @@ export default function Budgets() {
       limit += toBase(r.budget.limit, r.budget.currency, state0);
       spent += toBase(r.spent, r.budget.currency, state0);
     }
-    return { limit, spent, remaining: limit - spent, pct: limit > 0 ? (spent / limit) * 100 : 0 };
+    return {
+      limit,
+      spent,
+      remaining: roundTo(limit - spent),
+      pct: limit > 0 ? (spent / limit) * 100 : 0,
+    };
   }, [rows, state0]);
 
-  const currentMonth = startOfMonth(new Date());
-  const isCurrent = isSameMonth(monthDate, currentMonth);
+  const isCurrent = isSameMonth(monthDate, new Date());
 
   const expenseCats = state0.categories.filter((c) => c.type === 'expense');
   const canAdd = state0.budgets.length < expenseCats.length;
@@ -70,217 +87,219 @@ export default function Budgets() {
     setModalOpen(true);
   };
 
-  const totalOver = rows.filter((r) => r.pct >= 100).length;
+  const reachedCount = rows.filter((r) => r.pct >= 100).length;
+  const summary = [
+    {
+      label: 'Presupuestado',
+      amount: totals.limit,
+      icon: PiggyBank,
+      tone: 'bg-primary-soft text-primary',
+    },
+    {
+      label: 'Gastado',
+      amount: totals.spent,
+      icon: ArrowUpRight,
+      tone: 'bg-danger-soft text-danger',
+    },
+    {
+      label: totals.remaining < 0 ? 'Excedido' : 'Disponible',
+      amount: Math.abs(totals.remaining),
+      icon: totals.pct >= 100 ? CircleAlert : Wallet,
+      tone: totals.pct >= 100 ? 'bg-danger-soft text-danger' : 'bg-positive-soft text-positive',
+    },
+  ];
 
   return (
-    <div className="animate-fade-up space-y-5">
-      {/* Selector de mes + resumen */}
-      <section className="card p-4 sm:p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMonthDate((d) => startOfMonth(subMonths(d, 1)))}
-              aria-label="Mes anterior"
-              className="focus-ring flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface-2 text-muted transition-colors hover:bg-surface-3 hover:text-text"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <div className="min-w-[170px] text-center">
-              <div className="text-[17px] leading-tight font-extrabold tracking-tight text-text">
-                {monthLongLabel(monthDate)}
-              </div>
-              <div className="mt-0.5 text-[11.5px] font-semibold text-muted">
-                {isCurrent ? 'Mes actual' : formatDateMedium(toISO(monthDate))}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setMonthDate((d) => startOfMonth(addMonths(d, 1)))}
-              aria-label="Mes siguiente"
-              className="focus-ring flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface-2 text-muted transition-colors hover:bg-surface-3 hover:text-text"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-            {!isCurrent && (
-              <button
-                type="button"
-                onClick={() => setMonthDate(startOfMonth(new Date()))}
-                className="cursor-pointer text-[12px] font-extrabold text-primary hover:underline"
-              >
-                Hoy
-              </button>
-            )}
-          </div>
-
+    <div className="@container animate-fade-up space-y-5">
+      <div className="flex flex-col gap-3 @xl:flex-row @xl:items-center @xl:justify-between">
+        <div className="flex items-center gap-2">
           <Button
-            onClick={openNew}
-            disabled={!canAdd}
-            title={!canAdd ? 'Todas las categorías de gasto ya tienen presupuesto' : undefined}
+            variant="secondary"
+            size="icon"
+            onClick={() => setMonthDate((d) => subMonths(d, 1))}
+            aria-label="Mes anterior"
           >
-            <Plus className="h-4 w-4" strokeWidth={2.6} />
-            Nuevo presupuesto
+            <ChevronLeft aria-hidden="true" className="h-5 w-5" />
+          </Button>
+          <h2
+            aria-live="polite"
+            aria-atomic="true"
+            className="min-w-0 flex-1 text-center text-base font-extrabold tracking-tight text-text @sm:min-w-40 @sm:text-lg"
+          >
+            {monthLongLabel(monthDate)}
+          </h2>
+          <Button
+            variant="secondary"
+            size="icon"
+            onClick={() => setMonthDate((d) => addMonths(d, 1))}
+            aria-label="Mes siguiente"
+          >
+            <ChevronRight aria-hidden="true" className="h-5 w-5" />
+          </Button>
+          <Button
+            variant="soft"
+            size="sm"
+            disabled={isCurrent}
+            onClick={() => setMonthDate(startOfMonth(new Date()))}
+            aria-label="Hoy, volver al mes actual"
+          >
+            Hoy
           </Button>
         </div>
+        <Button size="lg" onClick={openNew} disabled={!canAdd}>
+          <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.6} />
+          Nuevo presupuesto
+        </Button>
+      </div>
+      {!canAdd && (
+        <p className="text-sm font-medium text-muted">
+          Todas las categorías de gasto ya tienen presupuesto. Puedes editar un límite o crear una
+          categoría nueva.
+        </p>
+      )}
 
-        {rows.length > 0 && (
-          <div className="mt-5 grid gap-4 border-t border-border pt-5 sm:grid-cols-3">
-            <div>
-              <div className="text-[11px] font-bold tracking-wide text-faint uppercase">
-                Presupuestado
-              </div>
-              <div className="mt-0.5 text-[22px] font-extrabold tracking-tight text-text">
-                <Money value={totals.limit} currency={base} />
-              </div>
-            </div>
-            <div>
-              <div className="text-[11px] font-bold tracking-wide text-faint uppercase">
-                Gastado
-              </div>
-              <div className="mt-0.5 text-[22px] font-extrabold tracking-tight text-text">
-                <Money value={totals.spent} currency={base} />
-              </div>
-            </div>
-            <div>
-              <div className="text-[11px] font-bold tracking-wide text-faint uppercase">
-                {totals.remaining >= 0 ? 'Disponible' : 'Excedido'}
-              </div>
-              <div
-                className={cn(
-                  'mt-0.5 text-[22px] font-extrabold tracking-tight',
-                  totals.remaining >= 0 ? 'text-primary' : 'text-danger',
-                )}
-              >
-                <Money value={Math.abs(totals.remaining)} currency={base} />
-              </div>
-            </div>
-            <div className="sm:col-span-3">
-              <div className="mb-1.5 flex items-center justify-between text-[11.5px] font-bold">
-                <span className="text-muted">
-                  {Math.round(totals.pct)}% del presupuesto usado
-                  {totalOver > 0 && (
-                    <span className="ml-2 text-danger">
-                      · {totalOver} categoría{totalOver === 1 ? '' : 's'} excedida
-                      {totalOver === 1 ? '' : 's'}
-                    </span>
-                  )}
-                </span>
-                <span className="text-faint">{monthLongLabel(monthDate)}</span>
-              </div>
-              <ProgressBar
-                value={totals.pct}
-                height={9}
-                color={
-                  totals.pct >= 100
-                    ? 'var(--danger)'
-                    : totals.pct >= 80
-                      ? 'var(--amber)'
-                      : 'var(--primary)'
-                }
-              />
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Lista de presupuestos */}
       {rows.length === 0 ? (
         <div className="card">
           <EmptyState
-            icon={<PiggyBank className="h-6 w-6" />}
-            title="Sin presupuestos para mostrar"
-            description="Los presupuestos te ayudan a ponerle un techo mensual a cada categoría de gasto. Crea el primero y verás aquí tu progreso mes a mes."
+            icon={<PiggyBank aria-hidden="true" className="h-6 w-6" />}
+            title="Aún no tienes presupuestos"
+            description="Fija un límite mensual para cada categoría de gasto. Te avisaremos cuando uses el 85 %."
             action={
               canAdd ? (
                 <Button onClick={openNew}>
-                  <Plus className="h-4 w-4" /> Crear presupuesto
+                  <Plus aria-hidden="true" className="h-4 w-4" /> Crear presupuesto
                 </Button>
               ) : undefined
             }
           />
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {rows.map(({ budget, cat, spent, pct }) => {
-            const over = pct >= 100;
-            const warn = pct >= 75 && !over;
-            const barColor = over ? 'var(--danger)' : warn ? 'var(--amber)' : 'var(--primary)';
-            const remaining = budget.limit - spent;
-            return (
-              <div
-                key={budget.id}
-                className="card group relative flex flex-col p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-pop)] sm:p-5"
-              >
-                <div className="flex items-start gap-3">
-                  <EmojiBadge emoji={cat!.emoji} color={cat!.color} size="lg" />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[15px] leading-tight font-extrabold text-text">
-                      {cat!.name}
+        <>
+          <div className="card py-4 @lg:py-5">
+            <dl
+              aria-label="Resumen de presupuestos"
+              className="grid grid-cols-2 gap-y-4 @lg:grid-cols-3"
+            >
+              {summary.map(({ label, amount, icon: Icon, tone }) => (
+                <div
+                  key={label}
+                  className="relative min-w-0 border-border px-2 text-center wrap-anywhere first:col-span-2 first:border-b first:pb-4 last:border-l @lg:border-l @lg:px-4 @lg:first:col-span-1 @lg:first:border-b-0 @lg:first:border-l-0 @lg:first:pb-0 @3xl:px-5 @3xl:pl-20 @3xl:text-left"
+                >
+                  <dt className="flex items-center justify-center gap-2 text-xs font-bold text-muted @lg:flex-col @lg:text-sm @3xl:items-start">
+                    <span
+                      className={cn(
+                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl @3xl:absolute @3xl:top-1/2 @3xl:left-5 @3xl:h-11 @3xl:w-11 @3xl:-translate-y-1/2',
+                        tone,
+                      )}
+                    >
+                      <Icon aria-hidden="true" className="h-4 w-4 @3xl:h-5 @3xl:w-5" />
+                    </span>
+                    {label}
+                  </dt>
+                  <dd className="mt-1 text-xl leading-tight font-extrabold tracking-tight text-text tabular-nums @3xl:text-2xl">
+                    <Money value={amount} currency={base} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-5 px-4 @lg:px-5">
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-sm font-bold text-muted">
+                <span className="tabular-nums">
+                  {Math.round(totals.pct)}% del presupuesto usado
+                </span>
+                {reachedCount > 0 && (
+                  <span className="text-danger">
+                    {reachedCount} {reachedCount === 1 ? 'límite alcanzado' : 'límites alcanzados'}
+                  </span>
+                )}
+              </div>
+              <ProgressBar
+                label="Presupuesto mensual usado"
+                value={totals.pct}
+                color={budgetColor(totals.pct)}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
+            {rows.map(({ budget, cat, spent, pct }) => {
+              const remaining = roundTo(budget.limit - spent);
+              return (
+                <article
+                  key={budget.id}
+                  aria-labelledby={`budget-${budget.id}`}
+                  className="card flex min-w-0 flex-col gap-5 p-4 wrap-anywhere sm:p-5"
+                >
+                  <div className="flex items-center gap-3">
+                    <EmojiBadge emoji={cat.emoji} color={cat.color} size="lg" />
+                    <div className="min-w-0 flex-1">
+                      <h2
+                        id={`budget-${budget.id}`}
+                        className="text-base leading-tight font-extrabold tracking-tight text-text"
+                      >
+                        {cat.name}
+                      </h2>
+                      <p className="mt-1 text-xs font-semibold text-muted">
+                        Límite mensual · {budget.currency}
+                      </p>
                     </div>
-                    <div className="mt-1 text-[11.5px] font-semibold text-muted">
-                      Límite mensual · {budget.currency}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => openEdit(budget)}
+                      aria-label={`Editar presupuesto de ${cat.name}`}
+                    >
+                      <Pencil aria-hidden="true" className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  <div className="mt-auto tabular-nums">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                      <Money
+                        value={spent}
+                        currency={budget.currency}
+                        className="text-2xl leading-tight font-extrabold tracking-tight text-text"
+                      />
+                      <span className="text-sm font-semibold text-muted">
+                        de <Money value={budget.limit} currency={budget.currency} />
+                      </span>
+                    </div>
+                    <ProgressBar
+                      className="mt-3"
+                      label={`Presupuesto usado en ${cat.name}`}
+                      value={pct}
+                      color={budgetColor(pct)}
+                    />
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-bold">
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-1',
+                          pct >= 100
+                            ? 'bg-danger-soft text-danger'
+                            : pct >= 85
+                              ? 'bg-amber-soft text-amber'
+                              : 'bg-primary-soft text-primary',
+                        )}
+                      >
+                        {Math.round(pct)}% usado
+                      </span>
+                      <span className={pct >= 100 ? 'text-danger' : 'text-muted'}>
+                        {remaining === 0 ? (
+                          'Límite alcanzado'
+                        ) : (
+                          <>
+                            {remaining < 0 ? 'Excedido por' : 'Quedan'}{' '}
+                            <Money value={remaining} currency={budget.currency} abs />
+                          </>
+                        )}
+                      </span>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => openEdit(budget)}
-                    aria-label={`Editar presupuesto de ${cat!.name}`}
-                    className="focus-ring flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-faint transition-colors hover:bg-surface-2 hover:text-text"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <div className="mt-4 flex items-baseline gap-1.5">
-                  <Money
-                    value={spent}
-                    currency={budget.currency}
-                    className="text-[22px] leading-none font-extrabold tracking-tight text-text"
-                  />
-                  <span className="text-[12.5px] font-semibold text-muted">
-                    de <Money value={budget.limit} currency={budget.currency} />
-                  </span>
-                </div>
-
-                <div className="mt-3">
-                  <ProgressBar value={pct} color={barColor} height={8} />
-                </div>
-
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <span
-                    className={cn(
-                      'text-[12px] font-bold',
-                      over ? 'text-danger' : warn ? 'text-amber' : 'text-muted',
-                    )}
-                  >
-                    {over ? (
-                      <>
-                        Excedido por{' '}
-                        <Money value={Math.abs(remaining)} currency={budget.currency} />
-                      </>
-                    ) : (
-                      <>
-                        Quedan <Money value={remaining} currency={budget.currency} />
-                      </>
-                    )}
-                  </span>
-                  <span
-                    className={cn(
-                      'rounded-full px-2.5 py-1 text-[11.5px] font-extrabold',
-                      over
-                        ? 'bg-danger-soft text-danger'
-                        : warn
-                          ? 'bg-amber-soft text-amber'
-                          : 'bg-primary-soft text-primary',
-                    )}
-                  >
-                    {Math.round(pct)}%
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                </article>
+              );
+            })}
+          </div>
+        </>
       )}
 
       <BudgetModal

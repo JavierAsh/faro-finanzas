@@ -7,7 +7,7 @@ import { EmojiBadge } from './AccountIcon';
 import { Button } from './ui/Button';
 import { Field } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
-import { Modal } from './ui/Modal';
+import { Modal, revealFormError } from './ui/Modal';
 
 export function BudgetModal({
   open,
@@ -183,7 +183,11 @@ function BudgetForm({
               </p>
 
               {error && (
-                <div className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger">
+                <div
+                  role="alert"
+                  ref={revealFormError}
+                  className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger"
+                >
                   {error}
                 </div>
               )}
