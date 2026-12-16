@@ -41,7 +41,7 @@
 Faro nace para resolver un problema cotidiano en Venezuela: llevar las finanzas personales cuando el dinero está repartido entre bancos en bolívares, cuentas en dólares, billeteras digitales, efectivo y USDT, y las tasas de cambio se mueven constantemente.
 
 - **Multidivisa de verdad:** cada cuenta tiene su moneda; los totales y reportes se convierten a tu moneda base usando tasas relativas al dólar.
-- **Tasas al día:** actualización automática de la tasa oficial BCV (USD/EUR) desde [ve.dolarapi.com](https://ve.dolarapi.com), con opción de editar cualquier tasa a mano.
+- **Tasas al día:** actualización automática de la tasa oficial BCV (USD/EUR) desde la [API de ve.dolarapi.com](https://ve.dolarapi.com/v1/dolares/oficial), con opción de editar cualquier tasa a mano.
 - **Local-first:** funciona sin conexión y sin cuenta en modo local; si conectas Supabase, sincroniza automáticamente tus datos entre dispositivos.
 - **PWA instalable:** se instala en Android, iOS o escritorio y se comporta como una app nativa.
 
@@ -207,8 +207,8 @@ faro-finanzas/
 │  ├─ CODEOWNERS             Revisión automática del mantenedor
 │  ├─ dependabot.yml         Actualizaciones semanales de npm y Actions
 │  └─ pull_request_template.md
-├─ .opencode/                Configuración de OpenCode: permisos y agentes del proyecto
-│  ├─ opencode.json          Permisos totales + agente por defecto `faro`
+├─ .opencode/                Configuración de agentes para OpenCode
+│  ├─ opencode.example.json  Plantilla segura (copiar a opencode.json local)
 │  └─ agents/
 │     ├─ faro.md             Agente principal de desarrollo
 │     └─ reviewer.md         Subagente de revisión (sin edición)
@@ -243,12 +243,12 @@ faro-finanzas/
 El repositorio está preparado para desarrollo asistido por agentes (OpenCode y compatibles):
 
 - **[`AGENTS.md`](AGENTS.md):** contexto persistente del proyecto — comandos, arquitectura, convenciones, flujo de trabajo y reglas de seguridad.
-- **[`.opencode/opencode.json`](.opencode/opencode.json):** configuración de OpenCode para el proyecto. Define el agente por defecto `faro` y **permisos totales** (incluida la lectura de `.env`). Revísalo antes de abrir el repo con agentes en un entorno sensible.
-- **[`.opencode/agents/faro.md`](.opencode/agents/faro.md):** agente principal de desarrollo con permisos totales.
+- **[`.opencode/opencode.example.json`](.opencode/opencode.example.json):** plantilla de configuración de OpenCode con el agente por defecto `faro` y confirmación explícita antes de leer `.env`. Cópiala a `.opencode/opencode.json` para personalizarla.
+- **[`.opencode/agents/faro.md`](.opencode/agents/faro.md):** agente principal de desarrollo; hereda los permisos configurados localmente y no concede permisos ampliados por sí solo.
 - **[`.opencode/agents/reviewer.md`](.opencode/agents/reviewer.md):** subagente de revisión de código sin permisos de edición.
 - **[`.agents/README.md`](.agents/README.md):** explica la carpeta de skills locales. Las skills instaladas (`.agents/skills/`) no se versionan por sus licencias; `skills-lock.json` permite restaurarlas con `npx skills install`.
 
-Los servidores MCP (Supabase, Vercel) se configuran a nivel global de OpenCode y no se versionan en este repositorio.
+Los permisos ampliados de agentes (lectura automática de `.env`, shell sin confirmaciones, etc.) son una decisión local de cada desarrollador: `.opencode/opencode.json` está ignorado por Git y no se versiona. Configura solo los permisos que necesites. Los servidores MCP (Supabase, Vercel) también se configuran a nivel global de OpenCode y quedan fuera del repositorio.
 
 ## Comunidad y gobernanza
 

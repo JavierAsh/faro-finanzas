@@ -58,14 +58,15 @@ npm run test:e2e       # Playwright E2E (requiere servidor en :5173)
 
 ## Seguridad y secretos
 
-- **Nunca** versionar `.env`, `.env.local`, `.vercel/` ni la contraseña de la base (`~/.config/faro/supabase-db-password`).
+- **Nunca** versionar `.env`, `.env.local`, `.vercel/`, `.opencode/opencode.json` (permisos locales de agentes) ni la contraseña de la base (`~/.config/faro/supabase-db-password`).
 - La `VITE_SUPABASE_ANON_KEY` es pública por diseño (viaja al cliente); la seguridad depende de RLS. **Nunca** pongas la `service_role` key en el cliente ni en el repo.
 - La app usa `emailRedirectTo: window.location.origin`; si cambias de dominio, actualiza Site URL y Redirect URLs en Supabase Auth.
 - No incluyas capturas con datos reales de cuentas o correos en documentación pública.
 
 ## Agentes, permisos y skills
 
-- `.opencode/opencode.json` define el agente por defecto (`faro`) y **permisos totales** para este proyecto (incluida la lectura de `.env`).
-- `.opencode/agents/faro.md` es el agente principal de desarrollo; `.opencode/agents/reviewer.md` es un subagente de revisión sin permisos de edición.
+- `.opencode/opencode.example.json` es la plantilla versionada con defaults seguros: agente por defecto `faro` y confirmación antes de leer `.env`.
+- `.opencode/opencode.json` es la configuración local de permisos (ignorada por Git). El mantenedor puede usar permisos ampliados ahí; **nunca** se commitea. Para configurarla: copia el ejemplo y ajusta las reglas.
+- `.opencode/agents/faro.md` es el agente principal de desarrollo y no define permisos ampliados en el repo; `.opencode/agents/reviewer.md` es un subagente de revisión sin permisos de edición.
 - Las skills locales viven en `.agents/skills/` (gestionadas con `npx skills`; ver `.agents/README.md`). No se versionan por licencias de terceros; `skills-lock.json` permite restaurarlas con `npx skills install`.
 - MCP disponibles a nivel global de OpenCode: `supabase` (proyecto Faro) y `vercel`. No hay MCP de GitHub configurado.

@@ -25,7 +25,7 @@ Esta carpeta contiene las skills instaladas para trabajar en Faro. El contenido 
    └─ find-skills/
 ```
 
-La configuración de agentes y permisos de OpenCode para este proyecto está en `.opencode/` (`opencode.json` y `agents/`), y las instrucciones del repositorio en `AGENTS.md`.
+La configuración de agentes de OpenCode está en `.opencode/`: la plantilla versionada es `.opencode/opencode.example.json` (defaults seguros) y cada desarrollador puede copiarla a `.opencode/opencode.json` (ignorado por Git) para ajustar sus permisos locales. Las instrucciones del repositorio están en `AGENTS.md`.
 
 ## Restaurar las skills
 
