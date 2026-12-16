@@ -39,7 +39,7 @@
     "@fontsource-variable/manrope": "^5.2.5",
     "@supabase/supabase-js": "^2.50.0",
     "date-fns": "^4.1.0",
-    "lucide-react": "^0.468.0",
+    "lucide-react": "^1.91.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.1.0",
