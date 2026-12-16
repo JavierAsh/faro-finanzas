@@ -7,7 +7,7 @@ import type { Debt, DebtType } from '../types';
 import { Button } from './ui/Button';
 import { Field, Segmented } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
-import { Modal } from './ui/Modal';
+import { Modal, revealFormError } from './ui/Modal';
 
 /* ------------------------------- Crear / editar deuda ------------------------------- */
 
@@ -230,7 +230,11 @@ function DebtForm({
           </div>
 
           {error && (
-            <div className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger">
+            <div
+              role="alert"
+              ref={revealFormError}
+              className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger"
+            >
               {error}
             </div>
           )}
@@ -444,7 +448,11 @@ function DebtPaymentForm({
         )}
 
         {error && (
-          <div className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger">
+          <div
+            role="alert"
+            ref={revealFormError}
+            className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger"
+          >
             {error}
           </div>
         )}

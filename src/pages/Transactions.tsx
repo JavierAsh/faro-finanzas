@@ -1,20 +1,21 @@
 import {
   ArrowDownLeft,
-  ArrowLeftRight,
   ArrowUpRight,
-  Plus,
+  ReceiptText,
   Search,
   SlidersHorizontal,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useShell } from '../components/layout/AppShell';
+import { Money } from '../components/Money';
 import { TransactionRow } from '../components/TransactionRow';
 import { Button } from '../components/ui/Button';
 import { Field, Segmented } from '../components/ui/Controls';
 import { EmptyState } from '../components/ui/Feedback';
 import { formatDayLabel, sortTransactionsDesc, toBase } from '../lib/finance';
-import { cn, formatMoney } from '../lib/utils';
+import { cn, roundTo } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 import type { Transaction, TxType } from '../types';
 
@@ -34,7 +35,6 @@ export default function Transactions() {
 
   const state0 = state!;
   const base = state0.settings.baseCurrency;
-  const currencies = state0.settings.currencies;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -64,11 +64,22 @@ export default function Transactions() {
   const totals = useMemo(() => {
     let income = 0;
     let expense = 0;
+    // El neto diario incluye todo el día aunque «Mostrar más» divida sus filas.
+    const dailyNet = new Map<string, number>();
     for (const t of filtered) {
-      if (t.type === 'income') income += toBase(t.amount, t.currency, state0);
-      else if (t.type === 'expense') expense += toBase(t.amount, t.currency, state0);
+      if (t.type === 'transfer') continue;
+      const amount = toBase(t.amount, t.currency, state0);
+      if (t.type === 'income') income += amount;
+      else expense += amount;
+      const change = t.type === 'income' ? amount : -amount;
+      dailyNet.set(t.date, (dailyNet.get(t.date) ?? 0) + change);
     }
-    return { income, expense, net: income - expense };
+    return {
+      income: roundTo(income),
+      expense: roundTo(expense),
+      net: roundTo(income - expense),
+      dailyNet,
+    };
   }, [filtered, state0]);
 
   const grouped = useMemo(() => {
@@ -115,200 +126,206 @@ export default function Transactions() {
   const hasAny = state0.transactions.length > 0;
   const hasActiveFilters = Boolean(query.trim()) || typeFilter !== 'all' || activeFilterCount > 0;
 
-  return (
-    <div className="animate-fade-up space-y-4">
-      {/* Resumen del filtro */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-        <div className="card flex items-center gap-3 p-3.5 sm:p-4">
-          <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary sm:flex">
-            <ArrowDownLeft className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <div className="text-[11px] font-bold tracking-wide text-faint uppercase">Ingresos</div>
-            <div className="mt-0.5 truncate text-[15px] font-extrabold tracking-tight text-text sm:text-[19px]">
-              <span className="tabular-nums">
-                {formatMoney(totals.income, base, currencies, { compact: true })}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="card flex items-center gap-3 p-3.5 sm:p-4">
-          <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-soft text-amber sm:flex">
-            <ArrowUpRight className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <div className="text-[11px] font-bold tracking-wide text-faint uppercase">Gastos</div>
-            <div className="mt-0.5 truncate text-[15px] font-extrabold tracking-tight text-text sm:text-[19px]">
-              <span className="tabular-nums">
-                {formatMoney(totals.expense, base, currencies, { compact: true })}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="card flex items-center gap-3 p-3.5 sm:p-4">
-          <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-info-soft text-info sm:flex">
-            <ArrowLeftRight className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <div className="text-[11px] font-bold tracking-wide text-faint uppercase">Balance</div>
-            <div
-              className={cn(
-                'mt-0.5 truncate text-[15px] font-extrabold tracking-tight sm:text-[19px]',
-                totals.net >= 0 ? 'text-text' : 'text-danger',
-              )}
-            >
-              <span className="tabular-nums">
-                {formatMoney(totals.net, base, currencies, { compact: true, signed: true })}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
+  const summary = [
+    {
+      label: 'Ingresos',
+      amount: totals.income,
+      icon: ArrowDownLeft,
+      tone: 'bg-positive-soft text-positive',
+    },
+    {
+      label: 'Gastos',
+      amount: totals.expense,
+      icon: ArrowUpRight,
+      tone: 'bg-danger-soft text-danger',
+    },
+    {
+      label: 'Balance',
+      amount: totals.net,
+      icon: Wallet,
+      tone: 'bg-primary-soft text-primary',
+      signed: true,
+    },
+  ];
 
-      {/* Filtros */}
-      <div className="card space-y-3 p-3.5 sm:p-4">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-faint" />
-            <input
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setVisibleCount(80);
-              }}
-              placeholder="Buscar por nota, categoría o cuenta…"
-              aria-label="Buscar movimientos"
-              className="field h-11 rounded-xl pr-9 pl-10"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label="Limpiar búsqueda"
-                className="focus-ring absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-faint hover:bg-surface-3 hover:text-text"
+  return (
+    <div className="animate-fade-up space-y-5">
+      <dl
+        aria-label="Resumen de movimientos"
+        className="card grid grid-cols-3 divide-x divide-border py-4 sm:py-5"
+      >
+        {summary.map(({ label, amount, icon: Icon, tone, signed }) => (
+          <div
+            key={label}
+            className="min-w-0 px-2 text-center sm:px-4 lg:relative lg:px-5 lg:pl-20 lg:text-left"
+          >
+            <dt className="flex flex-col items-center gap-2 text-xs font-bold text-muted sm:text-sm lg:items-start">
+              <span
+                className={cn(
+                  'flex h-8 w-8 items-center justify-center rounded-xl lg:absolute lg:top-1/2 lg:left-5 lg:h-11 lg:w-11 lg:-translate-y-1/2',
+                  tone,
+                )}
               >
-                <X className="h-4 w-4" />
-              </button>
-            )}
+                <Icon aria-hidden="true" className="h-4 w-4 lg:h-5 lg:w-5" />
+              </span>
+              {label}
+            </dt>
+            <dd className="mt-1 text-sm leading-tight font-extrabold tracking-tight wrap-anywhere text-text tabular-nums sm:text-xl xl:text-2xl">
+              <Money value={amount} currency={base} signed={signed} compact className="xl:hidden" />
+              <Money value={amount} currency={base} signed={signed} className="hidden xl:inline" />
+            </dd>
           </div>
-          <div className="flex items-center gap-2">
+        ))}
+      </dl>
+
+      <section aria-labelledby="history-title" className="card overflow-hidden">
+        <div className="space-y-4 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <h2 id="history-title" className="text-lg font-extrabold tracking-tight text-text">
+                Historial
+              </h2>
+              <span
+                aria-live="polite"
+                aria-atomic="true"
+                className="rounded-full bg-primary-soft px-2 py-1 text-xs font-bold text-primary tabular-nums"
+              >
+                {filtered.length}
+                <span className="sr-only"> movimiento{filtered.length === 1 ? '' : 's'}</span>
+              </span>
+            </div>
+
             <Button
               variant={showFilters || activeFilterCount > 0 ? 'soft' : 'secondary'}
-              className="flex-1 sm:flex-none"
               onClick={() => setShowFilters((v) => !v)}
+              aria-expanded={showFilters}
+              aria-controls={showFilters ? 'transaction-filters' : undefined}
             >
-              <SlidersHorizontal className="h-4 w-4" />
+              <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
               Filtros
               {activeFilterCount > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10.5px] font-extrabold text-primary-fg">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-extrabold text-primary-fg">
                   {activeFilterCount}
                 </span>
               )}
             </Button>
-            <Button className="flex-1 sm:flex-none" onClick={() => openTransaction()}>
-              <Plus className="h-4 w-4" strokeWidth={2.6} />
-              Nuevo
-            </Button>
           </div>
-        </div>
 
-        <Segmented<TypeFilter>
-          value={typeFilter}
-          onChange={handleTypeChange}
-          size="sm"
-          options={[
-            { value: 'all', label: 'Todos' },
-            { value: 'expense', label: 'Gastos' },
-            { value: 'income', label: 'Ingresos' },
-            { value: 'transfer', label: 'Transferencias' },
-          ]}
-        />
-
-        {showFilters && (
-          <div className="animate-fade-in space-y-3 rounded-2xl border border-border bg-surface-2 p-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <Field label="Cuenta">
-                <select
-                  className="field"
-                  value={accountFilter}
-                  onChange={(e) => setAccountFilter(e.target.value)}
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted"
+              />
+              <input
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setVisibleCount(80);
+                }}
+                placeholder="Buscar por nota, categoría o cuenta…"
+                aria-label="Buscar movimientos"
+                className={cn('field h-11 pl-10 text-sm', query && 'pr-11')}
+              />
+              {query && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => setQuery('')}
+                  aria-label="Limpiar búsqueda"
+                  className="absolute top-1/2 right-2 -translate-y-1/2"
                 >
-                  <option value="all">Todas las cuentas</option>
-                  {state0.accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                      {a.archived ? ' (archivada)' : ''}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Categoría">
-                <select
-                  className="field"
-                  value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  disabled={typeFilter === 'transfer'}
-                >
-                  <option value="all">Todas las categorías</option>
-                  {categoryOptions.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.emoji} {c.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Desde">
-                <input
-                  type="date"
-                  className="field"
-                  value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
-                />
-              </Field>
-              <Field label="Hasta">
-                <input
-                  type="date"
-                  className="field"
-                  value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
-                />
-              </Field>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-[11.5px] font-semibold text-muted">
-                {filtered.length} movimiento{filtered.length === 1 ? '' : 's'} encontrado
-                {filtered.length === 1 ? '' : 's'}
-              </p>
-              {activeFilterCount > 0 && (
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="cursor-pointer text-[12px] font-extrabold text-primary hover:underline"
-                >
-                  Limpiar filtros
-                </button>
+                  <X aria-hidden="true" className="h-4 w-4" />
+                </Button>
               )}
             </div>
+            <Segmented<TypeFilter>
+              value={typeFilter}
+              onChange={handleTypeChange}
+              size="sm"
+              className="flex-wrap xl:max-w-md [&>button]:h-9 [&>button]:basis-1/2 min-[380px]:[&>button]:basis-auto"
+              options={[
+                { value: 'all', label: 'Todos' },
+                { value: 'expense', label: 'Gastos' },
+                { value: 'income', label: 'Ingresos' },
+                { value: 'transfer', label: 'Transferencias' },
+              ]}
+            />
           </div>
-        )}
-      </div>
 
-      {/* Lista */}
-      {!hasAny ? (
-        <div className="card">
-          <EmptyState
-            icon={<span className="text-2xl">🧾</span>}
-            title="Aún no tienes movimientos"
-            description="Registra tu primer gasto, ingreso o transferencia. Aquí verás todo tu historial agrupado por día."
-            action={
-              <Button onClick={() => openTransaction()}>
-                <Plus className="h-4 w-4" /> Nuevo movimiento
-              </Button>
-            }
-          />
+          {showFilters && (
+            <div
+              id="transaction-filters"
+              className="animate-fade-in space-y-3 border-t border-border pt-4"
+            >
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <Field className="min-w-0" label="Cuenta">
+                  <select
+                    className="field min-w-0 truncate"
+                    value={accountFilter}
+                    onChange={(e) => setAccountFilter(e.target.value)}
+                  >
+                    <option value="all">Todas las cuentas</option>
+                    {state0.accounts.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                        {a.archived ? ' (archivada)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field className="min-w-0" label="Categoría">
+                  <select
+                    className="field min-w-0 truncate"
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    disabled={typeFilter === 'transfer'}
+                  >
+                    <option value="all">Todas las categorías</option>
+                    {categoryOptions.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.emoji} {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field className="min-w-0" label="Desde">
+                  <input
+                    type="date"
+                    className="field min-w-0 truncate"
+                    value={fromDate}
+                    onChange={(e) => setFromDate(e.target.value)}
+                  />
+                </Field>
+                <Field className="min-w-0" label="Hasta">
+                  <input
+                    type="date"
+                    className="field min-w-0 truncate"
+                    value={toDate}
+                    onChange={(e) => setToDate(e.target.value)}
+                  />
+                </Field>
+              </div>
+
+              {activeFilterCount > 0 && (
+                <div className="text-right">
+                  <Button variant="ghost" size="sm" onClick={clearFilters}>
+                    <X aria-hidden="true" className="h-4 w-4" />
+                    Limpiar filtros
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-      ) : filtered.length === 0 ? (
-        <div className="card">
+
+        {!hasAny ? (
+          <EmptyState
+            icon={<ReceiptText className="h-6 w-6" />}
+            title="Aún no tienes movimientos"
+            description="Registra tu primer gasto, ingreso o transferencia para ver tu historial por día."
+          />
+        ) : filtered.length === 0 ? (
           <EmptyState
             icon={<Search className="h-6 w-6" />}
             title="Sin resultados"
@@ -321,33 +338,41 @@ export default function Transactions() {
               ) : undefined
             }
           />
-        </div>
-      ) : (
-        <div className="card overflow-hidden">
-          {grouped.map(([date, items], groupIdx) => (
-            <div key={date} className={cn(groupIdx > 0 && 'border-t border-border')}>
-              <div className="flex items-center justify-between bg-surface-2/50 px-5 py-2">
-                <span className="text-[11.5px] font-extrabold tracking-wide text-muted uppercase">
-                  {formatDayLabel(date)}
-                </span>
-                <span className="text-[11px] font-semibold text-faint">{items.length} mov.</span>
+        ) : (
+          <>
+            {grouped.map(([date, items]) => (
+              <div key={date}>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-y border-border bg-surface-2 px-4 py-2 sm:px-5">
+                  <h3 className="text-sm font-extrabold tracking-tight text-text first-letter:uppercase">
+                    <time dateTime={date}>{formatDayLabel(date)}</time>
+                  </h3>
+                  <div className="ml-auto min-w-0 text-right text-xs font-semibold wrap-anywhere text-muted">
+                    Neto{' '}
+                    <Money
+                      value={roundTo(totals.dailyNet.get(date) ?? 0)}
+                      currency={base}
+                      signed
+                      className="ml-1 text-sm font-extrabold text-text tabular-nums"
+                    />
+                  </div>
+                </div>
+                <div className="divide-y divide-border/60 px-2 py-1 sm:px-3">
+                  {items.map((tx) => (
+                    <TransactionRow key={tx.id} tx={tx} onClick={() => openTransaction(tx)} />
+                  ))}
+                </div>
               </div>
-              <div className="divide-y divide-border/50 px-2 py-1">
-                {items.map((tx) => (
-                  <TransactionRow key={tx.id} tx={tx} onClick={() => openTransaction(tx)} />
-                ))}
+            ))}
+            {filtered.length > visibleCount && (
+              <div className="border-t border-border p-4 text-center">
+                <Button variant="secondary" onClick={() => setVisibleCount((v) => v + 80)}>
+                  Mostrar más ({filtered.length - visibleCount} restantes)
+                </Button>
               </div>
-            </div>
-          ))}
-          {filtered.length > visibleCount && (
-            <div className="border-t border-border p-4 text-center">
-              <Button variant="secondary" onClick={() => setVisibleCount((v) => v + 80)}>
-                Mostrar más ({filtered.length - visibleCount} restantes)
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </>
+        )}
+      </section>
     </div>
   );
 }

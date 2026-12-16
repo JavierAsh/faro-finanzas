@@ -1,21 +1,21 @@
 # Marea — Finanzas personales para Venezuela
 
-[![Versión](https://img.shields.io/github/v/release/JavierAsh/marea-finanzas?include_prereleases&label=versi%C3%B3n&color=0E9F6E)](https://github.com/JavierAsh/marea-finanzas/releases)
+[![Versión](https://img.shields.io/github/v/release/JavierAsh/marea-finanzas?include_prereleases&label=versi%C3%B3n&color=1552DC)](https://github.com/JavierAsh/marea-finanzas/releases)
 [![CI](https://github.com/JavierAsh/marea-finanzas/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JavierAsh/marea-finanzas/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-yellow.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-bienvenidos-brightgreen.svg)](CONTRIBUTING.md)
 [![Demo](https://img.shields.io/badge/demo-marea--finanzas--chi.vercel.app-000?logo=vercel)](https://marea-finanzas-chi.vercel.app)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?logo=supabase&logoColor=white)](https://supabase.com)
 [![PWA](https://img.shields.io/badge/PWA-instalable-5A0FC8)](https://web.dev/explore/progressive-web-apps)
 
 **Marea** es una aplicación web instalable (PWA) de finanzas personales pensada para Venezuela: reúne tus cuentas en bolívares, dólares, euros y cripto, tus gastos e ingresos, presupuestos, metas de ahorro, deudas y cobros, movimientos recurrentes y analíticas en un solo lugar.
 
-> **Estado:** `v1.0.0-beta.2` · Fase beta · [Demo en vivo](https://marea-finanzas-chi.vercel.app) · [Releases](https://github.com/JavierAsh/marea-finanzas/releases)
+> **En desarrollo** · `v1.0.0-beta.3` · [Demo en vivo](https://marea-finanzas-chi.vercel.app) · [Releases](https://github.com/JavierAsh/marea-finanzas/releases)
 
-![Pantalla de inicio de Marea](docs/screenshot.png)
+![Inicio de Marea con datos de ejemplo](docs/screenshot.png)
 
 ## Tabla de contenido
 
@@ -47,8 +47,9 @@ Es un proyecto independiente inspirado en apps de finanzas personales como Rial;
 
 ## Características
 
-- **Inicio:** patrimonio neto, resumen del mes, cuentas, flujo de los últimos 6 meses, gastos por categoría, presupuestos, movimientos recientes, próximos vencimientos y recordatorios.
-- **Movimientos:** gastos, ingresos y transferencias entre cuentas con conversión automática de moneda. Búsqueda, filtros por tipo, cuenta, categoría y fechas; edición y eliminación.
+- **Portada pública** con ejemplos interactivos y preguntas frecuentes. Con Supabase, puedes iniciar sesión en `/acceso` o crear una cuenta en `/registro`. Si ya tienes una sesión activa o datos en modo local, la ruta `/` abre tu panel.
+- **Inicio** muestra el patrimonio en tu moneda base, su equivalencia en bolívares o dólares, tus cuentas y el balance mensual. También puedes consultar los últimos movimientos, gastos por categoría, flujo de caja, presupuestos y vencimientos.
+- **Movimientos** agrupa gastos, ingresos y transferencias por día. El balance diario respeta los filtros y excluye las transferencias. Puedes buscar, editar o eliminar movimientos y convertir importes entre monedas.
 - **Cuentas:** bancos, efectivo, billeteras digitales, ahorros, tarjetas de crédito, inversiones y cripto. Saldo inicial, color, ícono, inclusión en el patrimonio, archivar/restaurar y eliminar.
 - **Presupuestos:** límites mensuales por categoría en cualquier moneda, con progreso por mes, aviso al 85 % y estado de excedido.
 - **Metas de ahorro:** objetivo, fecha límite, emoji, color, abonos, retiros e historial.
@@ -58,7 +59,8 @@ Es un proyecto independiente inspirado en apps de finanzas personales como Rial;
 - **Categorías:** personalizables (nombre, emoji, color); si eliminas una categoría en uso, sus movimientos pasan a “Otros”.
 - **Ajustes:** perfil, tema claro/oscuro/sistema, moneda base, monedas habilitadas y tasas editables, actualización automática de tasas, monedas personalizadas, ocultar saldos, respaldo/importación JSON, datos de ejemplo y reinicio total.
 - **PWA:** service worker, instalación en el dispositivo y uso offline en modo local.
-- **Rendimiento móvil:** gráficos SVG/HTML propios (sin librería de charts), fuentes limitadas a los subsets latin/latin-ext, páginas y vendors separados en chunks y precaché PWA por debajo de 1 MB.
+- **Rendimiento móvil** con gráficos SVG y HTML propios, tipografía Manrope local, carga por sección e ilustración WebP disponible sin conexión.
+- **Ocultar montos** en Inicio o Ajustes protege los importes de listas, resúmenes, gráficos y avisos. Los formularios y los respaldos conservan las cifras completas.
 - **Privacidad:** en modo local los datos viven en `localStorage`; con Supabase, cada usuario solo puede leer y escribir su propio documento gracias a RLS.
 - **Acceso:** correo y contraseña, o **Continuar con Google** (OAuth) cuando el proveedor está habilitado en Supabase. Los correos de confirmación se envían desde Supabase Auth (compatible con Resend como SMTP).
 
@@ -85,7 +87,7 @@ npm install
 npm run dev:local
 ```
 
-Abre `http://localhost:5173`. Con `dev:local` la app funciona en **modo local** (sin cuenta y sin Supabase): en la primera pantalla puedes empezar desde cero o explorar con datos de ejemplo.
+Abre `http://localhost:5173`. Con `dev:local` la app funciona en **modo local** sin cuenta y sin Supabase. Desde la portada, pulsa **Empezar** o visita `/empezar` para configurar tu moneda y elegir entre empezar desde cero o explorar con datos de ejemplo.
 
 Si ya configuraste tu `.env` con Supabase, usa `npm run dev` para trabajar con la nube (ver [Configurar Supabase](#configurar-supabase)).
 
@@ -184,7 +186,7 @@ npm run test:e2e
 ```
 
 - **Tests unitarios (Vitest):** cubren utilidades de dinero/formato y lógica de dominio en `src/lib/utils.test.ts` y `src/lib/finance.test.ts` (conversiones, saldos, presupuestos, recurrentes, metas, deudas y alertas).
-- **E2E (Playwright):** `scripts/e2e.mjs` recorre en modo local onboarding, cuentas, gastos/ingresos/transferencias, filtros y edición, presupuestos, metas, deudas y cobros, recurrentes manuales y automáticos, categorías, ajustes, tasas, tema oscuro, ocultar saldos, exportar/importar respaldo y reinicio. Las respuestas de `ve.dolarapi.com` se simulan con tasas fijas para que la suite sea determinista.
+- **E2E (Playwright):** `scripts/e2e.mjs` recorre en modo local onboarding, cuentas, gastos/ingresos/transferencias, filtros y edición, presupuestos, metas, deudas y cobros, recurrentes manuales y automáticos, categorías, ajustes, tasas, tema oscuro, privacidad de los importes, navegación móvil, teclado y gráficos a doce meses, exportar/importar respaldo y reinicio. Las respuestas de `ve.dolarapi.com` se simulan con tasas fijas para que la suite sea determinista.
 
 Requisitos para E2E: servidor en `http://localhost:5173` (o `BASE_URL`) y navegadores de Playwright instalados (`npx playwright install chromium`). Variables opcionales: `BASE_URL`, `SHOT_DIR` (por defecto `screenshots/`) y `CHROMIUM_PATH`.
 
@@ -200,22 +202,21 @@ El workflow usa concurrencia para cancelar ejecuciones anteriores de la misma ra
 
 ## Versionado y releases
 
-Marea sigue [Semantic Versioning](https://semver.org/lang/es/). Durante la fase beta las versiones usan el sufijo `-beta.N` (actualmente **`1.0.0-beta.2`**).
+Marea sigue [Semantic Versioning](https://semver.org/lang/es/). Durante la fase beta las versiones usan el sufijo `-beta.N` (en desarrollo **`1.0.0-beta.3`**).
 
 - La versión vive en `package.json` y Vite la inyecta en la app como `__APP_VERSION__` (`src/lib/version.ts`).
-- La pantalla de acceso, el onboarding, la barra lateral y *Ajustes → Acerca de* muestran la versión y el canal (`Beta` / `Estable`).
+- La pantalla de acceso, la bienvenida y el final de Ajustes muestran la versión y el canal (`Beta` / `Estable`). En la barra lateral, sitúa el puntero sobre la insignia para ver la versión.
 - Los cambios relevantes se documentan en [`CHANGELOG.md`](CHANGELOG.md) (formato Keep a Changelog).
 - Cada versión se etiqueta en Git (`vX.Y.Z-beta.N`) y se publica como **prerelease** en [GitHub Releases](https://github.com/JavierAsh/marea-finanzas/releases).
 
-Para publicar una nueva beta:
+Para publicar la beta preparada en `package.json`, revisa los cambios, actualiza la sección correspondiente en `CHANGELOG.md` y verifica la compilación y las pruebas antes de etiquetarla.
 
 ```bash
-npm version 1.0.0-beta.2 --no-git-tag-version
-# Actualiza CHANGELOG.md con la nueva sección
-git add -A && git commit -m "chore(release): v1.0.0-beta.2"
-git tag -a v1.0.0-beta.2 -m "Marea v1.0.0-beta.2"
+tag="v$(node -p 'require("./package.json").version')"
+git add -A && git commit -m "chore(release): $tag"
+git tag -a "$tag" -m "Marea $tag"
 git push --follow-tags
-gh release create v1.0.0-beta.2 --prerelease --generate-notes
+gh release create "$tag" --prerelease --generate-notes
 ```
 
 ## Despliegue

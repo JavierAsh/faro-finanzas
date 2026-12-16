@@ -41,10 +41,13 @@ const step = async (name, fn) => {
     console.log(`✅ ${name}`);
   } catch (err) {
     console.log(`❌ ${name}`);
-    await page.screenshot({
-      fullPage: true,
-      path: `${outDir}/ERROR-${name.replace(/[^a-z0-9]+/gi, '-')}.png`,
-    });
+    if (!page.isClosed())
+      await page
+        .screenshot({
+          fullPage: true,
+          path: `${outDir}/ERROR-${name.replace(/[^a-z0-9]+/gi, '-')}.png`,
+        })
+        .catch(() => {});
     throw err;
   }
 };
@@ -60,11 +63,33 @@ const go = async (path) => {
   await page.waitForTimeout(400);
 };
 
-await step('Onboarding desde cero', async () => {
+await step('Portada pública y acceso a la configuración local', async () => {
   await go('/');
+  await page.getByRole('link', { name: 'Ver cómo funciona' }).click();
+  await page.waitForURL('**/#funciones');
+  const demo = page.getByRole('tabpanel');
+  assert.match(await demo.innerText(), /635,00/);
+  await demo.getByRole('button', { name: 'Ver total en VES' }).click();
+  assert.match(await demo.innerText(), /603\.250,00/);
+  await page.getByRole('tab', { name: 'Gastos' }).click();
+  assert.match(await demo.innerText(), /107\.350,00/);
+  await page.keyboard.press('ArrowRight');
+  await demo.getByText('Viaje a Mérida').waitFor();
+  assert.equal(await demo.getByRole('progressbar').count(), 3);
+  await page.getByText('¿Dónde se guardan mis datos?').click();
+  await page.getByText(/En modo local, tus datos/).waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem('marea:state:local')), null);
+  await page.getByRole('link', { name: 'Empezar', exact: true }).first().click();
+  await page.waitForURL('**/empezar');
+  await page.getByRole('link', { name: 'Volver a la portada de Marea' }).click();
+  await page.getByRole('link', { name: 'Empezar gratis', exact: true }).first().click();
+});
+
+await step('Onboarding desde cero', async () => {
   await page.getByPlaceholder('Tu nombre (opcional)').fill('Ana');
   await page.getByRole('button', { name: 'Empezar desde cero' }).click();
-  await page.waitForTimeout(800);
+  await page.waitForURL(`${BASE_URL}/`);
+  await page.reload({ waitUntil: 'networkidle' });
   await page.getByText('Empieza en 3 pasos').waitFor();
   await page.screenshot({ fullPage: true, path: `${outDir}/20-empty-dashboard.png` });
 });
@@ -73,8 +98,28 @@ await step('Crear cuentas', async () => {
   await page.getByRole('link', { name: 'Ir a Cuentas' }).click();
   // El enlace del checklist abre el modal automáticamente (?new=1)
   await page.getByPlaceholder('Ej. Banesco, Efectivo, Zinli, Ahorro USDT…').waitFor();
+  await page.setViewportSize({ width: 320, height: 645 });
+  const accountDialog = page.getByRole('dialog');
+  await accountDialog.getByRole('button', { name: 'Crear cuenta' }).click();
+  const validation = accountDialog.getByRole('alert');
+  await validation.waitFor();
+  assert.match(await validation.innerText(), /Escribe un nombre/);
+  await page.waitForFunction(
+    () => {
+      const error = document.querySelector('dialog [role="alert"]');
+      const footer = document.querySelector('dialog .modal-footer');
+      return (
+        error &&
+        footer &&
+        error.getBoundingClientRect().bottom <= footer.getBoundingClientRect().top
+      );
+    },
+    undefined,
+    { timeout: 3000 },
+  );
+  await page.setViewportSize({ width: 1440, height: 950 });
   await page.getByPlaceholder('Ej. Banesco, Efectivo, Zinli, Ahorro USDT…').fill('Banesco');
-  await page.getByLabel('Moneda').selectOption('USD');
+  await page.getByRole('dialog').getByLabel('Moneda').selectOption('USD');
   await page.getByLabel('Saldo actual').fill('1500,50');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   assert.match(await toastText(), /Cuenta creada/);
@@ -83,7 +128,7 @@ await step('Crear cuentas', async () => {
   await page.getByRole('button', { name: 'Nueva cuenta' }).first().click();
   await page.getByPlaceholder('Ej. Banesco, Efectivo, Zinli, Ahorro USDT…').fill('Efectivo');
   await page.getByLabel('Tipo de cuenta').selectOption('cash');
-  await page.getByLabel('Moneda').selectOption('VES');
+  await page.getByRole('dialog').getByLabel('Moneda').selectOption('VES');
   await page.getByLabel('Saldo actual').fill('50000');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForTimeout(500);
@@ -159,7 +204,7 @@ await step('Filtros y edición de movimiento', async () => {
   assert.match(body, /2\.385,50/); // ahora 2.388 - 2.50
 });
 
-await step('Presupuestos: crear, exceder y eliminar', async () => {
+await step('Presupuestos: crear, editar y exceder', async () => {
   await go('/budgets');
   await page
     .getByRole('button', { name: /Crear presupuesto/ })
@@ -233,7 +278,7 @@ await step('Recurrente: registrar manual y automático', async () => {
   await page.getByRole('button', { name: /Crear recurrente/ }).click();
   await page.getByPlaceholder('Ej. Alquiler, Sueldo, Internet, Streaming…').fill('Internet');
   await page.getByLabel('Monto', { exact: true }).fill('30');
-  await page.getByLabel('Cuenta').selectOption({ label: 'Banesco · USD' });
+  await page.getByRole('dialog').getByLabel('Cuenta').selectOption({ label: 'Banesco · USD' });
   await page.getByLabel('Categoría').selectOption({ label: '💡 Servicios' });
   const today = new Date();
   const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -258,7 +303,7 @@ await step('Recurrente: registrar manual y automático', async () => {
   await page.getByRole('button', { name: /Nuevo recurrente/ }).click();
   await page.getByPlaceholder('Ej. Alquiler, Sueldo, Internet, Streaming…').fill('Gimnasio');
   await page.getByLabel('Monto', { exact: true }).fill('25');
-  await page.getByLabel('Cuenta').selectOption({ label: 'Banesco · USD' });
+  await page.getByRole('dialog').getByLabel('Cuenta').selectOption({ label: 'Banesco · USD' });
   await page.getByLabel('Categoría').selectOption({ label: '🩺 Salud' });
   await page.getByLabel('Próxima fecha').fill(iso);
   await page.getByRole('dialog').getByRole('button', { name: 'Crear recurrente' }).click();
@@ -348,13 +393,76 @@ await step('Ajustes: tasa, moneda base y tema oscuro', async () => {
   await page.screenshot({ fullPage: true, path: `${outDir}/26-dashboard-dark.png` });
 });
 
-await step('Ocultar saldos', async () => {
+await step('Ocultar saldos en listas, resúmenes, gráficos y avisos', async () => {
   await page.getByRole('button', { name: 'Ocultar montos' }).click();
-  await page.waitForTimeout(300);
-  const dash = await page.locator('main').innerText();
-  assert.match(dash, /••••••/);
+  const main = page.getByRole('main');
+  const money = /(?:\$|Bs\.)\s*[-+]?\d/u;
+  for (const path of [
+    '/',
+    '/transactions',
+    '/analytics',
+    '/accounts',
+    '/budgets',
+    '/goals',
+    '/debts',
+    '/recurring',
+  ]) {
+    if (path !== '/') await go(path);
+    await main
+      .getByText('••••••', { exact: true })
+      .filter({ visible: true })
+      .first()
+      .waitFor({ timeout: 4000 });
+    assert.doesNotMatch(await main.textContent(), money, path);
+    assert.doesNotMatch(await main.ariaSnapshot(), money, path);
+  }
+  await go('/');
+  await page.getByRole('button', { name: /Notificaciones/ }).click();
+  await page.getByText('Recordatorios', { exact: true }).waitFor();
+  assert.doesNotMatch(await page.locator('header').innerText(), /\$\d/);
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Mostrar montos' }).click();
-  await page.waitForTimeout(200);
+  assert.match(await main.innerText(), money);
+});
+
+await step('Navegación móvil y gráficos de doce meses', async () => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.getByRole('button', { name: 'Más', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('link', { name: /Analíticas/ })
+    .click();
+  await page.getByRole('button', { name: 'Últimos 12 meses' }).click();
+  const chart = page.getByRole('group', { name: 'Ingresos y gastos' });
+  const bars = chart.getByRole('button');
+  await bars.last().focus();
+  assert.equal(await bars.count(), 12);
+  await bars.nth(10).hover();
+  const detail = chart.locator('button > span').filter({ hasText: 'Ingresos' });
+  const visibleDetails = () =>
+    detail.evaluateAll((items) => items.filter((item) => item.clientWidth > 1).length);
+  assert.equal(await visibleDetails(), 1);
+  await page.keyboard.press('Escape');
+  assert.equal(await visibleDetails(), 0);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  await page.getByRole('button', { name: 'Nuevo movimiento' }).click();
+  const dialog = page.getByRole('dialog');
+  const expense = dialog.getByRole('tab', { name: 'Gasto' });
+  await expense.focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(
+    await dialog.getByRole('tab', { name: 'Ingreso' }).getAttribute('aria-selected'),
+    'true',
+  );
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(
+    await page
+      .getByRole('button', { name: 'Nuevo movimiento' })
+      .evaluate((el) => el === document.activeElement),
+    true,
+  );
+  await page.setViewportSize({ width: 1440, height: 950 });
 });
 
 await step('Importar respaldo tras borrar todo', async () => {
@@ -363,7 +471,7 @@ await step('Importar respaldo tras borrar todo', async () => {
   await page.getByRole('button', { name: /Borrar todos mis datos/ }).click();
   await page.getByRole('button', { name: 'Sí, borrar todo' }).click();
   await page.waitForTimeout(700);
-  await page.getByText('Crea tu espacio financiero').waitFor();
+  await page.getByRole('heading', { name: 'Te damos la bienvenida' }).waitFor();
 
   // Volver a crear un estado mínimo para poder importar desde Ajustes
   await page.getByRole('button', { name: 'Empezar desde cero' }).click();

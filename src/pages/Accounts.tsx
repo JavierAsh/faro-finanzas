@@ -1,4 +1,4 @@
-import { Plus, Wallet } from 'lucide-react';
+import { ChevronDown, Pencil, Plus, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AccountIcon } from '../components/AccountIcon';
@@ -10,6 +10,7 @@ import { ACCOUNT_TYPES } from '../lib/constants';
 import {
   accountTransactionsCount,
   getAccountBalance,
+  netWorth,
   toBase,
   totalByCurrency,
 } from '../lib/finance';
@@ -38,14 +39,11 @@ export default function Accounts() {
   const active = state0.accounts.filter((a) => !a.archived);
   const archived = state0.accounts.filter((a) => a.archived);
 
-  const totalsByCurrency = useMemo(() => totalByCurrency(state0), [state0]);
-  const netTotal = useMemo(
-    () =>
-      state0.accounts
-        .filter((a) => !a.archived && a.includeInNetWorth)
-        .reduce((sum, a) => sum + toBase(getAccountBalance(a.id, state0), a.currency, state0), 0),
+  const totalsByCurrency = useMemo(
+    () => Object.entries(totalByCurrency(state0)).filter(([, value]) => Math.abs(value) > 0.004),
     [state0],
   );
+  const netTotal = useMemo(() => netWorth(state0), [state0]);
 
   const openNew = () => {
     setEditing(null);
@@ -59,32 +57,33 @@ export default function Accounts() {
   return (
     <div className="animate-fade-up space-y-5">
       {/* Resumen */}
-      <section className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div>
-          <div className="text-[11.5px] font-bold tracking-wide text-faint uppercase">
-            Patrimonio neto
-          </div>
-          <div className="mt-1 text-[30px] leading-none font-extrabold tracking-[-0.03em] text-text sm:text-[34px]">
-            <Money value={netTotal} currency={base} />
-          </div>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {Object.entries(totalsByCurrency)
-              .filter(([, value]) => Math.abs(value) > 0.004)
-              .map(([code, value]) => (
-                <span
+      <section className="hero-pattern card flex min-h-48 flex-col justify-center border-0 p-5 text-white sm:p-7">
+        <div className="min-w-0 wrap-anywhere">
+          <h2 className="text-sm font-bold">Patrimonio neto · {base}</h2>
+          <Money
+            value={netTotal}
+            currency={base}
+            className="mt-1 block text-3xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-4xl lg:text-5xl"
+          />
+          {totalsByCurrency.length > 0 && (
+            <dl
+              aria-label="Saldos de las cuentas activas por moneda"
+              className="mt-4 flex flex-wrap gap-2"
+            >
+              {totalsByCurrency.map(([code, value]) => (
+                <div
                   key={code}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-2.5 py-1 text-[11.5px] font-bold text-muted"
+                  className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 rounded-xl bg-navy/65 px-2 py-1.5 sm:gap-x-2 sm:px-3 sm:py-2"
                 >
-                  <span className="text-faint">{code}</span>
-                  <Money value={value} currency={code} className="font-extrabold text-text" />
-                </span>
+                  <dt className="text-xs font-bold">{code}</dt>
+                  <dd className="text-sm font-extrabold tabular-nums">
+                    <Money value={value} currency={code} showSymbol={false} />
+                  </dd>
+                </div>
               ))}
-          </div>
+            </dl>
+          )}
         </div>
-        <Button size="lg" onClick={openNew}>
-          <Plus className="h-4 w-4" strokeWidth={2.6} />
-          Nueva cuenta
-        </Button>
       </section>
 
       {state0.accounts.length === 0 ? (
@@ -102,91 +101,114 @@ export default function Accounts() {
         </div>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {active.map((a) => {
-              const balance = getAccountBalance(a.id, state0);
-              const converted = toBase(balance, a.currency, state0);
-              const meta = ACCOUNT_TYPES[a.type];
-              const txCount = accountTransactionsCount(a.id, state0);
-              return (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => openEdit(a)}
-                  className="card focus-ring group relative cursor-pointer p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-pop)] sm:p-5"
-                >
-                  <div className="flex items-start gap-3">
-                    <AccountIcon icon={a.icon} color={a.color} size="lg" />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[15px] leading-tight font-extrabold text-text">
-                        {a.name}
-                      </div>
-                      <div className="mt-1 text-[11.5px] font-bold text-faint">
-                        {meta.label} · {a.currency}
-                      </div>
-                    </div>
-                    <span
-                      className="rounded-full px-2 py-0.5 text-[10.5px] font-extrabold"
-                      style={{ backgroundColor: `${a.color}1f`, color: a.color }}
-                    >
-                      {a.currency}
+          <section className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-text">
+                Cuentas activas
+                <span className="rounded-lg bg-primary-soft px-2 py-1 text-xs font-bold text-primary">
+                  {active.length}
+                </span>
+              </h2>
+              <Button onClick={openNew}>
+                <Plus className="size-4" />
+                Nueva cuenta
+              </Button>
+            </div>
+            {active.some((a) => !a.includeInNetWorth) && totalsByCurrency.length > 0 && (
+              <p className="text-sm font-medium text-muted">
+                Los saldos por moneda incluyen las cuentas fuera del patrimonio.
+              </p>
+            )}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {active.map((a) => {
+                const balance = getAccountBalance(a.id, state0);
+                const converted = toBase(balance, a.currency, state0);
+                const meta = ACCOUNT_TYPES[a.type];
+                const txCount = accountTransactionsCount(a.id, state0);
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => openEdit(a)}
+                    className="card focus-ring group flex min-w-0 cursor-pointer flex-col gap-4 p-4 text-left wrap-anywhere transition hover:border-primary/50 hover:shadow-[var(--shadow-pop)] sm:p-5"
+                  >
+                    <span className="flex items-center gap-3">
+                      <AccountIcon icon={a.icon} color={a.color} size="lg" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-base leading-tight font-extrabold tracking-tight text-text">
+                          <span className="sr-only">Editar cuenta </span>
+                          {a.name}
+                        </span>
+                        <span className="mt-1 block text-xs font-semibold text-muted">
+                          {meta.label} · {a.currency}
+                        </span>
+                      </span>
+                      <Pencil
+                        aria-hidden="true"
+                        className="h-4 w-4 shrink-0 text-faint transition-colors group-hover:text-primary group-focus-visible:text-primary"
+                      />
                     </span>
-                  </div>
 
-                  <div className="mt-5">
-                    <div className="text-[11px] font-bold tracking-wide text-faint uppercase">
-                      Saldo actual
-                    </div>
-                    <Money
-                      value={balance}
-                      currency={a.currency}
-                      className={cn(
-                        'mt-0.5 block truncate text-[26px] leading-tight font-extrabold tracking-[-0.03em]',
-                        balance < 0 ? 'text-danger' : 'text-text',
-                      )}
-                    />
-                    <div className="mt-1.5 flex items-center justify-between text-[11.5px] font-semibold text-muted">
-                      {a.currency !== base ? (
-                        <span>
+                    <span>
+                      <span className="text-xs font-semibold text-muted">Saldo actual</span>
+                      <Money
+                        value={balance}
+                        currency={a.currency}
+                        className={cn(
+                          'mt-1 block text-2xl leading-tight font-extrabold tracking-tight tabular-nums',
+                          balance < 0 ? 'text-danger' : 'text-text',
+                        )}
+                      />
+                      {a.currency !== base && (
+                        <span className="mt-1 block text-xs font-semibold text-muted tabular-nums">
                           ≈ <Money value={converted} currency={base} />
                         </span>
-                      ) : (
-                        <span>
-                          {a.includeInNetWorth ? 'En tu patrimonio' : 'Fuera del patrimonio'}
-                        </span>
                       )}
-                      <span className="text-faint">
+                    </span>
+                    <span className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs font-semibold text-muted">
+                      <span>
+                        {a.includeInNetWorth ? 'En tu patrimonio' : 'Fuera del patrimonio'}
+                      </span>
+                      <span>
                         {txCount} movimiento{txCount === 1 ? '' : 's'}
                       </span>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
+                    </span>
+                  </button>
+                );
+              })}
 
-            <button
-              type="button"
-              onClick={openNew}
-              className="focus-ring flex min-h-[164px] cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border border-dashed border-border bg-surface/40 p-5 text-muted transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary"
-            >
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-2">
-                <Plus className="h-5 w-5" />
-              </span>
-              <span className="text-[13px] font-extrabold">Agregar cuenta</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={openNew}
+                className="card focus-ring flex min-h-24 cursor-pointer items-center justify-center gap-3 border-dashed border-primary/40 bg-primary-soft/40 p-5 text-primary shadow-none transition-colors hover:border-primary hover:bg-primary-soft sm:flex-col sm:gap-2"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-soft">
+                  <Plus aria-hidden="true" className="h-5 w-5" />
+                </span>
+                <span className="text-sm font-extrabold">Agregar cuenta</span>
+              </button>
+            </div>
+          </section>
 
           {archived.length > 0 && (
             <section className="space-y-3">
               <button
                 type="button"
                 onClick={() => setShowArchived((v) => !v)}
-                className="cursor-pointer text-[12.5px] font-extrabold text-muted transition-colors hover:text-primary"
+                aria-expanded={showArchived}
+                className="focus-ring flex min-h-11 cursor-pointer items-center gap-2 rounded-xl text-sm font-bold text-muted transition-colors hover:text-primary"
               >
                 {showArchived ? 'Ocultar' : 'Mostrar'} cuentas archivadas ({archived.length})
+                <ChevronDown
+                  aria-hidden="true"
+                  className={cn(
+                    'h-4 w-4 shrink-0 transition-transform',
+                    showArchived && 'rotate-180',
+                  )}
+                />
               </button>
               {showArchived && (
-                <div className="grid animate-fade-in gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid animate-fade-in grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   {archived.map((a) => {
                     const balance = getAccountBalance(a.id, state0);
                     return (
@@ -194,19 +216,22 @@ export default function Accounts() {
                         key={a.id}
                         type="button"
                         onClick={() => openEdit(a)}
-                        className="card focus-ring flex cursor-pointer items-center gap-3.5 p-4 text-left opacity-70 transition-all hover:opacity-100"
+                        className="card focus-ring flex min-w-0 cursor-pointer flex-wrap items-center gap-3 p-4 text-left wrap-anywhere transition-colors hover:border-primary/50"
                       >
                         <AccountIcon icon={a.icon} color={a.color} size="md" />
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm font-extrabold text-text">{a.name}</div>
-                          <div className="text-[11px] font-semibold text-muted">
+                        <span className="min-w-0 grow basis-28">
+                          <span className="block text-sm font-extrabold text-text">
+                            <span className="sr-only">Editar cuenta </span>
+                            {a.name}
+                          </span>
+                          <span className="text-xs font-semibold text-muted">
                             Archivada · {a.currency}
-                          </div>
-                        </div>
+                          </span>
+                        </span>
                         <Money
                           value={balance}
                           currency={a.currency}
-                          className="shrink-0 text-[14px] font-extrabold text-muted"
+                          className="text-sm font-extrabold text-muted tabular-nums"
                         />
                       </button>
                     );

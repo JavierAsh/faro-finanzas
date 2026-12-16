@@ -9,7 +9,7 @@ import { AccountIcon } from './AccountIcon';
 import { Button } from './ui/Button';
 import { ColorPicker, Field, Toggle } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
-import { Modal } from './ui/Modal';
+import { Modal, revealFormError } from './ui/Modal';
 
 const ACCOUNT_TYPE_KEYS = Object.keys(ACCOUNT_TYPES) as AccountType[];
 
@@ -278,7 +278,11 @@ function AccountForm({
           </div>
 
           {error && (
-            <div className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger">
+            <div
+              role="alert"
+              ref={revealFormError}
+              className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger"
+            >
               {error}
             </div>
           )}
@@ -289,7 +293,7 @@ function AccountForm({
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
         onConfirm={() => {
-          if (account) {
+          if (account && txCount === 0) {
             const ok = deleteAccount(account.id);
             if (ok) {
               toast('Cuenta eliminada.', 'info');

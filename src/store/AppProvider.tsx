@@ -325,7 +325,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const dark = theme === 'dark' || (theme === 'system' && media.matches);
       document.documentElement.classList.toggle('dark', dark);
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', dark ? '#070f1e' : '#f5f3ee');
+      if (meta) meta.setAttribute('content', dark ? '#091326' : '#f5f8fd');
     };
     apply();
     if (theme === 'system') {

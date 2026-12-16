@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '../../lib/utils';
 
@@ -22,6 +22,13 @@ const sizeCls: Record<NonNullable<ModalProps['size']>, string> = {
   xl: 'sm:max-w-3xl',
 };
 
+// Los avisos de validación pueden aparecer fuera de la parte visible del formulario.
+export function revealFormError(element: HTMLElement | null) {
+  if (!element) return;
+  // Espera a que el navegador recalcule el desplazamiento tras insertar el aviso.
+  requestAnimationFrame(() => element.scrollIntoView({ block: 'nearest' }));
+}
+
 export function Modal({
   open,
   onClose,
@@ -33,53 +40,42 @@ export function Modal({
   hideClose,
 }: ModalProps) {
   const titleId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    // Enfoca el primer campo del modal (o el panel) al abrir, sin autoFocus.
-    const frame = requestAnimationFrame(() => {
-      const panel = panelRef.current;
-      if (!panel) return;
-      const field = panel.querySelector<HTMLElement>(
+  // El diálogo nativo limita el foco al panel superior y lo devuelve al cerrar.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    dialog.showModal();
+    if (window.matchMedia('(pointer: fine)').matches) {
+      const field = dialog.querySelector<HTMLElement>(
         'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])',
       );
-      (field ?? panel).focus({ preventScroll: true });
-    });
-
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [open, onClose]);
+      field?.focus({ preventScroll: true });
+    }
+    return () => dialog.close();
+  }, [open]);
 
   if (!open) return null;
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none items-end justify-center overflow-hidden bg-transparent text-text open:flex backdrop:bg-navy/40 backdrop:backdrop-blur-[3px] sm:items-center sm:p-4"
       aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!hideClose) onClose();
+      }}
     >
       <div
-        className="animate-fade-in absolute inset-0 bg-black/55 backdrop-blur-[3px]"
-        onClick={onClose}
+        className="absolute inset-0"
+        onClick={hideClose ? undefined : onClose}
         aria-hidden="true"
       />
       <div
-        ref={panelRef}
-        tabIndex={-1}
         className={cn(
-          'animate-sheet-in relative flex max-h-[93dvh] w-full flex-col overflow-hidden rounded-t-[1.75rem] border border-border bg-surface shadow-[var(--shadow-pop)] outline-none sm:max-h-[88dvh] sm:rounded-[1.75rem]',
+          'animate-sheet-in relative flex max-h-[93dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-border bg-surface shadow-[var(--shadow-pop)] outline-none sm:max-h-[88dvh] sm:rounded-3xl',
           sizeCls[size],
         )}
       >
@@ -105,14 +101,16 @@ export function Modal({
             </button>
           )}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 sm:px-6">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6">
+          {children}
+        </div>
         {footer && (
-          <div className="shrink-0 border-t border-border bg-surface px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6">
+          <div className="modal-footer shrink-0 border-t border-border bg-surface px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6">
             {footer}
           </div>
         )}
       </div>
-    </div>,
+    </dialog>,
     document.body,
   );
 }

@@ -15,11 +15,7 @@ interface FieldProps {
 export function Field({ label, hint, error, className, children, htmlFor }: FieldProps) {
   return (
     <label className={cn('block', className)} htmlFor={htmlFor}>
-      {label && (
-        <span className="mb-1.5 block text-[12.5px] font-bold tracking-wide text-muted">
-          {label}
-        </span>
-      )}
+      {label && <span className="mb-2 block text-sm font-bold text-text">{label}</span>}
       {children}
       {error ? (
         <span className="mt-1 block text-xs font-semibold text-danger">{error}</span>
@@ -41,6 +37,8 @@ interface SegmentedOption<T extends string> {
 
 interface SegmentedProps<T extends string> {
   options: SegmentedOption<T>[];
+  label?: string;
+  panelId?: string;
   value: T;
   onChange: (value: T) => void;
   className?: string;
@@ -49,27 +47,49 @@ interface SegmentedProps<T extends string> {
 
 export function Segmented<T extends string>({
   options,
+  label,
+  panelId,
   value,
   onChange,
   className,
   size = 'md',
 }: SegmentedProps<T>) {
   return (
-    <div className={cn('flex w-full rounded-2xl bg-surface-2 p-1', className)} role="tablist">
-      {options.map((opt) => {
+    <div
+      className={cn('flex w-full rounded-2xl bg-surface-2 p-1', className)}
+      role="tablist"
+      aria-label={label}
+    >
+      {options.map((opt, i) => {
         const active = opt.value === value;
         return (
           <button
             key={opt.value}
             type="button"
             role="tab"
+            id={panelId && `${panelId}-${opt.value}`}
+            aria-controls={panelId}
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
+            onKeyDown={(e) => {
+              const index = {
+                ArrowLeft: (i + options.length - 1) % options.length,
+                ArrowRight: (i + 1) % options.length,
+                Home: 0,
+                End: options.length - 1,
+              }[e.key];
+              if (index === undefined) return;
+              e.preventDefault();
+              const tabs = e.currentTarget.parentElement?.querySelectorAll('button');
+              tabs?.[index].focus();
+              onChange(options[index].value);
+            }}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'focus-ring flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl font-bold transition-all duration-150',
+              'focus-ring flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl font-bold transition duration-150',
               size === 'sm' ? 'h-8 px-2 text-[12.5px]' : 'h-10 px-3 text-[13.5px]',
               active
-                ? 'bg-surface text-text shadow-[0_1px_2px_rgba(16,24,40,0.08),0_4px_12px_-6px_rgba(16,24,40,0.18)]'
+                ? 'bg-surface text-primary shadow-[0_1px_2px_rgba(16,24,40,0.08),0_4px_12px_-6px_rgba(16,24,40,0.18)]'
                 : 'text-muted hover:text-text',
             )}
           >
@@ -116,12 +136,12 @@ export function Toggle({ checked, onChange, label, description, disabled, hideTe
         onClick={() => onChange(!checked)}
         className={cn(
           'focus-ring relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50',
-          checked ? 'bg-primary' : 'bg-surface-3',
+          checked ? 'bg-primary' : 'bg-faint',
         )}
       >
         <span
           className={cn(
-            'absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow-[0_2px_6px_rgba(16,24,40,0.25)] transition-transform duration-200',
+            'absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-primary-fg shadow-[0_2px_6px_rgba(16,24,40,0.25)] transition-transform duration-200',
             checked && 'translate-x-5',
           )}
         />
@@ -133,6 +153,7 @@ export function Toggle({ checked, onChange, label, description, disabled, hideTe
 /* ------------------------------- ProgressBar ------------------------------- */
 
 interface ProgressBarProps {
+  label?: string;
   value: number;
   color?: string;
   trackClassName?: string;
@@ -141,6 +162,7 @@ interface ProgressBarProps {
 }
 
 export function ProgressBar({
+  label = 'Progreso',
   value,
   color,
   trackClassName,
@@ -153,6 +175,7 @@ export function ProgressBar({
       className={cn('w-full overflow-hidden rounded-full bg-surface-2', trackClassName, className)}
       style={{ height }}
       role="progressbar"
+      aria-label={label}
       aria-valuenow={Math.round(pct)}
       aria-valuemin={0}
       aria-valuemax={100}

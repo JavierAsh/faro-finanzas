@@ -10,7 +10,7 @@ import type { Frequency, Recurring } from '../types';
 import { Button } from './ui/Button';
 import { Field, Segmented, Toggle } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
-import { Modal } from './ui/Modal';
+import { Modal, revealFormError } from './ui/Modal';
 
 export function RecurringModal({
   open,
@@ -311,7 +311,11 @@ function RecurringForm({
             </div>
 
             {error && (
-              <div className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger">
+              <div
+                role="alert"
+                ref={revealFormError}
+                className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-danger"
+              >
                 {error}
               </div>
             )}

@@ -82,12 +82,10 @@ export function monthLongLabel(date: Date): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-export function daysUntil(iso: string): number {
+export function daysUntil(iso: string, today = new Date()): number {
   const d = parseDateSafe(iso);
   if (!d) return 0;
-  const today = new Date();
-  const startToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  return differenceInCalendarDays(d, startToday);
+  return differenceInCalendarDays(d, today);
 }
 
 export function advanceRecurringDate(
@@ -246,12 +244,7 @@ export function toBase(amount: number, currency: string, data: AppData): number 
 }
 
 export function netWorth(data: AppData): number {
-  let total = 0;
-  for (const a of data.accounts) {
-    if (a.archived || !a.includeInNetWorth) continue;
-    total += toBase(getAccountBalance(a.id, data), a.currency, data);
-  }
-  return roundTo(total, 2);
+  return financialSummary(data).net;
 }
 
 export function totalByCurrency(
@@ -278,7 +271,7 @@ export function financialSummary(data: AppData) {
   let liquid = 0;
   let debt = 0;
   for (const a of data.accounts) {
-    if (a.archived) continue;
+    if (a.archived || !a.includeInNetWorth) continue;
     const bal = toBase(getAccountBalance(a.id, data), a.currency, data);
     if (bal < 0) debt += bal;
     else liquid += bal;
@@ -550,12 +543,13 @@ export interface AlertItem {
 
 export function alertsFor(data: AppData, now = new Date()): AlertItem[] {
   const alerts: AlertItem[] = [];
-  const currencies = data.settings.currencies;
+  const amountLabel = (amount: number, currency: string) =>
+    data.settings.hideBalances ? '••••••' : formatMoney(amount, currency, data.settings.currencies);
 
   // Recurrentes
   for (const r of data.recurring) {
     if (!r.active) continue;
-    const diff = daysUntil(r.nextDate);
+    const diff = daysUntil(r.nextDate, now);
     if (diff < 0 || (diff === 0 && !r.autoPost) || r.autoPost === false) {
       if (diff <= 7) {
         alerts.push({
@@ -564,10 +558,10 @@ export function alertsFor(data: AppData, now = new Date()): AlertItem[] {
           title: `${r.type === 'income' ? 'Cobro' : 'Pago'} recurrente: ${r.name}`,
           subtitle:
             diff < 0
-              ? `Vencido hace ${Math.abs(diff)} día${Math.abs(diff) === 1 ? '' : 's'} · ${formatMoney(r.amount, r.currency, currencies)}`
+              ? `Vencido hace ${Math.abs(diff)} día${Math.abs(diff) === 1 ? '' : 's'} · ${amountLabel(r.amount, r.currency)}`
               : diff === 0
-                ? `Vence hoy · ${formatMoney(r.amount, r.currency, currencies)}`
-                : `En ${diff} día${diff === 1 ? '' : 's'} · ${formatMoney(r.amount, r.currency, currencies)}`,
+                ? `Vence hoy · ${amountLabel(r.amount, r.currency)}`
+                : `En ${diff} día${diff === 1 ? '' : 's'} · ${amountLabel(r.amount, r.currency)}`,
           to: '/recurring',
         });
       }
@@ -578,9 +572,9 @@ export function alertsFor(data: AppData, now = new Date()): AlertItem[] {
   for (const d of data.debts) {
     const remaining = debtRemaining(d);
     if (remaining <= 0 || !d.dueDate) continue;
-    const diff = daysUntil(d.dueDate);
+    const diff = daysUntil(d.dueDate, now);
     if (diff > 7) continue;
-    const amount = formatMoney(remaining, d.currency, currencies);
+    const amount = amountLabel(remaining, d.currency);
     alerts.push({
       id: `debt-${d.id}`,
       tone: diff < 0 ? 'danger' : 'warning',
@@ -599,12 +593,14 @@ export function alertsFor(data: AppData, now = new Date()): AlertItem[] {
     if (pct >= 85) {
       alerts.push({
         id: `budget-${b.id}`,
-        tone: pct >= 100 ? 'danger' : 'warning',
+        tone: spent > b.limit ? 'danger' : 'warning',
         title: `Presupuesto de ${cat.name}`,
         subtitle:
-          pct >= 100
-            ? `Excedido (${Math.round(pct)}%) · ${formatMoney(spent - b.limit, b.currency, currencies)} de más`
-            : `Usado al ${Math.round(pct)}% · quedan ${formatMoney(b.limit - spent, b.currency, currencies)}`,
+          spent === b.limit
+            ? 'Límite alcanzado (100%)'
+            : spent > b.limit
+              ? `Excedido (${Math.round(pct)}%) · ${amountLabel(spent - b.limit, b.currency)} de más`
+              : `Usado al ${Math.round(pct)}% · quedan ${amountLabel(b.limit - spent, b.currency)}`,
         to: '/budgets',
       });
     }

@@ -2,6 +2,7 @@ import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/utils';
 import { useApp } from '../../store/AppProvider';
+import { Logo } from '../Logo';
 import { Button } from './Button';
 import { Modal } from './Modal';
 
@@ -111,12 +112,12 @@ export function ToastViewport() {
             <Icon
               className={cn(
                 'mt-0.5 h-[18px] w-[18px] shrink-0',
-                t.type === 'success' && 'text-primary',
+                t.type === 'success' && 'text-positive',
                 t.type === 'error' && 'text-danger',
                 t.type === 'info' && 'text-info',
               )}
             />
-            <span className="flex-1 leading-snug">{t.message}</span>
+            <span className="min-w-0 flex-1 leading-snug wrap-anywhere">{t.message}</span>
             <button
               type="button"
               aria-label="Cerrar notificación"
@@ -137,7 +138,7 @@ export function ToastViewport() {
 export function SplashScreen({ label = 'Cargando tus finanzas…' }: { label?: string }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-bg">
-      <img src="/favicon.svg" alt="Marea" className="h-16 w-16 animate-pulse-soft rounded-2xl" />
+      <Logo compact imgClassName="size-16 animate-pulse-soft" />
       <div className="flex items-center gap-2 text-sm font-bold text-muted">
         <span className="h-4 w-4 animate-spinner rounded-full border-2 border-border border-t-primary" />
         {label}

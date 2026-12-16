@@ -1,10 +1,12 @@
 import { CloudOff, Home } from 'lucide-react';
-import { lazy } from 'react';
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { lazy, useLayoutEffect } from 'react';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { Button } from './components/ui/Button';
 import { SplashScreen, ToastViewport } from './components/ui/Feedback';
+import { authCallbackError } from './lib/supabase';
 import AuthPage from './pages/AuthPage';
+import Landing from './pages/Landing';
 import Onboarding from './pages/Onboarding';
 import { AppProvider, useApp } from './store/AppProvider';
 
@@ -71,9 +73,27 @@ function CloudErrorScreen() {
 
 function AppRoutes() {
   const { state, loading, cloudEnabled, user, authReady, cloudLoadError } = useApp();
+  const { pathname, hash, search } = useLocation();
+  const waiting = loading || (cloudEnabled && !authReady);
+  const visitor = cloudEnabled ? !user : !state;
 
-  if (loading || (cloudEnabled && !authReady)) {
+  useLayoutEffect(() => {
+    if (waiting || !visitor) return;
+    const section = pathname === '/' && hash && document.getElementById(hash.slice(1));
+    if (section) section.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [waiting, visitor, pathname, hash]);
+
+  if (waiting) {
     return <SplashScreen />;
+  }
+
+  if (visitor && pathname === '/') {
+    // Los errores de acceso vuelven al origen, donde ahora vive la portada.
+    if (cloudEnabled && authCallbackError(search, hash)) {
+      return <Navigate to={{ pathname: '/acceso', search, hash }} replace />;
+    }
+    return <Landing />;
   }
 
   if (cloudEnabled && !user) {
@@ -105,6 +125,9 @@ function AppRoutes() {
   return (
     <>
       <Routes>
+        <Route path="acceso" element={<Navigate to="/" replace />} />
+        <Route path="registro" element={<Navigate to="/" replace />} />
+        <Route path="empezar" element={<Navigate to="/" replace />} />
         <Route element={<AppShell />}>
           <Route index element={<Dashboard />} />
           <Route path="transactions" element={<Transactions />} />
