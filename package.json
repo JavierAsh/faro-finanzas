@@ -3,6 +3,9 @@
   "private": true,
   "version": "1.0.0-beta.1",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "description": "Faro — Finanzas personales para Venezuela (PWA)",
   "license": "MIT",
   "homepage": "https://github.com/JavierAsh/faro-finanzas#readme",

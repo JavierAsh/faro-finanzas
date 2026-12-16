@@ -1,7 +1,10 @@
 # Faro — Finanzas personales para Venezuela
 
 [![Versión](https://img.shields.io/github/v/release/JavierAsh/faro-finanzas?include_prereleases&label=versi%C3%B3n&color=0E9F6E)](https://github.com/JavierAsh/faro-finanzas/releases)
+[![CI](https://github.com/JavierAsh/faro-finanzas/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JavierAsh/faro-finanzas/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/JavierAsh/faro-finanzas/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/JavierAsh/faro-finanzas/actions/workflows/codeql.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-yellow.svg)](LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-bienvenidos-brightgreen.svg)](CONTRIBUTING.md)
 [![Demo](https://img.shields.io/badge/demo-faro--finanzas--chi.vercel.app-000?logo=vercel)](https://faro-finanzas-chi.vercel.app)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev)
@@ -28,6 +31,7 @@
 - [Despliegue](#despliegue)
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Desarrollo con agentes](#desarrollo-con-agentes)
+- [Comunidad y gobernanza](#comunidad-y-gobernanza)
 - [Contribuir](#contribuir)
 - [Seguridad](#seguridad)
 - [Licencia](#licencia)
@@ -146,6 +150,15 @@ npm run test:e2e
 
 Requisitos para E2E: servidor en `http://localhost:5173` (o `BASE_URL`) y navegadores de Playwright instalados (`npx playwright install chromium`). Variables opcionales: `BASE_URL`, `SHOT_DIR` (por defecto `screenshots/`) y `CHROMIUM_PATH`.
 
+### Integración continua
+
+Cada push a `main` y cada pull request ejecutan GitHub Actions:
+
+- **CI** (`.github/workflows/ci.yml`): `npm ci`, typecheck, build, verificación de artefactos PWA y suite E2E completa con Chromium.
+- **CodeQL** (`.github/workflows/codeql.yml`): análisis estático de seguridad para JavaScript/TypeScript en pushes, PRs y semanalmente.
+- **Dependabot** (`.github/dependabot.yml`): actualizaciones semanales agrupadas de dependencias npm y GitHub Actions.
+- **Vercel**: preview por rama/PR y despliegue a producción al mergear en `main`.
+
 ## Versionado y releases
 
 Faro sigue [Semantic Versioning](https://semver.org/lang/es/). Durante la fase beta las versiones usan el sufijo `-beta.N` (actualmente **`1.0.0-beta.1`**).
@@ -188,6 +201,12 @@ Alternativas de hosting: cualquier plataforma que sirva una SPA con fallback a `
 ```text
 faro-finanzas/
 ├─ .agents/                  README y skills locales de agentes (skills ignoradas por git)
+├─ .github/
+│  ├─ ISSUE_TEMPLATE/        Formularios de bug y solicitud de funcionalidad
+│  ├─ workflows/             CI (typecheck, build, E2E) y CodeQL
+│  ├─ CODEOWNERS             Revisión automática del mantenedor
+│  ├─ dependabot.yml         Actualizaciones semanales de npm y Actions
+│  └─ pull_request_template.md
 ├─ .opencode/                Configuración de OpenCode: permisos y agentes del proyecto
 │  ├─ opencode.json          Permisos totales + agente por defecto `faro`
 │  └─ agents/
@@ -206,8 +225,15 @@ faro-finanzas/
 │  ├─ store/AppProvider.tsx  Estado global, acciones CRUD, auth y sincronización
 │  ├─ App.tsx                Rutas y flujo auth/onboarding
 │  └─ index.css              Tailwind + tokens de tema claro/oscuro
-├─ CHANGELOG.md              Historial de versiones
+├─ CHANGELOG.md              Historial de versiones (Keep a Changelog)
+├─ CODE_OF_CONDUCT.md        Contributor Covenant 2.1
+├─ CONTRIBUTING.md           Guía de contribución
+├─ SECURITY.md               Política de reporte de vulnerabilidades
+├─ SUPPORT.md                Canales de ayuda
 ├─ LICENSE                   Licencia MIT
+├─ .editorconfig             Estilo de edición consistente
+├─ .gitattributes            Normalización de finales de línea
+├─ .nvmrc                    Versión recomendada de Node (22)
 ├─ vite.config.ts            Vite + PWA + versión inyectada
 └─ vercel.json               Rewrite SPA para Vercel
 ```
@@ -224,32 +250,41 @@ El repositorio está preparado para desarrollo asistido por agentes (OpenCode y 
 
 Los servidores MCP (Supabase, Vercel) se configuran a nivel global de OpenCode y no se versionan en este repositorio.
 
+## Comunidad y gobernanza
+
+Faro se desarrolla en abierto y agradece todo tipo de contribuciones. Estos son los documentos y canales del proyecto:
+
+| Documento / canal | Para qué sirve |
+| --- | --- |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Cómo preparar el entorno, convenciones de commits, pruebas y proceso de pull requests. |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1: esperamos un ambiente respetuoso e inclusivo. |
+| [SECURITY.md](SECURITY.md) | Cómo reportar vulnerabilidades de forma privada y qué está dentro del alcance. |
+| [SUPPORT.md](SUPPORT.md) | Dónde pedir ayuda según el tipo de consulta. |
+| [CHANGELOG.md](CHANGELOG.md) | Historial de cambios por versión (Keep a Changelog). |
+| [Issues](https://github.com/JavierAsh/faro-finanzas/issues) | Bugs y propuestas con plantillas estructuradas. |
+| [Discussions](https://github.com/JavierAsh/faro-finanzas/discussions) | Preguntas, ideas y conversación general. |
+| [Releases](https://github.com/JavierAsh/faro-finanzas/releases) | Versiones beta publicadas con notas. |
+
+El proyecto sigue un modelo de mantenedor único ([@JavierAsh](https://github.com/JavierAsh)): los cambios externos entran por pull requests revisados y con CI en verde. Los PRs se integran con **squash merge** y las ramas se eliminan automáticamente.
+
 ## Contribuir
 
-¡Las contribuciones son bienvenidas! Para mantener la calidad del proyecto:
+¡Las contribuciones son bienvenidas! El proceso completo está en **[CONTRIBUTING.md](CONTRIBUTING.md)**; en resumen:
 
-1. Abre un **issue** antes de cambios grandes para discutir el enfoque (o toma un issue existente).
-2. Haz un **fork** y crea una rama descriptiva: `feat/nombre-corto`, `fix/nombre-corto`, `docs/...`.
-3. Sigue las convenciones de [`AGENTS.md`](AGENTS.md) (interfaz en español, tokens de Tailwind, TypeScript estricto, redondeo a 2 decimales).
-4. Usa **Conventional Commits** en tus commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`…).
-5. Verifica antes de abrir el PR:
-   ```bash
-   npm run typecheck
-   npm run build
-   npm run dev:local -- --port 5173 --strictPort   # en otra terminal
-   npm run test:e2e
-   ```
-6. Si el cambio es visible para el usuario, añade una entrada en `CHANGELOG.md` bajo `[Unreleased]` y actualiza la documentación si aplica. No cambies la versión ni crees releases en un PR normal.
-7. Abre el **pull request** describiendo el problema, la solución, cómo probarlo y capturas si hay cambios visuales.
-
-Las ramas y PRs generan automáticamente un preview en Vercel para revisar los cambios antes de mergear.
+1. Abre un **issue** antes de cambios grandes (o toma un issue con `good first issue` / `help wanted`).
+2. Haz un **fork**, crea una rama descriptiva (`feat/...`, `fix/...`, `docs/...`) y sigue las convenciones de [`AGENTS.md`](AGENTS.md).
+3. Usa **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`…).
+4. Verifica con `npm run typecheck`, `npm run build` y `npm run test:e2e` antes de abrir el PR.
+5. Si el cambio es visible, añade una entrada en `CHANGELOG.md` bajo `[Unreleased]`; no cambies la versión en un PR normal.
+6. Completa la [plantilla de pull request](.github/pull_request_template.md). El CI debe estar en verde y Vercel generará un preview automático.
 
 ## Seguridad
 
 - **Nunca** subas `.env`, `.env.local`, `.vercel/` ni credenciales a un commit o issue.
 - La `VITE_SUPABASE_ANON_KEY` es pública por diseño (viaja al cliente); protege tus datos con RLS. **Nunca** uses la `service_role` key en el cliente ni la compartas.
 - La app no envía datos a terceros más allá de las consultas a Supabase (si lo configuras) y a `ve.dolarapi.com` para las tasas oficiales.
-- Para reportar una vulnerabilidad, usa el canal privado de **GitHub Security Advisories** del repositorio en lugar de abrir un issue público con detalles explotables.
+- **Reporte de vulnerabilidades:** sigue el proceso privado de [SECURITY.md](SECURITY.md) usando [GitHub Security Advisories](https://github.com/JavierAsh/faro-finanzas/security/advisories/new). No abras issues públicos con detalles explotables.
+- El repositorio tiene activadas las alertas de Dependabot, actualizaciones de seguridad automatizadas, secret scanning y push protection.
 
 ## Licencia
 

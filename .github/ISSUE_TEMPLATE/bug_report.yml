@@ -1,0 +1,70 @@
+name: Reporte de bug
+description: Reporta un comportamiento inesperado en Faro
+title: '[Bug]: '
+labels: ['bug', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por tomarte el tiempo de reportar un bug. Antes de continuar, busca si ya existe un issue similar.
+
+        **Importante:** no incluyas correos, contraseñas, claves, datos reales de cuentas ni capturas con información personal. Para vulnerabilidades de seguridad usa el reporte privado enlazado abajo.
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción del problema
+      description: ¿Qué pasó y qué esperabas que pasara?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. Ir a ...
+        2. Hacer clic en ...
+        3. Ver el error ...
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Entorno donde ocurre
+      options:
+        - Local (npm run dev)
+        - Local (npm run dev:local)
+        - Producción (faro-finanzas-chi.vercel.app)
+        - PWA instalada (Android / iOS / escritorio)
+        - Otro
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Faro
+      description: La encuentras en Ajustes → Acerca de o en la pantalla de acceso.
+      placeholder: 'v1.0.0-beta.1'
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Navegador y sistema operativo
+      placeholder: 'Chrome 143 / Android 16; Safari / iOS 19; Firefox / escritorio; etc.'
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, consola o capturas (opcional)
+      description: Pega errores de consola o adjunta capturas sin datos sensibles.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Lista de verificación
+      options:
+        - label: Busqué issues existentes y no encontré uno igual.
+          required: true
+        - label: El reporte no contiene secretos, correos ni datos personales.
+          required: true

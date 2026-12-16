@@ -1,0 +1,63 @@
+name: Solicitud de funcionalidad
+description: Propón una idea, mejora o nueva capacidad para Faro
+title: '[Feature]: '
+labels: ['enhancement', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por proponer una mejora. Describe el problema antes que la solución: así podemos evaluar el mejor enfoque juntos.
+  - type: textarea
+    id: problem
+    attributes:
+      label: ¿Qué problema o necesidad resuelve?
+      description: Explica el contexto o la limitación actual.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solución propuesta
+      description: ¿Cómo imaginas la funcionalidad o el cambio?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas (opcional)
+      description: ¿Otras formas de resolverlo o proyectos de referencia?
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área del proyecto
+      options:
+        - Inicio
+        - Movimientos
+        - Cuentas
+        - Presupuestos
+        - Metas
+        - Deudas y cobros
+        - Analíticas
+        - Recurrentes
+        - Categorías
+        - Ajustes / Datos
+        - PWA / Rendimiento
+        - Accesibilidad / Diseño
+        - Documentación / DevEx
+        - Otra
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto adicional (opcional)
+      description: Capturas, referencias o detalles técnicos que ayuden a entender la idea.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Lista de verificación
+      options:
+        - label: Busqué issues existentes y no encontré una propuesta igual.
+          required: true
+        - label: Esta propuesta no incluye secretos ni datos personales.
+          required: true

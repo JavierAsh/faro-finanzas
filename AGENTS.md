@@ -9,6 +9,7 @@ Contexto persistente para cualquier agente que trabaje en este repositorio. Apli
 - **Despliegue:** Vercel (producción en https://faro-finanzas-chi.vercel.app), conectado a GitHub (`JavierAsh/faro-finanzas`). Cada push a `main` despliega producción; las ramas y PRs generan previews.
 - **Supabase:** proyecto `kczuenvofhcdlqatmwam`; tabla `public.faro_states` (un documento JSON por usuario con RLS). El esquema está en `supabase/schema.sql`.
 - **Versión:** definida en `package.json` (actualmente `1.0.0-beta.1`) y disponible en la app como `__APP_VERSION__` (`src/lib/version.ts`). Versionado SemVer con sufijo `-beta.N` durante la beta.
+- **Open source:** licencia MIT; guías en `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` y `SUPPORT.md`; plantillas en `.github/`; CI en GitHub Actions (`ci.yml`: typecheck + build + E2E; `codeql.yml`: análisis de seguridad) y Dependabot semanal. Los PRs se integran con squash merge y CI en verde.
 
 ## Comandos
 

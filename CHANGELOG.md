@@ -8,6 +8,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Añadido
 
+- Repositorio preparado como proyecto open source: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md`, `SUPPORT.md`, plantillas de issues y PR, `CODEOWNERS`, CI con GitHub Actions (typecheck, build, E2E y CodeQL), Dependabot, `.editorconfig`, `.gitattributes` y `.nvmrc`.
 - Configuración de agentes del proyecto en `.opencode/` (`opencode.json` con permisos totales y agente por defecto `faro`, más el subagente revisor).
 - Guía `AGENTS.md` en la raíz con comandos, arquitectura, convenciones y flujo de trabajo para agentes.
 - README reescrito con enfoque open source: badges, demo, guía de inicio, configuración de Supabase, pruebas, versionado, despliegue y contribución.
