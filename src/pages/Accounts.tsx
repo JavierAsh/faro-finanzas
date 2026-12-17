@@ -59,7 +59,7 @@ export default function Accounts() {
       {/* Resumen */}
       <section className="hero-pattern card flex min-h-48 flex-col justify-center border-0 p-5 text-white sm:p-7">
         <div className="min-w-0 wrap-anywhere">
-          <h2 className="text-sm font-bold">Patrimonio neto · {base}</h2>
+          <h2 className="text-sm font-bold">Saldo total · {base}</h2>
           <Money
             value={netTotal}
             currency={base}
@@ -116,7 +116,7 @@ export default function Accounts() {
             </div>
             {active.some((a) => !a.includeInNetWorth) && totalsByCurrency.length > 0 && (
               <p className="text-sm font-medium text-muted">
-                Los saldos por moneda incluyen las cuentas fuera del patrimonio.
+                Los saldos por moneda incluyen las cuentas fuera del saldo total.
               </p>
             )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -167,7 +167,7 @@ export default function Accounts() {
                     </span>
                     <span className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs font-semibold text-muted">
                       <span>
-                        {a.includeInNetWorth ? 'En tu patrimonio' : 'Fuera del patrimonio'}
+                        {a.includeInNetWorth ? 'En tu saldo total' : 'Fuera del saldo total'}
                       </span>
                       <span>
                         {txCount} movimiento{txCount === 1 ? '' : 's'}

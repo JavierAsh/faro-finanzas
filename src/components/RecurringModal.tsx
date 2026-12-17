@@ -1,5 +1,5 @@
 import { parseISO } from 'date-fns';
-import { Trash2 } from 'lucide-react';
+import { Landmark, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FREQUENCIES } from '../lib/constants';
@@ -173,7 +173,9 @@ function RecurringForm({
       >
         {noAccounts ? (
           <div className="rounded-2xl border border-dashed border-border bg-surface-2 px-4 py-8 text-center">
-            <div className="text-3xl">🏦</div>
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+              <Landmark className="h-5 w-5" aria-hidden="true" />
+            </span>
             <h3 className="mt-2 text-base font-extrabold text-text">
               Primero necesitas una cuenta
             </h3>
@@ -244,7 +246,7 @@ function RecurringForm({
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.emoji} {c.name}
+                      {c.name}
                     </option>
                   ))}
                 </select>

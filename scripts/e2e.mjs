@@ -19,13 +19,16 @@ const page = await context.newPage();
 
 // Tasas fijas para que la suite sea determinista e independiente de la red/BCV.
 await context.route('https://ve.dolarapi.com/**', async (route) => {
-  const isEur = route.request().url().includes('/euros/');
+  const url = route.request().url();
+  const body = url.includes('/euros/')
+    ? { moneda: 'EUR', promedio: 1013.58588269 }
+    : url.includes('/paralelo')
+      ? { moneda: 'USD', promedio: 1061.305294 }
+      : { moneda: 'USD', promedio: 939.5581 };
   await route.fulfill({
     status: 200,
     contentType: 'application/json',
-    body: JSON.stringify(
-      isEur ? { moneda: 'EUR', promedio: 1013.58588269 } : { moneda: 'USD', promedio: 939.5581 },
-    ),
+    body: JSON.stringify(body),
   });
 });
 
@@ -210,7 +213,7 @@ await step('Presupuestos: crear, editar y exceder', async () => {
     .getByRole('button', { name: /Crear presupuesto/ })
     .first()
     .click();
-  await page.getByLabel('Categoría').selectOption({ label: '🛒 Alimentación' });
+  await page.getByLabel('Categoría').selectOption({ label: 'Alimentación' });
   await page.getByLabel('Límite mensual').fill('20');
   await page.getByRole('dialog').getByRole('button', { name: 'Crear presupuesto' }).click();
   await page.waitForTimeout(500);
@@ -279,7 +282,7 @@ await step('Recurrente: registrar manual y automático', async () => {
   await page.getByPlaceholder('Ej. Alquiler, Sueldo, Internet, Streaming…').fill('Internet');
   await page.getByLabel('Monto', { exact: true }).fill('30');
   await page.getByRole('dialog').getByLabel('Cuenta').selectOption({ label: 'Banesco · USD' });
-  await page.getByLabel('Categoría').selectOption({ label: '💡 Servicios' });
+  await page.getByLabel('Categoría').selectOption({ label: 'Servicios' });
   const today = new Date();
   const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   await page.getByLabel('Próxima fecha').fill(iso);
@@ -304,7 +307,7 @@ await step('Recurrente: registrar manual y automático', async () => {
   await page.getByPlaceholder('Ej. Alquiler, Sueldo, Internet, Streaming…').fill('Gimnasio');
   await page.getByLabel('Monto', { exact: true }).fill('25');
   await page.getByRole('dialog').getByLabel('Cuenta').selectOption({ label: 'Banesco · USD' });
-  await page.getByLabel('Categoría').selectOption({ label: '🩺 Salud' });
+  await page.getByLabel('Categoría').selectOption({ label: 'Salud' });
   await page.getByLabel('Próxima fecha').fill(iso);
   await page.getByRole('dialog').getByRole('button', { name: 'Crear recurrente' }).click();
   await page.waitForTimeout(500);
@@ -344,7 +347,7 @@ await step('Ajustes: tasa, moneda base y tema oscuro', async () => {
   const rateResp = page
     .waitForResponse((r) => r.url().includes('ve.dolarapi.com'), { timeout: 12000 })
     .catch(() => null);
-  await page.getByRole('button', { name: /Actualizar tasas \(BCV\)/ }).click();
+  await page.getByRole('button', { name: /Actualizar tasas/ }).click();
   const resp = await rateResp;
   if (resp) {
     await page
@@ -362,8 +365,15 @@ await step('Ajustes: tasa, moneda base y tema oscuro', async () => {
   await page.getByRole('link', { name: 'Inicio' }).click();
   await page.waitForTimeout(600);
   const dash = await page.locator('main').innerText();
-  assert.match(dash, /PATRIMONIO NETO/i);
+  assert.match(dash, /SALDO TOTAL/i);
   assert.match(dash, /Bs\./);
+  // Cambiar la moneda/tasa del saldo total desde Inicio (USD -> EUR -> USDT)
+  const heroSwitcher = page.getByRole('group', { name: 'Moneda y tasa del saldo total' });
+  await heroSwitcher.getByRole('button', { name: 'EUR', exact: true }).click();
+  assert.match(await page.locator('main').innerText(), /1 EUR = Bs\. 1\.013,59/);
+  await heroSwitcher.getByRole('button', { name: 'USDT', exact: true }).click();
+  assert.match(await page.locator('main').innerText(), /1 USDT = Bs\. 1\.061,31/);
+  await heroSwitcher.getByRole('button', { name: 'USD', exact: true }).click();
   await page.screenshot({ fullPage: true, path: `${outDir}/25-dashboard-VES.png` });
 
   // Volver a USD

@@ -265,7 +265,7 @@ export function accountTransactionsCount(accountId: string, data: AppData): numb
   ).length;
 }
 
-/** Patrimonio neto + total de cuentas de crédito para el hero */
+/** Saldo total + total de cuentas de crédito para el hero */
 export function financialSummary(data: AppData) {
   const base = data.settings.baseCurrency;
   let liquid = 0;
@@ -324,14 +324,14 @@ export function describeTransaction(
     const to = data.accounts.find((a) => a.id === t.toAccountId)?.name ?? 'Cuenta';
     return {
       title: t.note?.trim() || `Transferencia ${from} → ${to}`,
-      emoji: '⇄',
+      emoji: 'arrow-left-right',
       color: '#3B82F6',
     };
   }
   const cat = data.categories.find((c) => c.id === t.categoryId);
   return {
     title: t.note?.trim() || cat?.name || (t.type === 'income' ? 'Ingreso' : 'Gasto'),
-    emoji: cat?.emoji ?? (t.type === 'income' ? '➕' : '📦'),
+    emoji: cat?.emoji ?? (t.type === 'income' ? 'plus-circle' : 'package'),
     color: cat?.color ?? '#94A3B8',
   };
 }
@@ -434,7 +434,7 @@ const UNCATEGORIZED: Category = {
   id: 'uncategorized',
   name: 'Sin categoría',
   type: 'expense',
-  emoji: '❔',
+  emoji: 'help-circle',
   color: '#94A3B8',
 };
 

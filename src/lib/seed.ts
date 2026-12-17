@@ -26,6 +26,7 @@ import {
   EXTRA_CURRENCIES,
 } from './constants';
 import { advanceRecurringDate, todayISO, toISO } from './finance';
+import { resolveIconName } from './icons';
 import { convert, roundTo, uid } from './utils';
 
 export function cloneDefaultCurrencies(): Currency[] {
@@ -634,7 +635,7 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
       name: 'Fondo de emergencia',
       target: 1500,
       currency: 'USD',
-      emoji: '🛡️',
+      emoji: 'shield',
       color: '#14B8A6',
       contributions: [
         { id: uid(), amount: 300, date: toISO(subDays(now, 120)), note: 'Ahorro inicial' },
@@ -649,7 +650,7 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
       target: 400,
       currency: 'USD',
       deadline: toISO(addDays(now, 120)),
-      emoji: '🏖️',
+      emoji: 'umbrella',
       color: '#3B82F6',
       contributions: [
         { id: uid(), amount: 60, date: toISO(subDays(now, 45)), note: 'Primer abono' },
@@ -663,7 +664,7 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
       target: 900,
       currency: 'USD',
       deadline: toISO(addDays(now, 200)),
-      emoji: '💻',
+      emoji: 'laptop',
       color: '#8B5CF6',
       contributions: [
         { id: uid(), amount: 150, date: toISO(subDays(now, 90)), note: 'Venta de equipo viejo' },
@@ -801,7 +802,7 @@ export function normalizeAppData(input: unknown): AppData | null {
     id: c.id ?? uid(),
     name: c.name ?? 'Categoría',
     type: c.type === 'income' ? ('income' as const) : ('expense' as const),
-    emoji: c.emoji ?? '📦',
+    emoji: resolveIconName(c.emoji, 'package'),
     color: c.color ?? '#94A3B8',
     isDefault: c.isDefault,
   }));
@@ -847,6 +848,7 @@ export function normalizeAppData(input: unknown): AppData | null {
   const goals = (raw.goals ?? []).map((g) => ({
     ...g,
     id: g.id ?? uid(),
+    emoji: resolveIconName(g.emoji, 'target'),
     target: Number(g.target) || 0,
     contributions: Array.isArray(g.contributions) ? g.contributions : [],
     createdAt: g.createdAt ?? new Date().toISOString(),

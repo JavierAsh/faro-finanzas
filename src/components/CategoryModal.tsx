@@ -1,9 +1,11 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { COLOR_PALETTE, EMOJI_OPTIONS } from '../lib/constants';
-import { cn, colorAlpha } from '../lib/utils';
+import { COLOR_PALETTE } from '../lib/constants';
+import { colorAlpha } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 import type { Category, CategoryType } from '../types';
+import { EmojiBadge } from './AccountIcon';
+import { IconPicker } from './IconPicker';
 import { Button } from './ui/Button';
 import { ColorPicker, Field, Segmented } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
@@ -49,7 +51,7 @@ function CategoryForm({
 
   const [name, setName] = useState(category?.name ?? '');
   const [type, setType] = useState<CategoryType>(category?.type ?? defaultType);
-  const [emoji, setEmoji] = useState(category?.emoji ?? '📦');
+  const [emoji, setEmoji] = useState(category?.emoji ?? 'package');
   const [color, setColor] = useState(category?.color ?? COLOR_PALETTE[0]);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -133,12 +135,7 @@ function CategoryForm({
             className="flex items-center gap-3.5 rounded-2xl border border-border p-3.5"
             style={{ backgroundColor: colorAlpha(color, 0.08) }}
           >
-            <span
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl"
-              style={{ backgroundColor: colorAlpha(color, 0.2) }}
-            >
-              {emoji}
-            </span>
+            <EmojiBadge emoji={emoji} color={color} size="lg" />
             <div className="min-w-0">
               <div className="truncate text-[15px] font-extrabold text-text">
                 {name.trim() || 'Nombre de la categoría'}
@@ -181,23 +178,7 @@ function CategoryForm({
 
           <div>
             <div className="mb-1.5 text-[12.5px] font-bold tracking-wide text-muted">Icono</div>
-            <div className="grid max-h-[148px] grid-cols-8 gap-1.5 overflow-y-auto rounded-2xl border border-border bg-surface-2 p-2 sm:grid-cols-10">
-              {EMOJI_OPTIONS.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  aria-label={`Emoji ${e}`}
-                  aria-pressed={emoji === e}
-                  onClick={() => setEmoji(e)}
-                  className={cn(
-                    'focus-ring flex h-9 cursor-pointer items-center justify-center rounded-xl text-lg transition-all hover:bg-surface-3',
-                    emoji === e && 'bg-surface shadow-[0_0_0_2px_var(--primary)]',
-                  )}
-                >
-                  {e}
-                </button>
-              ))}
-            </div>
+            <IconPicker value={emoji} onChange={setEmoji} />
           </div>
 
           <div>

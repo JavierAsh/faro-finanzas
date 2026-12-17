@@ -284,7 +284,7 @@ export default function Transactions() {
                     <option value="all">Todas las categorías</option>
                     {categoryOptions.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.emoji} {c.name}
+                        {c.name}
                       </option>
                     ))}
                   </select>

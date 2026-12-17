@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Target, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { getCurrency, parseAmount } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
@@ -105,7 +105,9 @@ function BudgetForm({
         <div className="space-y-4">
           {availableCats.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-surface-2 px-4 py-6 text-center">
-              <div className="text-3xl">🎯</div>
+              <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+                <Target className="h-5 w-5" aria-hidden="true" />
+              </span>
               <p className="mt-2 text-sm font-extrabold text-text">
                 Todas las categorías de gasto ya tienen presupuesto
               </p>
@@ -128,7 +130,7 @@ function BudgetForm({
                 >
                   {availableCats.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.emoji} {c.name}
+                      {c.name}
                     </option>
                   ))}
                 </select>

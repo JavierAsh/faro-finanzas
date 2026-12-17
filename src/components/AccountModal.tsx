@@ -272,7 +272,7 @@ function AccountForm({
             <Toggle
               checked={includeInNetWorth}
               onChange={setIncludeInNetWorth}
-              label="Incluir en el patrimonio neto"
+              label="Incluir en el saldo total"
               description="Desactívalo para cuentas de paso o dinero que no quieres sumar a tu total."
             />
           </div>

@@ -11,6 +11,7 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
+import { getIconEntry } from '../lib/icons';
 import { cn, colorAlpha } from '../lib/utils';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -53,7 +54,27 @@ export function AccountIcon({
   );
 }
 
-/** Círculo con emoji de categoría / meta */
+/** Icono vectorial plano para categorías, metas o avisos (compatible con emojis heredados). */
+export function CategoryIcon({
+  icon,
+  className,
+  strokeWidth = 2.1,
+}: {
+  icon: string;
+  className?: string;
+  strokeWidth?: number;
+}) {
+  const { icon: Icon } = getIconEntry(icon);
+  return (
+    <Icon
+      className={cn('size-4 shrink-0', className)}
+      strokeWidth={strokeWidth}
+      aria-hidden="true"
+    />
+  );
+}
+
+/** Insignia con icono vectorial de categoría / meta adaptado al tema de Marea. */
 export function EmojiBadge({
   emoji,
   color,
@@ -65,17 +86,18 @@ export function EmojiBadge({
   size?: 'sm' | 'md' | 'lg';
   className?: string;
 }) {
+  const { icon: Icon } = getIconEntry(emoji);
   const sizes = {
-    sm: 'h-8 w-8 rounded-lg text-[15px]',
-    md: 'h-10 w-10 rounded-xl text-lg',
-    lg: 'h-12 w-12 rounded-2xl text-2xl',
+    sm: { box: 'h-8 w-8 rounded-lg', icon: 'h-4 w-4' },
+    md: { box: 'h-10 w-10 rounded-xl', icon: 'h-5 w-5' },
+    lg: { box: 'h-12 w-12 rounded-2xl', icon: 'h-6 w-6' },
   }[size];
   return (
     <span
-      className={cn('flex shrink-0 items-center justify-center leading-none', sizes, className)}
-      style={{ backgroundColor: colorAlpha(color, 0.16) }}
+      className={cn('flex shrink-0 items-center justify-center', sizes.box, className)}
+      style={{ backgroundColor: colorAlpha(color, 0.16), color }}
     >
-      {emoji}
+      <Icon className={sizes.icon} strokeWidth={2.15} aria-hidden="true" />
     </span>
   );
 }

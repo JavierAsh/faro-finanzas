@@ -1,4 +1,4 @@
-import { CloudOff, Home } from 'lucide-react';
+import { CloudOff, Compass, Home } from 'lucide-react';
 import { lazy, useLayoutEffect } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
@@ -25,7 +25,9 @@ const Settings = lazy(() => import('./pages/Settings'));
 function NotFound() {
   return (
     <div className="card mx-auto mt-10 max-w-md p-8 text-center">
-      <div className="text-4xl">🧭</div>
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+        <Compass className="h-6 w-6" aria-hidden="true" />
+      </span>
       <h2 className="mt-3 text-xl font-extrabold text-text">Esta página no existe</h2>
       <p className="mt-1 text-sm font-medium text-muted">
         Puede que el enlace esté mal o que la pantalla se haya movido.

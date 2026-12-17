@@ -11,6 +11,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
+import { CategoryIcon } from '../components/AccountIcon';
 import { CashflowChart, CategoryDonut, NetWorthChart } from '../components/charts';
 import { useShell } from '../components/layout/AppShell';
 import { Money } from '../components/Money';
@@ -46,7 +47,7 @@ function combineSlices(slices: CategorySlice[], max = 6): CategorySlice[] {
         id: 'others-group',
         name: 'Otras categorías',
         type: 'expense',
-        emoji: '📦',
+        emoji: 'package',
         color: 'var(--faint)',
       },
       amount: rest.reduce((s, x) => s + x.amount, 0),
@@ -188,7 +189,7 @@ export default function Analytics() {
       const up = expenseChange > 0;
       items.push({
         id: 'expenses',
-        emoji: up ? '📈' : '📉',
+        emoji: up ? 'trending-up' : 'trending-down',
         tone: up ? 'warn' : 'good',
         text: `Tus gastos ${up ? 'subieron' : 'bajaron'} un ${formatPercent(Math.abs(expenseChange))} respecto al período anterior.`,
       });
@@ -212,7 +213,7 @@ export default function Analytics() {
       if (savingsRate >= 0) {
         items.push({
           id: 'savings',
-          emoji: '🐷',
+          emoji: 'piggy-bank',
           tone: savingsRate >= 20 ? 'good' : 'info',
           text: (
             <>
@@ -225,7 +226,7 @@ export default function Analytics() {
       } else {
         items.push({
           id: 'deficit',
-          emoji: '⚠️',
+          emoji: 'alert-triangle',
           tone: 'warn',
           text: (
             <>
@@ -240,7 +241,7 @@ export default function Analytics() {
       const first = topExpenses[0];
       items.push({
         id: 'largest',
-        emoji: '🧾',
+        emoji: 'receipt',
         tone: 'info',
         text: (
           <>
@@ -414,8 +415,9 @@ export default function Analytics() {
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: s.category.color }}
                       />
-                      <span className="min-w-0 flex-1 truncate font-bold text-text">
-                        {s.category.emoji} {s.category.name}
+                      <span className="flex min-w-0 flex-1 items-center gap-1.5 font-bold text-text">
+                        <CategoryIcon icon={s.category.emoji} className="size-3.5 text-muted" />
+                        <span className="truncate">{s.category.name}</span>
                       </span>
                       <span className="w-9 shrink-0 text-right font-semibold text-muted tabular-nums">
                         {formatPercent(s.pct)}
@@ -441,14 +443,14 @@ export default function Analytics() {
         </div>
       )}
 
-      {/* Patrimonio + mayores gastos */}
+      {/* Saldo total + mayores gastos */}
       <div className={cn('grid grid-cols-1 gap-5', hasTransactions && 'xl:grid-cols-5')}>
         <section
           className={cn('card flex flex-col gap-4 p-4 sm:p-5', hasTransactions && 'xl:col-span-3')}
         >
           <div>
             <h2 className="text-base font-extrabold tracking-tight text-text">
-              Evolución de tu patrimonio
+              Evolución de tu saldo total
             </h2>
             <p className="mt-0.5 text-xs font-medium text-muted">
               Últimos {nwCount} meses, calculado con tus saldos y movimientos
@@ -511,8 +513,16 @@ export default function Analytics() {
                   ins.tone === 'info' && 'bg-surface-2',
                 )}
               >
-                <span aria-hidden="true" className="text-lg leading-tight">
-                  {ins.emoji}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg',
+                    ins.tone === 'good' && 'bg-positive/15 text-positive',
+                    ins.tone === 'warn' && 'bg-amber/15 text-amber',
+                    ins.tone === 'info' && 'bg-surface text-primary',
+                  )}
+                >
+                  <CategoryIcon icon={ins.emoji} className="size-4" />
                 </span>
                 <span className="min-w-0 wrap-anywhere">{ins.text}</span>
               </div>

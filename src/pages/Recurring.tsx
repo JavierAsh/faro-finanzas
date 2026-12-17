@@ -200,7 +200,7 @@ export default function RecurringPage() {
               >
                 <div className="flex items-center gap-3">
                   <EmojiBadge
-                    emoji={cat?.emoji ?? (isIncome ? '💰' : '🔁')}
+                    emoji={cat?.emoji ?? (isIncome ? 'banknote' : 'repeat')}
                     color={cat?.color ?? 'var(--primary-soft)'}
                     size="lg"
                   />

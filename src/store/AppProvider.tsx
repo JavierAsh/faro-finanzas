@@ -770,6 +770,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           for (const c of d.settings.currencies) {
             if (c.code === 'VES' && rates.VES > 0) c.usdRate = roundTo(rates.VES, 6);
             if (c.code === 'EUR' && rates.EUR && rates.EUR > 0) c.usdRate = roundTo(rates.EUR, 6);
+            if (c.code === 'USDT' && rates.USDT && rates.USDT > 0) {
+              c.usdRate = roundTo(rates.USDT, 6);
+            }
           }
         });
         if (!opts?.silent) toast('Tasas actualizadas desde ve.dolarapi.com.', 'success');

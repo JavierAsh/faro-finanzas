@@ -25,7 +25,7 @@ const exampleCurrencies = DEFAULT_CURRENCIES.map((currency) =>
 
 const examples = {
   accounts: {
-    headline: 'Patrimonio neto',
+    headline: 'Saldo total',
     description:
       'Mira cuánto tienes entre tus cuentas y tu efectivo. Prueba cambiar la moneda del total sin alterar los saldos originales.',
     rows: [
@@ -39,9 +39,9 @@ const examples = {
     description:
       'Registra cada gasto en la moneda en que pagaste y revisa cuánto llevas gastado en el mes.',
     rows: [
-      { name: 'Mercado', amount: 59850, currency: 'VES', emoji: '🛒' },
-      { name: 'Transporte', amount: 17100, currency: 'VES', emoji: '🚗' },
-      { name: 'Internet', amount: 32, currency: 'USD', emoji: '💡' },
+      { name: 'Mercado', amount: 59850, currency: 'VES', emoji: 'shopping-cart' },
+      { name: 'Transporte', amount: 17100, currency: 'VES', emoji: 'car' },
+      { name: 'Internet', amount: 32, currency: 'USD', emoji: 'lightbulb' },
     ],
   },
   goals: {
@@ -49,9 +49,9 @@ const examples = {
     description:
       'Define cuánto necesitas en cada moneda y registra tus aportes para seguir el avance de cada meta.',
     rows: [
-      { name: 'Emergencias', amount: 225, target: 300, currency: 'USD', emoji: '🛟' },
-      { name: 'Viaje a Mérida', amount: 120, target: 400, currency: 'USD', emoji: '🏔️' },
-      { name: 'Bicicleta', amount: 52250, target: 95000, currency: 'VES', emoji: '🚲' },
+      { name: 'Emergencias', amount: 225, target: 300, currency: 'USD', emoji: 'life-buoy' },
+      { name: 'Viaje a Mérida', amount: 120, target: 400, currency: 'USD', emoji: 'mountain' },
+      { name: 'Bicicleta', amount: 52250, target: 95000, currency: 'VES', emoji: 'bike' },
     ],
   },
 };

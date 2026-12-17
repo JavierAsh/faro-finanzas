@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Landmark, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { todayISO } from '../lib/finance';
@@ -13,6 +13,7 @@ import {
 } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 import type { Transaction, TxType } from '../types';
+import { CategoryIcon } from './AccountIcon';
 import { Button } from './ui/Button';
 import { Field, Segmented } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
@@ -264,7 +265,9 @@ function TransactionForm({
       >
         {noAccounts ? (
           <div className="rounded-2xl border border-dashed border-border bg-surface-2 px-4 py-8 text-center">
-            <div className="text-3xl">🏦</div>
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+              <Landmark className="h-5 w-5" aria-hidden="true" />
+            </span>
             <h3 className="mt-2 text-base font-extrabold text-text">Aún no tienes cuentas</h3>
             <p className="mx-auto mt-1 max-w-xs text-sm font-medium text-muted">
               Crea tu primera cuenta (banco, efectivo, Zinli, USDT…) para empezar a registrar
@@ -408,7 +411,7 @@ function TransactionForm({
                               : 'border-border bg-surface-2 text-muted hover:bg-surface-3 hover:text-text',
                           )}
                         >
-                          <span className="text-[20px] leading-none">{c.emoji}</span>
+                          <CategoryIcon icon={c.emoji} className="size-5" />
                           <span className="line-clamp-2 text-[11px] leading-tight font-bold">
                             {c.name}
                           </span>

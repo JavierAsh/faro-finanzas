@@ -210,7 +210,7 @@ export function CategoryDonut({
               strokeDashoffset={-offset}
             >
               <title>
-                {slice.category.emoji} {slice.category.name}:{' '}
+                {slice.category.name}:{' '}
                 {hidden ? '••••••' : formatMoney(slice.amount, currency, currencies)} (
                 {slice.pct.toFixed(0)}%)
               </title>
@@ -228,7 +228,7 @@ export function CategoryDonut({
   );
 }
 
-/* ------------------------------- Evolución del patrimonio ------------------------------- */
+/* ------------------------------- Evolución del saldo total ------------------------------- */
 
 export function NetWorthChart({
   data,
@@ -284,10 +284,10 @@ export function NetWorthChart({
       ref={containerRef}
       className="h-[230px] w-full"
       role="img"
-      aria-label={`Evolución del patrimonio. ${summary}`}
+      aria-label={`Evolución del saldo total. ${summary}`}
     >
       <svg width={width} height={height} className="block max-w-full overflow-visible">
-        <title>Evolución del patrimonio</title>
+        <title>Evolución del saldo total</title>
         <defs>
           <linearGradient id="mareaNetWorth" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.32" />

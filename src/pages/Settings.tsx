@@ -413,7 +413,7 @@ export default function Settings() {
           </div>
           <Button variant="secondary" size="sm" onClick={handleRefreshRates} disabled={refreshing}>
             <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} />
-            Actualizar tasas (BCV)
+            Actualizar tasas
           </Button>
         </div>
 
@@ -452,14 +452,15 @@ export default function Settings() {
                 );
               }}
               label="Actualizar tasas automáticamente"
-              description="Trae la tasa oficial BCV del dólar y del euro al abrir la app (máx. cada 12 h)."
+              description="Trae USD y EUR oficiales (BCV) y el paralelo/USDT desde ve.dolarapi.com al abrir la app (máx. cada 12 h)."
             />
           </div>
         </div>
 
         <p className="mt-3 text-[11.5px] font-medium text-faint">
-          Última actualización: {lastRatesLabel} · Fuente: ve.dolarapi.com (tasa oficial). También
-          puedes editar cualquier tasa manualmente; se usa para convertir entre monedas.
+          Última actualización: {lastRatesLabel} · Fuente: ve.dolarapi.com (oficial BCV y
+          paralelo/USDT). También puedes editar cualquier tasa manualmente; se usa para convertir
+          entre monedas.
         </p>
 
         <ul className="@container mt-4 divide-y divide-border border-y border-border">

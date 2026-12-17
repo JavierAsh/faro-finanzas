@@ -10,12 +10,15 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 - Portada pública con una demostración interactiva y preguntas frecuentes. Las rutas `/acceso` y `/registro` llevan directamente a los formularios. En modo local, `/empezar` abre la configuración inicial. Quienes ya tienen sesión o datos locales entran directamente a Inicio.
 - Páginas públicas de política de privacidad (`/privacidad`) y términos de servicio (`/terminos`).
+- Selector de tasa en Inicio (`USD`, `EUR` y `USDT`) con iconos vectoriales adaptados, visualización de la tasa del día y actualización automática también para `USDT` (paralelo) y `EUR` (BCV) desde `ve.dolarapi.com`.
+- Biblioteca propia de más de 80 iconos vectoriales categorizados en reemplazo de los emojis del sistema en categorías, metas, analíticas, portada y navegación, manteniendo compatibilidad con datos guardados previos.
 - Resumen diario de ingresos menos gastos en Movimientos, según los filtros activos y sin contar transferencias entre cuentas.
 - Control para ocultar montos desde Ajustes y confirmación antes de eliminar una moneda.
 - Pruebas de privacidad en listas, gráficos y recordatorios, de navegación móvil y de acceso a los gráficos con teclado.
 
 ### Cambiado
 
+- Se reemplaza el término «Patrimonio neto» por **«Saldo total»** en Inicio, Cuentas, Analíticas, portada y modales.
 - La aplicación pasa a llamarse **Marea**, con nuevo ícono de olas, textos, metadatos PWA, documentación y URLs de GitHub/Vercel actualizados. La tabla de Supabase se renombra a `marea_states` conservando los datos existentes, y las claves de `localStorage` se migran automáticamente de `faro:` a `marea:`.
 - Nueva identidad azul con una M en forma de ola, íconos para la app instalada y una ilustración de la costa que también se guarda para el uso sin conexión.
 - Rediseño del acceso, la bienvenida y las diez secciones de Marea en los temas claro y oscuro. Inicio destaca el patrimonio, las cuentas y el balance mensual. La navegación móvil deja a mano el registro de movimientos.

@@ -10,12 +10,14 @@ import {
   PiggyBank,
   Plus,
   ReceiptText,
+  RefreshCw,
   Repeat,
   Wallet,
 } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AccountIcon, EmojiBadge } from '../components/AccountIcon';
+import { AccountIcon, CategoryIcon, EmojiBadge } from '../components/AccountIcon';
+import { CurrencyFlag } from '../components/CurrencyFlag';
 import { CashflowChart, CategoryDonut } from '../components/charts';
 import { useShell } from '../components/layout/AppShell';
 import { Money } from '../components/Money';
@@ -57,7 +59,7 @@ function combineSlices(slices: CategorySlice[], max = 5): CategorySlice[] {
         id: 'others-group',
         name: 'Otras categorías',
         type: 'expense',
-        emoji: '📦',
+        emoji: 'package',
         color: 'var(--faint)',
       },
       amount,
@@ -66,8 +68,11 @@ function combineSlices(slices: CategorySlice[], max = 5): CategorySlice[] {
   ];
 }
 
+const HERO_RATE_CODES = ['USD', 'EUR', 'USDT'] as const;
+const HERO_RATE_STORAGE_KEY = 'marea:hero-rate';
+
 export default function Dashboard() {
-  const { state, setHideBalances, postRecurring } = useApp();
+  const { state, setHideBalances, postRecurring, refreshRates } = useApp();
   const { openTransaction } = useShell();
   const now = useMemo(() => new Date(), []);
   const state0 = state!;
@@ -78,12 +83,54 @@ export default function Dashboard() {
 
   const currenciesList = currencies;
   const ves = currenciesList.find((c) => c.code === 'VES' && c.enabled);
-  const usd = currenciesList.find((c) => c.code === 'USD' && c.enabled);
   const hasVes = Boolean(ves);
-  const hasUsd = Boolean(usd);
+  const heroRateOptions = HERO_RATE_CODES.filter((code) =>
+    currenciesList.some((c) => c.code === code && c.enabled),
+  );
+  const [selectedRateCode, setSelectedRateCode] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(HERO_RATE_STORAGE_KEY);
+      if (saved && HERO_RATE_CODES.includes(saved as (typeof HERO_RATE_CODES)[number]))
+        return saved;
+    } catch {
+      // ignora almacenamiento bloqueado
+    }
+    return HERO_RATE_CODES.includes(base as (typeof HERO_RATE_CODES)[number]) ? base : 'USD';
+  });
+  const [refreshingRates, setRefreshingRates] = useState(false);
+
+  const heroCurrency = heroRateOptions.includes(
+    selectedRateCode as (typeof HERO_RATE_CODES)[number],
+  )
+    ? selectedRateCode
+    : (heroRateOptions[0] ?? base);
+
+  const selectHeroCurrency = (code: string) => {
+    setSelectedRateCode(code);
+    try {
+      localStorage.setItem(HERO_RATE_STORAGE_KEY, code);
+    } catch {
+      // ignora almacenamiento bloqueado
+    }
+  };
+
+  const handleRefreshRates = async () => {
+    setRefreshingRates(true);
+    try {
+      await refreshRates();
+    } finally {
+      setRefreshingRates(false);
+    }
+  };
 
   const summary = useMemo(() => financialSummary(state0), [state0]);
   const totalNet = summary.net;
+  const displayTotal = convert(totalNet, base, heroCurrency, currenciesList);
+  const displayLiquid = convert(summary.liquid, base, heroCurrency, currenciesList);
+  const displayDebt = convert(summary.debt, base, heroCurrency, currenciesList);
+  const heroRateInVes = hasVes ? convert(1, heroCurrency, 'VES', currenciesList) : null;
+  const heroRateInUsd =
+    !hasVes && heroCurrency !== 'USD' ? convert(1, heroCurrency, 'USD', currenciesList) : null;
   const month = useMemo(() => getPeriodInfo('month', now), [now]);
   const monthStats = useMemo(
     () => incomeExpenseBetween(state0, month.from, month.to),
@@ -126,15 +173,14 @@ export default function Dashboard() {
   const alerts = useMemo(() => alertsFor(state0, now), [state0, now]);
   const savingsRate = monthStats.income > 0 ? (monthStats.net / monthStats.income) * 100 : 0;
 
-  // Equivalente en la otra moneda principal
+  // Equivalente en bolívares según la tasa seleccionada en el panel
   let secondaryLine: string | null = null;
   if (!hidden) {
-    if (base !== 'VES' && hasVes) {
+    if (hasVes) {
       const inVes = convert(totalNet, base, 'VES', currenciesList);
       secondaryLine = `≈ ${formatMoney(inVes, 'VES', currenciesList)}`;
-    } else if (base === 'VES' && hasUsd) {
-      const inUsd = convert(totalNet, 'VES', 'USD', currenciesList);
-      secondaryLine = `≈ ${formatMoney(inUsd, 'USD', currenciesList)}`;
+    } else if (heroCurrency !== base) {
+      secondaryLine = `≈ ${formatMoney(totalNet, base, currenciesList)}`;
     }
   }
 
@@ -169,32 +215,89 @@ export default function Dashboard() {
           )}
         >
           <div className="hero-pattern flex min-h-44 flex-1 flex-col justify-center px-5 py-6 sm:min-h-52 sm:px-7">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold">Patrimonio neto · {base}</h2>
-              <button
-                type="button"
-                onClick={() => setHideBalances(!hidden)}
-                aria-label={hidden ? 'Mostrar montos' : 'Ocultar montos'}
-                className="focus-ring flex size-9 cursor-pointer items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20"
-              >
-                {hidden ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold">Saldo total · {heroCurrency}</h2>
+                <button
+                  type="button"
+                  onClick={() => setHideBalances(!hidden)}
+                  aria-label={hidden ? 'Mostrar montos' : 'Ocultar montos'}
+                  className="focus-ring flex size-9 cursor-pointer items-center justify-center rounded-full bg-white/12 transition-colors hover:bg-white/22"
+                >
+                  {hidden ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
+                </button>
+              </div>
+              {heroRateOptions.length > 0 && (
+                <fieldset
+                  aria-label="Moneda y tasa del saldo total"
+                  className="m-0 inline-flex items-center gap-1 rounded-full border-0 bg-white/14 p-1 backdrop-blur-[2px]"
+                >
+                  {heroRateOptions.map((code) => {
+                    const active = code === heroCurrency;
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => selectHeroCurrency(code)}
+                        className={cn(
+                          'focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold transition-all',
+                          active
+                            ? 'bg-white text-navy shadow-sm'
+                            : 'text-white/90 hover:bg-white/14',
+                        )}
+                      >
+                        <CurrencyFlag
+                          code={code}
+                          className={active ? 'ring-navy/15' : 'ring-white/30'}
+                        />
+                        {code}
+                      </button>
+                    );
+                  })}
+                </fieldset>
+              )}
             </div>
             <Money
-              value={totalNet}
-              currency={base}
+              value={displayTotal}
+              currency={heroCurrency}
               className={cn(
-                'mt-1 leading-tight font-extrabold tracking-[-0.045em] wrap-anywhere tabular-nums',
-                !hidden && Math.abs(totalNet) >= 100000
+                'mt-2 leading-tight font-extrabold tracking-[-0.045em] wrap-anywhere tabular-nums',
+                !hidden && Math.abs(displayTotal) >= 100000
                   ? 'text-2xl sm:text-4xl'
                   : 'text-[34px] sm:text-5xl',
               )}
             />
-            <div className="mt-1 min-h-5 text-sm font-semibold wrap-anywhere">{secondaryLine}</div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold">
+              {secondaryLine && <span className="wrap-anywhere">{secondaryLine}</span>}
+              {(heroRateInVes !== null || heroRateInUsd !== null) && (
+                <button
+                  type="button"
+                  onClick={() => void handleRefreshRates()}
+                  disabled={refreshingRates}
+                  title="Actualizar tasas desde ve.dolarapi.com"
+                  className="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/14 px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-white/22 disabled:opacity-70"
+                >
+                  <CurrencyFlag code={heroCurrency} className="size-3.5 ring-white/30" />
+                  <span>
+                    1 {heroCurrency} ={' '}
+                    {hidden
+                      ? `${hasVes ? 'Bs.' : '$'} ••••••`
+                      : heroRateInVes !== null
+                        ? formatMoney(heroRateInVes, 'VES', currenciesList)
+                        : formatMoney(heroRateInUsd ?? 1, 'USD', currenciesList)}
+                  </span>
+                  <RefreshCw
+                    className={cn('size-3', refreshingRates && 'animate-spin')}
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+            </div>
             {!hidden && summary.debt < 0 && (
               <p className="mt-2 text-xs font-semibold">
-                Activos <Money value={summary.liquid} currency={base} /> · Deudas{' '}
-                <Money value={summary.debt} currency={base} />
+                Activos <Money value={displayLiquid} currency={heroCurrency} /> · Deudas{' '}
+                <Money value={displayDebt} currency={heroCurrency} />
               </p>
             )}
           </div>
@@ -431,8 +534,9 @@ export default function Dashboard() {
                           className="h-2.5 w-2.5 shrink-0 rounded-full"
                           style={{ backgroundColor: s.category.color }}
                         />
-                        <span className="min-w-0 flex-1 truncate font-bold text-text">
-                          {s.category.emoji} {s.category.name}
+                        <span className="flex min-w-0 flex-1 items-center gap-1.5 font-bold text-text">
+                          <CategoryIcon icon={s.category.emoji} className="size-3.5 text-muted" />
+                          <span className="truncate">{s.category.name}</span>
                         </span>
                         <span className="w-9 shrink-0 text-right font-semibold text-muted">
                           {s.pct.toFixed(0)}%
@@ -591,7 +695,7 @@ export default function Dashboard() {
                     className="flex flex-wrap items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-surface-2"
                   >
                     <EmojiBadge
-                      emoji={cat?.emoji ?? (r.type === 'income' ? '💰' : '🔁')}
+                      emoji={cat?.emoji ?? (r.type === 'income' ? 'banknote' : 'repeat')}
                       color={cat?.color ?? '#64748B'}
                       size="sm"
                     />

@@ -34,7 +34,7 @@
 Marea resuelve un problema cotidiano en Venezuela: llevar tus finanzas cuando el dinero está repartido entre bancos en bolívares, cuentas en dólares, billeteras digitales, efectivo y USDT, con tasas de cambio que cambian a diario.
 
 - **Multidivisa real:** cada cuenta guarda su moneda y los totales se convierten a tu moneda base usando tasas relativas al dólar.
-- **Tasas BCV al día:** actualización automática de la tasa oficial USD/EUR desde [`ve.dolarapi.com`](https://ve.dolarapi.com/v1/dolares/oficial), con edición manual en Ajustes.
+- **Tasas al día:** actualización automática de USD y EUR oficiales (BCV) y dólar paralelo/USDT desde [`ve.dolarapi.com`](https://ve.dolarapi.com/v1/dolares), con edición manual en Ajustes y selector rápido en Inicio.
 - **Local-first:** funciona sin conexión y sin cuenta en modo local (`localStorage`); si conectas Supabase, sincroniza entre dispositivos.
 - **PWA instalable:** instalable en Android, iOS y escritorio.
 
@@ -43,13 +43,13 @@ Es un proyecto independiente inspirado en apps de finanzas personales como Rial;
 ## Características
 
 - **Portada y acceso:** portada pública con demostración interactiva y preguntas frecuentes, acceso con correo o **Continuar con Google** (`/acceso`, `/registro`), bienvenida local (`/empezar`) y páginas legales (`/privacidad`, `/terminos`). Quienes ya tienen sesión o datos locales entran directo al panel.
-- **Inicio:** patrimonio neto en tu moneda base, equivalencia en bolívares o dólares, cuentas, balance mensual, últimos movimientos, gastos por categoría, flujo de caja, presupuestos y vencimientos.
+- **Inicio:** saldo total con selector rápido de tasa y moneda (`USD`, `EUR`, `USDT`), equivalencia en bolívares, tasa del día, cuentas, balance mensual, últimos movimientos, gastos por categoría, flujo de caja, presupuestos y vencimientos.
 - **Movimientos:** gastos, ingresos y transferencias agrupados por día, búsqueda, filtros, resumen diario neto (sin contar transferencias) y conversión entre monedas.
-- **Cuentas:** bancos, efectivo, billeteras digitales, ahorros, tarjetas de crédito, inversiones y cripto; saldo inicial, inclusión en el patrimonio, archivar/restaurar y eliminar.
+- **Cuentas:** bancos, efectivo, billeteras digitales, ahorros, tarjetas de crédito, inversiones y cripto; saldo inicial, inclusión en el saldo total, archivar/restaurar y eliminar.
 - **Presupuestos y metas:** límites mensuales por categoría (aviso al 85 % y excedido) y metas de ahorro con abonos, retiros e historial.
 - **Deudas y cobros:** registro de lo que debes y lo que te deben, pagos parciales, vencimientos y abono directo en cuentas.
-- **Analíticas:** comparación por período, flujo semanal/mensual, dona por categoría, evolución del patrimonio, mayores gastos e insights automáticos con gráficos SVG/HTML propios.
-- **Recurrentes y categorías:** movimientos diarios, semanales, quincenales, mensuales o anuales (automáticos o con recordatorio) y categorías personalizables.
+- **Analíticas:** comparación por período, flujo semanal/mensual, dona por categoría, evolución del saldo total, mayores gastos e insights automáticos con gráficos SVG/HTML propios.
+- **Recurrentes y categorías:** movimientos diarios, semanales, quincenales, mensuales o anuales (automáticos o con recordatorio) y categorías personalizables con selector de iconos vectoriales categorizados.
 - **Ajustes y privacidad:** tema claro/oscuro/sistema, ocultar montos en toda la app (listas, gráficos y avisos), monedas personalizadas, respaldo/importación JSON, datos de ejemplo y reinicio total.
 
 ## Stack tecnológico

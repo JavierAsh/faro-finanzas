@@ -88,7 +88,7 @@ function tx(
   };
 }
 
-describe('saldos y patrimonio', () => {
+describe('saldos y saldo total', () => {
   it('calcula ingresos, gastos y transferencias entre monedas', () => {
     const state = makeState({
       transactions: [
@@ -125,7 +125,7 @@ describe('saldos y patrimonio', () => {
     expect(netWorth(state)).toBeCloseTo(1050 + 133955.81 / 939.5581, 2);
   });
 
-  it('excluye cuentas archivadas o fuera del patrimonio', () => {
+  it('excluye cuentas archivadas o fuera del saldo total', () => {
     const state = makeState();
     state.accounts[1].archived = true;
     expect(netWorth(state)).toBe(1000);
@@ -134,7 +134,7 @@ describe('saldos y patrimonio', () => {
     expect(netWorth(state)).toBe(1000);
   });
 
-  it('solo desglosa los activos y deudas incluidos en el patrimonio', () => {
+  it('solo desglosa los activos y deudas incluidos en el saldo total', () => {
     const state = makeState();
     state.accounts[0].initialBalance = -150;
     state.accounts[1].includeInNetWorth = false;
