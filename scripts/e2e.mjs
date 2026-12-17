@@ -74,7 +74,7 @@ const dismissTourIfOpen = async () => {
     await spotlight.waitFor({ state: 'hidden' });
     return true;
   }
-  const dialog = page.locator('dialog[open]');
+  const dialog = page.locator('[data-modal-open="true"]');
   if ((await dialog.count()) === 0) return false;
   const omit = dialog.getByRole('button', { name: 'Omitir', exact: true });
   if (await omit.isVisible().catch(() => false)) {
@@ -153,8 +153,8 @@ await step('Crear cuentas', async () => {
   assert.match(await validation.innerText(), /Escribe un nombre/);
   await page.waitForFunction(
     () => {
-      const error = document.querySelector('dialog [role="alert"]');
-      const footer = document.querySelector('dialog .modal-footer');
+      const error = document.querySelector('[data-modal-sheet] [role="alert"]');
+      const footer = document.querySelector('[data-modal-sheet] .modal-footer');
       return (
         error &&
         footer &&
@@ -541,7 +541,54 @@ await step('Navegación móvil y gráficos de doce meses', async () => {
     true,
   );
 
-  // Verificar barra superior móvil legible, Tasa de referencia no fija al bajar y sin desborde horizontal a 320px
+  // Verificar en móvil (320px y 375x812) que las hojas inferiores abren abajo sin parpadear arriba y Select/DatePicker no se recortan
+  await go('/');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByRole('button', { name: 'Más', exact: true }).click();
+  const moreSheet = page.locator('[data-modal-sheet="1"]');
+  await moreSheet.waitFor();
+  await page.waitForTimeout(240);
+  const moreBox = await moreSheet.evaluate((el) => el.getBoundingClientRect());
+  assert.ok(
+    moreBox.top >= 14 && moreBox.bottom >= 808 && moreBox.bottom <= 813,
+    `MoreSheet mal posicionado en móvil: top=${moreBox.top}, bottom=${moreBox.bottom}`,
+  );
+  await moreSheet.getByRole('button', { name: 'Cerrar' }).click();
+  await moreSheet.waitFor({ state: 'hidden' });
+
+  await page.getByRole('button', { name: 'Nuevo movimiento' }).click();
+  const txSheet = page.locator('[data-modal-sheet="1"]');
+  await txSheet.waitFor();
+  await page.waitForTimeout(240);
+  const txBox = await txSheet.evaluate((el) => el.getBoundingClientRect());
+  assert.ok(
+    txBox.bottom >= 808 && txBox.bottom <= 813 && txBox.top >= 14,
+    `Modal móvil desalineado: top=${txBox.top}, bottom=${txBox.bottom}`,
+  );
+  await txSheet.getByRole('combobox', { name: 'Cuenta' }).click();
+  await page.waitForTimeout(200);
+  const listboxBox = await page.getByRole('listbox').evaluate((el) => el.getBoundingClientRect());
+  assert.ok(
+    listboxBox.top >= 4 &&
+      listboxBox.bottom <= 808 &&
+      listboxBox.left >= 4 &&
+      listboxBox.right <= 371,
+    `Select fuera del viewport móvil: ${JSON.stringify(listboxBox)}`,
+  );
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Fecha', exact: true }).click();
+  await page.waitForTimeout(200);
+  const dpBox = await page
+    .getByRole('dialog', { name: 'Fecha' })
+    .evaluate((el) => el.getBoundingClientRect());
+  assert.ok(
+    dpBox.top >= 4 && dpBox.bottom <= 808 && dpBox.left >= 4 && dpBox.right <= 371,
+    `DatePicker fuera del viewport móvil: ${JSON.stringify(dpBox)}`,
+  );
+  await page.keyboard.press('Escape');
+  await txSheet.getByRole('button', { name: 'Cerrar' }).click();
+  await txSheet.waitFor({ state: 'hidden' });
+  await page.setViewportSize({ width: 320, height: 740 });
   await go('/');
   const homeH1Width = await page
     .locator('header h1')

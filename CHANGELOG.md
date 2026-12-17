@@ -48,7 +48,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Corregido
 
-- **UI/UX móvil (`320 px` – `375 px`):** títulos completos en `Topbar` con fila dedicada para elegir tasa en móviles, pestañas 2×2 uniformes en Movimientos, campos holgados en Lista de compras y categorías, bandera tricolor `VES`, descripciones completas en menú «Más», tooltips acotados en gráficos y cero desborde horizontal en Ajustes a `320 px`.
+- **Apertura estable de modales, selectores y guía en PWA móvil (`Modal`, `Select`, `DatePicker`, `SpotlightTour`):** eliminados los saltos iniciales arriba/abajo al abrir hojas inferiores, listas desplegables hacia arriba, calendario y la guía interactiva en iPhone/webapps instaladas, con adaptación al teclado virtual (`visualViewport`) y márgenes seguros (`safe-area-inset`).
+- **UI/UX móvil (`320 px` – `375 px`):** títulos completos en `Topbar` con fila dedicada no fija para elegir tasa en móviles, pestañas 2×2 uniformes en Movimientos, campos holgados en Lista de compras y categorías, bandera tricolor `VES`, descripciones completas en menú «Más», tooltips acotados en gráficos y cero desborde horizontal en Ajustes a `320 px`.
 - Los botones de porcentaje de inicial en Cashea (`0 %`, `40 %`, `50 %`, `60 %`) ya se pueden pulsar aunque el total esté vacío, y la caja de estado local en la barra lateral ya no usa un botón deshabilitado.
 - El botón `?` en la barra superior y «Iniciar recorrido» abren nuevamente el recorrido en tarjetas en cualquier vista (incluido Inicio).
 - El logotipo sobre fondo azul en la portada y en las pantallas de acceso/bienvenida ya no muestra huecos ni doble borde en las esquinas redondeadas.

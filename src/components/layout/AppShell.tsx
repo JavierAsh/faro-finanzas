@@ -614,7 +614,7 @@ function Topbar({
   const renderRatePopover = () => {
     if (!rateOpen || !toCurrency || !rateFrom || !rateTo || pairRate === null) return null;
     return (
-      <div className="animate-pop-in absolute inset-x-3 top-full z-40 mt-1.5 overflow-hidden rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-pop)] sm:inset-x-auto sm:right-0 sm:mt-2 sm:w-80">
+      <div className="animate-pop-in absolute inset-x-3 top-full z-50 mt-1.5 max-h-[calc(100dvh-120px)] overflow-y-auto rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-pop)] sm:inset-x-auto sm:right-0 sm:mt-2 sm:max-h-none sm:w-80 sm:overflow-hidden">
         <div className="flex items-center justify-between gap-2 pb-2">
           <span className="text-[12.5px] font-extrabold text-text">
             Conversión en fila superior
@@ -861,7 +861,7 @@ function Topbar({
               </button>
 
               {bellOpen && (
-                <div className="animate-pop-in absolute right-0 z-50 mt-2 w-[min(90vw,370px)] overflow-hidden rounded-2xl border border-border bg-surface p-2 shadow-[var(--shadow-pop)]">
+                <div className="animate-pop-in fixed inset-x-3 top-[calc(env(safe-area-inset-top)+62px)] z-50 overflow-hidden rounded-2xl border border-border bg-surface p-2 shadow-[var(--shadow-pop)] sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96">
                   <div className="flex items-center justify-between px-2.5 pt-1.5 pb-2">
                     <span className="text-[13px] font-extrabold text-text">Recordatorios</span>
                     <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10.5px] font-bold text-muted">
@@ -1179,12 +1179,12 @@ export function AppShell() {
   useEffect(() => {
     if (!hasLoadedState) return;
     if (location.search.includes('new=1')) return;
-    if (document.querySelector('dialog[open]')) return;
+    if (document.querySelector('[data-modal-open="true"]')) return;
 
     const launchSteps = (steps: TourStep[], onLaunch: () => void) => {
       if (steps.length === 0) return undefined;
       return setTimeout(() => {
-        if (!document.querySelector('dialog[open]')) {
+        if (!document.querySelector('[data-modal-open="true"]')) {
           onLaunch();
           openTour(steps);
         }
@@ -1297,7 +1297,7 @@ export function AppShell() {
       const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable)
         return;
-      if (document.querySelector('dialog[open], [data-spotlight-tour="1"]')) return;
+      if (document.querySelector('[data-modal-open="true"], [data-spotlight-tour="1"]')) return;
       e.preventDefault();
       if (key === 'v') {
         setVoiceOpen(true);

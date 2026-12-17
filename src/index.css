@@ -230,6 +230,36 @@ body {
     opacity: 1;
   }
 }
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sheet-in-mobile {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 @keyframes fade-up {
   from {
     opacity: 0;
@@ -237,35 +267,7 @@ body {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(24px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-@keyframes sheet-in-mobile {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 @keyframes pulse-soft {
@@ -293,11 +295,11 @@ body {
   animation: pop-in 0.18s ease-out both;
 }
 .animate-sheet-in {
-  animation: sheet-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sheet-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @media (max-width: 639px) {
   .animate-sheet-in {
-    animation: sheet-in-mobile 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: sheet-in-mobile 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 .animate-pulse-soft {
@@ -373,11 +375,11 @@ body {
   outline-color: white;
 }
 
-body:has(dialog[open]) {
+body:has([data-modal-open="true"]) {
   overflow: hidden;
 }
 
-dialog [role="alert"] {
+[data-modal-open="true"] [role="alert"] {
   scroll-margin-block: 1.25rem;
 }
 

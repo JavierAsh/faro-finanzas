@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { TourStep } from '../lib/guide';
 import { cn } from '../lib/utils';
@@ -61,14 +61,18 @@ export function SpotlightTour({
   const [availableSteps, setAvailableSteps] = useState<TourStep[]>(steps);
   const [cutout, setCutout] = useState<CutoutRect | null>(null);
   const [cardHeight, setCardHeight] = useState(168);
+  const [positionedStepId, setPositionedStepId] = useState<string | null>(null);
 
   const syncAvailableSteps = useCallback(() => {
     const resolved = steps.filter((s) => !s.target || findVisibleTarget(s.target) !== null);
     setAvailableSteps(resolved.length > 0 ? resolved : steps.slice(0, 1));
   }, [steps]);
 
-  useEffect(() => {
-    if (!open) return;
+  useLayoutEffect(() => {
+    if (!open) {
+      setPositionedStepId(null);
+      return;
+    }
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     setStepIndex(0);
     syncAvailableSteps();
@@ -79,7 +83,7 @@ export function SpotlightTour({
       clearTimeout(t2);
       const prev = previousFocusRef.current;
       if (prev?.isConnected) {
-        requestAnimationFrame(() => prev.focus({ preventScroll: true }));
+        prev.focus({ preventScroll: true });
       }
     };
   }, [open, syncAvailableSteps]);
@@ -96,8 +100,8 @@ export function SpotlightTour({
     return () => cancelAnimationFrame(raf);
   }, [open]);
 
-  // Recalcula el área iluminada y desplaza suavemente al elemento objetivo
-  useEffect(() => {
+  // Recalcula síncronamente antes del primer pintado para que la tarjeta no brinque desde arriba
+  useLayoutEffect(() => {
     if (!open || !activeStep) {
       setCutout(null);
       return;
@@ -107,19 +111,20 @@ export function SpotlightTour({
       const targetEl = findVisibleTarget(activeStep.target);
       if (!targetEl) {
         setCutout(null);
-        return;
+      } else {
+        setCutout(resolveCutout(targetEl, activeStep));
       }
-      setCutout(resolveCutout(targetEl, activeStep));
       if (cardRef.current) {
         setCardHeight(cardRef.current.offsetHeight);
       }
+      setPositionedStepId(activeStep.id);
     };
 
     const el = findVisibleTarget(activeStep.target);
     if (el) {
       const rect = el.getBoundingClientRect();
       const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const vh = window.visualViewport?.height ?? window.innerHeight;
       const isMobile = vw < 640;
       const safeTop = isMobile ? 68 : 96;
       const safeBottom = isMobile ? vh - 76 : vh - 20;
@@ -157,10 +162,12 @@ export function SpotlightTour({
 
     window.addEventListener('scroll', updateRect, { passive: true });
     window.addEventListener('resize', updateRect);
+    window.visualViewport?.addEventListener('resize', updateRect);
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', updateRect);
       window.removeEventListener('resize', updateRect);
+      window.visualViewport?.removeEventListener('resize', updateRect);
     };
   }, [open, activeStep]);
 
@@ -238,7 +245,7 @@ export function SpotlightTour({
       aria-modal="true"
       aria-labelledby="spotlight-tour-title"
       aria-describedby="spotlight-tour-desc"
-      className="fixed inset-0 z-50"
+      className="fixed inset-0 z-[150]"
     >
       {/* Fondo oscurecido con ventana iluminada sobre el elemento real */}
       <svg className="fixed inset-0 size-full" aria-hidden="true">
@@ -281,7 +288,10 @@ export function SpotlightTour({
         ref={cardRef}
         tabIndex={-1}
         style={popoverStyle}
-        className="fixed z-10 rounded-[22px] border border-border bg-surface p-4 text-text shadow-[0_24px_60px_-14px_rgba(0,0,0,0.55)] outline-none transition-[left,top] duration-200 ease-out dark:border-white/12 dark:bg-surface-2"
+        className={cn(
+          'fixed z-10 rounded-[22px] border border-border bg-surface p-4 text-text shadow-[0_24px_60px_-14px_rgba(0,0,0,0.55)] outline-none dark:border-white/12 dark:bg-surface-2',
+          positionedStepId !== activeStep.id && 'opacity-0',
+        )}
       >
         <div className="flex items-start justify-between gap-2">
           <h3

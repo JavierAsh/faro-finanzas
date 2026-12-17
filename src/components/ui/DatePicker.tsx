@@ -49,17 +49,14 @@ export function DatePicker({
   const [open, setOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState<Date>(() => startOfMonth(selected ?? new Date()));
   const [coords, setCoords] = useState<{
-    top: number;
+    top?: number;
+    bottom?: number;
     left: number;
     width: number;
-    above: boolean;
+    maxHeight: number;
   } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
-
-  const portalTarget =
-    (typeof document !== 'undefined' && triggerRef.current?.closest('dialog')) ||
-    (typeof document !== 'undefined' ? document.body : null);
 
   useEffect(() => {
     if (open) setViewMonth(startOfMonth(selected ?? new Date()));
@@ -69,19 +66,39 @@ export function DatePicker({
     const btn = triggerRef.current;
     if (!btn) return;
     const rect = btn.getBoundingClientRect();
-    const popWidth = Math.min(296, window.innerWidth - 16);
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const above = spaceBelow < 340 && rect.top > spaceBelow;
-    setCoords({
-      top: above ? rect.top - 6 : rect.bottom + 6,
-      left: Math.max(8, Math.min(rect.left, window.innerWidth - popWidth - 8)),
-      width: popWidth,
-      above,
-    });
+    const vh = window.visualViewport?.height ?? window.innerHeight;
+    const vw = window.visualViewport?.width ?? window.innerWidth;
+    const popWidth = Math.min(296, vw - 16);
+    const spaceBelow = vh - rect.bottom;
+    const spaceAbove = rect.top;
+    const above = spaceBelow < 340 && spaceAbove > spaceBelow;
+    const left = Math.max(8, Math.min(rect.left, vw - popWidth - 8));
+    const maxHeight = Math.max(220, Math.min(390, (above ? spaceAbove : spaceBelow) - 14));
+
+    const layoutH = document.documentElement.clientHeight || window.innerHeight;
+    setCoords(
+      above
+        ? {
+            bottom: Math.max(8, layoutH - rect.top + 6),
+            left,
+            width: popWidth,
+            maxHeight,
+          }
+        : {
+            top: rect.bottom + 6,
+            left,
+            width: popWidth,
+            maxHeight,
+          },
+    );
   }, []);
 
   useLayoutEffect(() => {
-    if (open) updatePosition();
+    if (!open) {
+      setCoords(null);
+      return;
+    }
+    updatePosition();
   }, [open, updatePosition]);
 
   useEffect(() => {
@@ -95,7 +112,7 @@ export function DatePicker({
       if (e.key === 'Escape') {
         e.stopPropagation();
         setOpen(false);
-        triggerRef.current?.focus();
+        triggerRef.current?.focus({ preventScroll: true });
       }
     };
     const onScrollOrResize = () => updatePosition();
@@ -103,11 +120,13 @@ export function DatePicker({
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', onScrollOrResize);
     window.addEventListener('scroll', onScrollOrResize, true);
+    window.visualViewport?.addEventListener('resize', onScrollOrResize);
     return () => {
       document.removeEventListener('mousedown', onOutside);
       document.removeEventListener('keydown', onKey, true);
       window.removeEventListener('resize', onScrollOrResize);
       window.removeEventListener('scroll', onScrollOrResize, true);
+      window.visualViewport?.removeEventListener('resize', onScrollOrResize);
     };
   }, [open, updatePosition]);
 
@@ -175,7 +194,7 @@ export function DatePicker({
 
       {open &&
         coords &&
-        portalTarget &&
+        typeof document !== 'undefined' &&
         createPortal(
           <div
             ref={popRef}
@@ -184,11 +203,12 @@ export function DatePicker({
             style={{
               position: 'fixed',
               top: coords.top,
+              bottom: coords.bottom,
               left: coords.left,
               width: coords.width,
-              transform: coords.above ? 'translateY(-100%)' : undefined,
+              maxHeight: coords.maxHeight,
             }}
-            className="animate-pop-in z-[300] rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-pop)]"
+            className="animate-pop-in z-[300] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-pop)]"
           >
             <div className="mb-2.5 flex items-center justify-between gap-1">
               <button
@@ -261,7 +281,7 @@ export function DatePicker({
                     onClick={() => {
                       onChange(toISO(day));
                       setOpen(false);
-                      triggerRef.current?.focus();
+                      triggerRef.current?.focus({ preventScroll: true });
                     }}
                     className={cn(
                       'focus-ring flex h-9 cursor-pointer items-center justify-center rounded-xl text-xs font-bold transition-colors',
@@ -285,7 +305,7 @@ export function DatePicker({
                 onClick={() => {
                   onChange(toISO(today));
                   setOpen(false);
-                  triggerRef.current?.focus();
+                  triggerRef.current?.focus({ preventScroll: true });
                 }}
                 className="focus-ring cursor-pointer rounded-lg px-2 py-1 text-xs font-extrabold text-primary hover:bg-primary-soft"
               >
@@ -297,7 +317,7 @@ export function DatePicker({
                   onClick={() => {
                     onChange('');
                     setOpen(false);
-                    triggerRef.current?.focus();
+                    triggerRef.current?.focus({ preventScroll: true });
                   }}
                   className="focus-ring cursor-pointer rounded-lg px-2 py-1 text-xs font-bold text-muted hover:bg-surface-2 hover:text-text"
                 >
@@ -306,7 +326,7 @@ export function DatePicker({
               )}
             </div>
           </div>,
-          portalTarget,
+          document.body,
         )}
     </>
   );

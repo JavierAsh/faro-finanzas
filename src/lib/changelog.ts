@@ -53,7 +53,8 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'fixed',
         items: [
-          'Rediseño móvil de la barra superior y mejoras UI/UX en pantallas pequeñas: títulos completos sin recortes, barra dedicada para tasa visible en móvil, inputs legibles en Lista de compras, pestañas 2×2 uniformes en Movimientos, bandera tricolor VES, tooltips acotados en gráficos y cero desbordes horizontales incluso en 320 px.',
+          'Apertura estable sin saltos arriba al abrir modales, hojas móviles («Más»), listas Select hacia arriba, DatePicker, alertas o la guía interactiva en webapps móviles e iOS PWA.',
+          'Rediseño móvil de la barra superior y mejoras UI/UX en pantallas pequeñas: títulos completos sin recortes, franja no fija para tasa visible al estar arriba, inputs legibles en Lista de compras, pestañas 2×2 uniformes en Movimientos, bandera tricolor VES, tooltips acotados en gráficos y cero desbordes horizontales incluso en 320 px.',
           'Los botones de porcentaje de inicial en Cashea (0 %, 40 %, 50 %, 60 %) ya responden aunque el monto total aún esté en blanco, y la barra lateral dejó de renderizar un botón deshabilitado en modo local.',
           'El botón (?) de la barra superior y «Iniciar recorrido» ahora abren el recorrido en tarjetas en cualquier ruta, incluido Inicio.',
           'Actualización automática inmediata cuando la tasa USDT seguía en 1,00 junto con respaldo dual en ve.dolarapi.com.',
