@@ -41,7 +41,7 @@ La app queda disponible en `http://localhost:5173`. Para trabajar con Supabase n
    - `docs/guia-supabase`
    - `chore/actualizar-dependencias`
 3. Haz cambios pequeños y enfocados. Evita mezclar refactors amplios con correcciones puntuales.
-4. Sigue las convenciones de [`AGENTS.md`](AGENTS.md): interfaz en español, Tailwind con tokens semánticos, TypeScript estricto, redondeo monetario a 2 decimales y fechas `YYYY-MM-DD`.
+4. Sigue las convenciones del proyecto (detalladas en [Estilo de código](#estilo-de-código)): interfaz en español, Tailwind con tokens semánticos, TypeScript estricto, redondeo monetario a 2 decimales y fechas `YYYY-MM-DD`.
 5. Verifica antes de subir:
    ```bash
    npm run lint

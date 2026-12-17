@@ -252,12 +252,10 @@ marea-finanzas/
 ├─ src/
 │  ├─ components/            UI: modales, gráficos, shell/sidebar/nav, filas, UI base
 │  ├─ lib/                   Dominio y utilidades: finance, seed, cloud, rates, storage, utils, version
-│  ├─ pages/                 Inicio, Movimientos, Cuentas, Presupuestos, Metas, Deudas, Analíticas,
-│  │                         Recurrentes, Categorías, Ajustes, Onboarding, Auth
+│  ├─ pages/                 Portada, Legal, Acceso/Registro, Onboarding y módulos privados
 │  ├─ store/AppProvider.tsx  Estado global, acciones CRUD, auth y sincronización
 │  ├─ App.tsx                Rutas y flujo auth/onboarding
 │  └─ index.css              Tailwind + tokens de tema claro/oscuro
-├─ AGENTS.md                 Guía para agentes que trabajan en el repo
 ├─ CHANGELOG.md              Historial de versiones (Keep a Changelog)
 ├─ CODE_OF_CONDUCT.md        Contributor Covenant 2.1
 ├─ CONTRIBUTING.md           Guía de contribución
@@ -290,7 +288,7 @@ El proyecto sigue un modelo de mantenedor único ([@JavierAsh](https://github.co
 ¡Las contribuciones son bienvenidas! El proceso completo está en **[CONTRIBUTING.md](CONTRIBUTING.md)**; en resumen:
 
 1. Abre un **issue** antes de cambios grandes (o toma un issue con `good first issue` / `help wanted`).
-2. Haz un **fork**, crea una rama descriptiva (`feat/...`, `fix/...`, `docs/...`) y sigue las convenciones de [`AGENTS.md`](AGENTS.md).
+2. Haz un **fork**, crea una rama descriptiva (`feat/...`, `fix/...`, `docs/...`) y sigue las convenciones de [`CONTRIBUTING.md`](CONTRIBUTING.md).
 3. Usa **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`…).
 4. Verifica con `npm run typecheck`, `npm run build` y `npm run test:e2e` antes de abrir el PR.
 5. Si el cambio es visible, añade una entrada en `CHANGELOG.md` bajo `[Unreleased]`; no cambies la versión en un PR normal.

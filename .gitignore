@@ -12,4 +12,6 @@ screenshots
 .vercel
 .agents/
 .opencode/
+AGENTS.md
+MEMORY.md
 supabase/.temp
