@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Bug,
   Check,
   ChevronDown,
@@ -88,12 +89,21 @@ export default function Support() {
               </p>
             </div>
           </div>
-          <Link
-            to="/changelog"
-            className="focus-ring inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-2 px-4 text-xs font-extrabold text-text transition-colors hover:border-border-strong"
-          >
-            Ver novedades ({APP_VERSION_LABEL})
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/guide"
+              className="focus-ring inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-extrabold text-primary-fg transition-colors hover:bg-primary-hover"
+            >
+              <BookOpen className="size-3.5" aria-hidden="true" />
+              Manual y guía
+            </Link>
+            <Link
+              to="/changelog"
+              className="focus-ring inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-2 px-4 text-xs font-extrabold text-text transition-colors hover:border-border-strong"
+            >
+              Ver novedades ({APP_VERSION_LABEL})
+            </Link>
+          </div>
         </div>
 
         {/* Canales */}

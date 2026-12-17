@@ -8,6 +8,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Añadido
 
+- **Control de pagos en Cashea (`/cashea`):** gestión de línea disponible y nivel, cálculo automático de pago inicial (40 %, 50 %, 60 % o monto personalizado), generación de cuotas cada 14 días, calendario cronológico por fecha, alertas de cuotas próximas/vencidas en Recordatorios y registro opcional de cada pago en tus cuentas con conversión de moneda.
+- **Dictado por voz en español (`src/lib/voice.ts`):** modal de dictado rápido desde la barra superior (atajo `V`), micrófono integrado en el modal de movimientos y dictado de productos en Lista de compras, con soporte para números en palabras, detección de cuentas/categorías y conversión automática cuando dictas en USD sobre cuentas en bolívares.
+- **Manual y guías interactivas (`/guide`):** recorrido guiado al entrar a la app, guías contextuales activables en cada sección (botón `?` en la barra superior) y manual completo con buscador y ejemplos.
 - Cuentas nacionales e internacionales (`Nacional (Bs.)` / `Internacional ($)`) con logos adaptados para 30 bancos y billeteras de Venezuela, 12 plataformas internacionales (`Airtm`, `BofA`, `Binance`, `Facebank`, `Kontigo`, `Meru`, `OKX`, `PayPal`, `Revolut`, `Wally`, `Wise`, `Zinli`) y efectivo, con color editable y USD por defecto en cuentas internacionales.
 - Lista de compras estilo Rial (`/shopping`) con múltiples listas, moneda, presupuesto opcional, cantidades, unidades, subtotal en tiempo real en Bs./USD y registro directo de los ítems en el carrito como gasto.
 - Logotipo por dominio web en pagos recurrentes (`cantv.com.ve`, `netflix.com`, etc.) con respaldo en su icono de categoría.
@@ -24,6 +27,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Cambiado
 
+- **Barra lateral y navegación (`AppShell`, `src/lib/nav.ts`):** agrupación clara en *Principal*, *Control y metas*, *Configuración* y *Ayuda*, modo compacto contraíble en escritorio, insignia de cuotas pendientes en Cashea y menú móvil «Más» organizado por bloques.
 - El logotipo de Marea sobre los paneles azules de portada, acceso y bienvenida se integra directamente sin recuadro ni borde exterior.
 - Actualización automática de tasas (USD/EUR BCV y USDT paralelo) cada 4 horas desde `ve.dolarapi.com`, con referencia `1 moneda ≈ Bs.` en Ajustes y desbloqueo inmediato si `USDT` seguía en `1,00`.
 - Barra superior (`Topbar`) y barra móvil (`MobileNav`) opacas en PWA iOS para eliminar el difuminado bajo la barra de estado, cierre automático de «Más» al cambiar de ruta y filtros móviles mejor ajustados.

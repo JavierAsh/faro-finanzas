@@ -5,14 +5,18 @@ import {
   ChevronRight,
   Cloud,
   CloudOff,
+  HelpCircle,
   Info,
+  Mic,
   MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   RefreshCw,
   Settings,
   Smartphone,
 } from 'lucide-react';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Link,
   NavLink,
@@ -21,43 +25,81 @@ import {
   useNavigate,
   useOutletContext,
 } from 'react-router-dom';
+import { casheaSummary } from '../../lib/cashea';
 import { type AlertItem, alertsFor } from '../../lib/finance';
+import {
+  findSectionGuide,
+  isWelcomeTourSeen,
+  loadDismissedSectionGuides,
+  markWelcomeTourSeen,
+  saveDismissedSectionGuides,
+} from '../../lib/guide';
 import {
   findNavMeta,
   MORE_PATHS,
-  NAV_MAIN,
-  NAV_MOBILE_MORE,
+  NAV_HELP,
+  NAV_MOBILE_GROUPS,
+  NAV_PLANNING,
+  NAV_PRIMARY,
   NAV_SETTINGS,
   type NavItem,
 } from '../../lib/nav';
 import { cn, convert, formatRate, initials } from '../../lib/utils';
 import { APP_VERSION_LABEL, IS_BETA } from '../../lib/version';
-import { useApp } from '../../store/AppProvider';
+import { type TransactionInput, useApp } from '../../store/AppProvider';
 import type { Transaction } from '../../types';
+import { SectionGuideBanner, WelcomeGuideCard } from '../GuideSystem';
 import { Logo } from '../Logo';
 import { TransactionModal } from '../TransactionModal';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
+import { VoiceTransactionModal } from '../VoiceTransactionModal';
+
+const SIDEBAR_COLLAPSED_KEY = 'marea:sidebar-collapsed';
 
 export interface ShellContext {
-  openTransaction: (tx?: Transaction) => void;
+  openTransaction: (tx?: Transaction, draft?: Partial<TransactionInput>) => void;
+  openVoiceDictation: () => void;
+  openWelcomeTour: () => void;
+  resetSectionGuides: () => void;
 }
 
 export function useShell(): ShellContext {
   return useOutletContext<ShellContext>();
 }
 
+function loadSidebarCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 /* ------------------------------- Sidebar ------------------------------- */
 
-function SidebarLink({ item }: { item: NavItem }) {
+function SidebarLink({
+  item,
+  collapsed,
+  badge,
+  badgeTone = 'warning',
+}: {
+  item: NavItem;
+  collapsed?: boolean;
+  badge?: number;
+  badgeTone?: 'danger' | 'warning';
+}) {
   const Icon = item.icon;
   return (
     <NavLink
       to={item.to}
       end={item.end}
+      title={collapsed ? item.label : undefined}
+      aria-label={collapsed ? item.label : undefined}
       className={({ isActive }) =>
         cn(
-          'focus-ring group flex h-11 items-center gap-3.5 rounded-xl px-3.5 text-sm font-semibold transition-colors',
+          'focus-ring group relative flex h-9.5 items-center rounded-xl text-[13.5px] font-semibold transition-colors',
+          collapsed ? 'justify-center px-2' : 'gap-3 px-3',
           isActive
             ? 'bg-primary-soft font-extrabold text-primary'
             : 'text-muted hover:bg-surface-2 hover:text-text',
@@ -66,18 +108,48 @@ function SidebarLink({ item }: { item: NavItem }) {
     >
       {({ isActive }) => (
         <>
-          <Icon className="size-5 shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
-          <span className="truncate">{item.label}</span>
+          <Icon className="size-[18px] shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
+          {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
+          {badge !== undefined && badge > 0 && (
+            <span
+              className={cn(
+                'flex items-center justify-center rounded-full font-extrabold tabular-nums',
+                collapsed
+                  ? 'absolute top-1 right-1 h-4 min-w-4 px-1 text-[9.5px]'
+                  : 'h-5 min-w-5 px-1.5 text-[10.5px]',
+                badgeTone === 'danger' ? 'bg-danger-soft text-danger' : 'bg-amber-soft text-amber',
+              )}
+            >
+              {badge > 9 ? '9+' : badge}
+            </span>
+          )}
         </>
       )}
     </NavLink>
   );
 }
 
-function Sidebar() {
+function Sidebar({
+  collapsed,
+  onToggleCollapse,
+}: {
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+}) {
   const { state, cloudEnabled, syncStatus, lastSyncedAt, syncNow, user } = useApp();
   const navigate = useNavigate();
+  const casheaStats = useMemo(
+    () =>
+      state
+        ? casheaSummary(state.cashea, state.settings.currencies, state.settings.baseCurrency)
+        : null,
+    [state],
+  );
+
   if (!state) return null;
+
+  const casheaBadge = casheaStats ? casheaStats.overdueCount + casheaStats.dueSoonCount : 0;
+  const casheaBadgeTone = casheaStats && casheaStats.overdueCount > 0 ? 'danger' : 'warning';
 
   const isSyncing = syncStatus === 'syncing';
   let statusLabel = 'Modo local';
@@ -110,40 +182,119 @@ function Sidebar() {
     }
   }
 
+  const guideItem = NAV_HELP[0];
+  const secondaryHelp = NAV_HELP.slice(1);
+
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-border bg-surface lg:flex">
-      <div className="flex items-center justify-between gap-2 px-6 py-5">
-        <Logo />
-        <Link
-          to="/changelog"
-          title={`Versión ${APP_VERSION_LABEL} — Ver novedades`}
-          className="focus-ring rounded-md bg-surface-2 px-2 py-1 text-[11px] font-bold text-muted transition-colors hover:bg-primary-soft hover:text-primary"
+    <aside
+      className={cn(
+        'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border bg-surface transition-[width] duration-200 lg:flex',
+        collapsed ? 'w-[78px]' : 'w-64',
+      )}
+    >
+      <div
+        className={cn(
+          'flex items-center gap-2 py-4',
+          collapsed ? 'flex-col px-2.5' : 'justify-between px-4',
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <Logo compact={collapsed} imgClassName={collapsed ? 'size-9' : undefined} />
+          {!collapsed && (
+            <Link
+              to="/changelog"
+              title={`Versión ${APP_VERSION_LABEL} — Ver novedades`}
+              className="focus-ring rounded-md bg-surface-2 px-2 py-0.5 text-[10.5px] font-bold text-muted transition-colors hover:bg-primary-soft hover:text-primary"
+            >
+              {IS_BETA ? 'Beta' : APP_VERSION_LABEL}
+            </Link>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          aria-label={collapsed ? 'Expandir barra lateral' : 'Contraer barra lateral'}
+          aria-expanded={!collapsed}
+          title={collapsed ? 'Expandir barra lateral' : 'Contraer barra lateral'}
+          className="focus-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-text"
         >
-          {IS_BETA ? 'Beta' : APP_VERSION_LABEL}
-        </Link>
+          {collapsed ? (
+            <PanelLeftOpen className="size-4" aria-hidden="true" />
+          ) : (
+            <PanelLeftClose className="size-4" aria-hidden="true" />
+          )}
+        </button>
       </div>
 
       <nav
         aria-label="Principal"
-        className="no-scrollbar flex-1 space-y-4 overflow-y-auto px-4 pb-4"
+        className={cn(
+          'no-scrollbar flex-1 space-y-3.5 overflow-y-auto pb-3',
+          collapsed ? 'px-2.5' : 'px-3.5',
+        )}
       >
         {[
-          { label: 'General', items: NAV_MAIN.slice(0, 3) },
-          { label: 'Planificación', items: NAV_MAIN.slice(3) },
-          { label: 'Preferencias', items: NAV_SETTINGS },
+          { label: 'Principal', items: NAV_PRIMARY },
+          { label: 'Control y metas', items: NAV_PLANNING },
+          { label: 'Configuración', items: NAV_SETTINGS },
         ].map(({ label, items }) => (
           <div key={label}>
-            <div className="mb-2 px-3.5 text-xs font-semibold text-faint">{label}</div>
-            <div className="space-y-1">
+            {!collapsed && (
+              <div className="mb-1 px-3 text-xs font-semibold text-faint">{label}</div>
+            )}
+            <div className="space-y-0.5">
               {items.map((item) => (
-                <SidebarLink key={item.to} item={item} />
+                <SidebarLink
+                  key={item.to}
+                  item={item}
+                  collapsed={collapsed}
+                  badge={item.to === '/cashea' ? casheaBadge : undefined}
+                  badgeTone={casheaBadgeTone}
+                />
               ))}
             </div>
           </div>
         ))}
+
+        <div>
+          {!collapsed && <div className="mb-1 px-3 text-xs font-semibold text-faint">Ayuda</div>}
+          <div className="space-y-1">
+            <SidebarLink item={guideItem} collapsed={collapsed} />
+            {collapsed ? (
+              secondaryHelp.map((item) => (
+                <SidebarLink key={item.to} item={item} collapsed={collapsed} />
+              ))
+            ) : (
+              <div className="grid grid-cols-2 gap-1 pt-0.5">
+                {secondaryHelp.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      className={({ isActive }) =>
+                        cn(
+                          'focus-ring flex h-8.5 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors',
+                          isActive
+                            ? 'bg-primary-soft font-extrabold text-primary'
+                            : 'bg-surface-2/70 text-muted hover:bg-surface-2 hover:text-text',
+                        )
+                      }
+                    >
+                      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{item.label}</span>
+                    </NavLink>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       </nav>
 
-      <div className="space-y-2.5 border-t border-border px-4 py-5">
+      <div
+        className={cn('space-y-2 border-t border-border py-3.5', collapsed ? 'px-2.5' : 'px-3.5')}
+      >
         <button
           type="button"
           onClick={() => {
@@ -151,52 +302,65 @@ function Sidebar() {
           }}
           disabled={!cloudEnabled}
           className={cn(
-            'focus-ring flex w-full items-center gap-2.5 rounded-xl bg-surface-2 px-2.5 py-2.5 text-left transition-colors',
+            'focus-ring flex w-full items-center rounded-xl bg-surface-2 py-2 text-left transition-colors',
+            collapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5',
             cloudEnabled ? 'cursor-pointer hover:bg-surface-3' : 'cursor-default',
           )}
           title={
             cloudEnabled
-              ? 'Sincronizar ahora'
+              ? `${statusLabel} · Sincronizar ahora`
               : 'Modo local: los datos se guardan en este dispositivo'
           }
+          aria-label={cloudEnabled ? `${statusLabel}. Sincronizar ahora` : statusLabel}
         >
-          <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-surface">
-            <StatusIcon className={cn('h-4 w-4 text-muted', isSyncing && 'animate-spin')} />
+          <span className="relative flex size-8 shrink-0 items-center justify-center rounded-xl bg-surface">
+            <StatusIcon className={cn('size-4 text-muted', isSyncing && 'animate-spin')} />
             <span
               className={cn(
-                'absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface-2',
+                'absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-surface-2',
                 statusColor,
               )}
             />
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[12.5px] font-extrabold text-text">
-              {statusLabel}
+          {!collapsed && (
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[12px] font-extrabold text-text">
+                {statusLabel}
+              </span>
+              <span className="block truncate text-[10.5px] font-semibold text-muted">
+                {statusSub}
+              </span>
             </span>
-            <span className="block truncate text-[11px] font-semibold text-muted">{statusSub}</span>
-          </span>
+          )}
         </button>
 
-        <div className="flex items-center gap-2.5 px-1">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-extrabold text-primary">
+        <div className={cn('flex items-center', collapsed ? 'justify-center' : 'gap-2.5 px-1')}>
+          <div
+            title={collapsed ? state.profile.name || 'Mi espacio' : undefined}
+            className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-extrabold text-primary"
+          >
             {initials(state.profile.name)}
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[13px] font-extrabold text-text">
-              {state.profile.name || 'Mi espacio'}
-            </div>
-            <div className="truncate text-[11px] font-semibold text-muted">
-              {user?.email ?? 'Finanzas personales'}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate('/settings')}
-            aria-label="Ir a ajustes"
-            className="focus-ring flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-text"
-          >
-            <Settings className="h-4 w-4" />
-          </button>
+          {!collapsed && (
+            <>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[12.5px] font-extrabold text-text">
+                  {state.profile.name || 'Mi espacio'}
+                </div>
+                <div className="truncate text-[10.5px] font-semibold text-muted">
+                  {user?.email ?? 'Finanzas personales'}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/settings')}
+                aria-label="Ir a ajustes"
+                className="focus-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              >
+                <Settings className="size-4" />
+              </button>
+            </>
+          )}
         </div>
       </div>
     </aside>
@@ -237,7 +401,17 @@ function AlertRow({ alert, onNavigate }: { alert: AlertItem; onNavigate: () => v
   );
 }
 
-function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
+function Topbar({
+  onNewTransaction,
+  onOpenVoice,
+  onToggleGuide,
+  guideActive,
+}: {
+  onNewTransaction: () => void;
+  onOpenVoice: () => void;
+  onToggleGuide: () => void;
+  guideActive: boolean;
+}) {
   const { state, refreshRates, syncStatus, syncError, syncNow, cloudEnabled } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
@@ -332,7 +506,7 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           {ves && usdToVes && (
             <button
               type="button"
@@ -352,6 +526,32 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
               <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} />
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={onOpenVoice}
+            aria-label="Dictar movimiento por voz"
+            title="Dictar por voz (tecla V)"
+            className="focus-ring flex size-10 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:border-primary/40 hover:text-primary lg:hidden"
+          >
+            <Mic className="size-[18px]" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleGuide}
+            aria-label="Guía de esta sección"
+            aria-pressed={guideActive}
+            title="Mostrar u ocultar guía de esta sección"
+            className={cn(
+              'focus-ring flex size-10 cursor-pointer items-center justify-center rounded-xl border transition-colors',
+              guideActive
+                ? 'border-primary/40 bg-primary-soft text-primary'
+                : 'border-border bg-surface text-muted hover:bg-surface-2 hover:text-text',
+            )}
+          >
+            <HelpCircle className="size-[18px]" aria-hidden="true" />
+          </button>
 
           <div className="relative" ref={bellRef}>
             <button
@@ -384,7 +584,7 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
                     </span>
                     <p className="mt-2.5 text-sm font-extrabold text-text">Todo en orden</p>
                     <p className="mt-0.5 text-xs font-medium text-muted">
-                      No hay pagos recurrentes ni deudas por vencer.
+                      No hay pagos recurrentes, cuotas Cashea ni deudas por vencer.
                     </p>
                   </div>
                 ) : (
@@ -405,7 +605,11 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
             )}
           </div>
 
-          <div className="hidden lg:block">
+          <div className="hidden items-center gap-2 lg:flex">
+            <Button variant="secondary" onClick={onOpenVoice} title="Dictar por voz (tecla V)">
+              <Mic className="size-4 text-primary" aria-hidden="true" />
+              Dictar
+            </Button>
             <Button onClick={onNewTransaction}>
               <Plus className="h-4 w-4" strokeWidth={2.6} />
               Nuevo movimiento
@@ -450,9 +654,9 @@ function MobileNav({
       'focus-ring flex h-full cursor-pointer flex-col items-center justify-center gap-1 text-[10.5px] font-bold transition-colors',
       isActive ? 'text-primary' : 'text-muted',
     );
-  const HomeIcon = NAV_MAIN[0].icon;
-  const MovesIcon = NAV_MAIN[1].icon;
-  const AccountsIcon = NAV_MAIN[2].icon;
+  const HomeIcon = NAV_PRIMARY[0].icon;
+  const MovesIcon = NAV_PRIMARY[1].icon;
+  const AccountsIcon = NAV_PRIMARY[2].icon;
 
   return (
     <nav
@@ -509,7 +713,15 @@ function MobileNav({
 
 /* ------------------------------- More sheet ------------------------------- */
 
-function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+function MoreSheet({
+  open,
+  onClose,
+  onOpenVoice,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onOpenVoice: () => void;
+}) {
   return (
     <Modal
       open={open}
@@ -518,25 +730,54 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       subtitle="Todo lo demás de tus finanzas."
       size="sm"
     >
-      <div className="space-y-1.5 pb-1">
-        {NAV_MOBILE_MORE.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            onClick={onClose}
-            className="focus-ring flex items-center gap-3.5 rounded-2xl px-2.5 py-3 transition-colors hover:bg-surface-2"
-          >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-text">
-              <item.icon className="h-5 w-5" />
+      <div className="space-y-4 pb-1">
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            onOpenVoice();
+          }}
+          className="focus-ring flex w-full cursor-pointer items-center gap-3.5 rounded-2xl border border-primary/20 bg-primary-soft/60 px-3 py-3 text-left transition-colors hover:bg-primary-soft"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-fg">
+            <Mic className="size-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-extrabold text-text">
+              Dictar movimiento por voz
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-extrabold text-text">{item.label}</span>
-              <span className="mt-0.5 block truncate text-xs font-medium text-muted">
-                {item.description}
-              </span>
+            <span className="mt-0.5 block truncate text-xs font-medium text-muted">
+              Anota gastos o ingresos hablando en español.
             </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-faint" />
-          </NavLink>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-primary" />
+        </button>
+
+        {NAV_MOBILE_GROUPS.map((group) => (
+          <div key={group.label}>
+            <div className="mb-1.5 px-2 text-xs font-semibold text-faint">{group.label}</div>
+            <div className="space-y-1">
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={onClose}
+                  className="focus-ring flex items-center gap-3.5 rounded-2xl px-2.5 py-2.5 transition-colors hover:bg-surface-2"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-text">
+                    <item.icon className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-extrabold text-text">{item.label}</span>
+                    <span className="mt-0.5 block truncate text-xs font-medium text-muted">
+                      {item.description}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-faint" />
+                </NavLink>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
     </Modal>
@@ -549,8 +790,24 @@ export function AppShell() {
   const { state } = useApp();
   const [txOpen, setTxOpen] = useState(false);
   const [txEditing, setTxEditing] = useState<Transaction | null>(null);
+  const [txDraft, setTxDraft] = useState<Partial<TransactionInput> | null>(null);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(loadSidebarCollapsed);
+  const [welcomeOpen, setWelcomeOpen] = useState(() => !isWelcomeTourSeen());
+  const [dismissedGuides, setDismissedGuides] = useState<string[]>(loadDismissedSectionGuides);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const currentGuide = useMemo(() => findSectionGuide(location.pathname), [location.pathname]);
+  const showWelcomeHere =
+    welcomeOpen && (location.pathname === '/' || location.pathname === '/guide');
+  const guideVisible = Boolean(
+    currentGuide &&
+      currentGuide.path !== '/guide' &&
+      !(location.pathname === '/' && showWelcomeHere) &&
+      !dismissedGuides.includes(currentGuide.id),
+  );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: cerrar menú y hacer scroll al inicio en cada navegación
   useEffect(() => {
@@ -558,27 +815,92 @@ export function AppShell() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
 
-  const openTransaction = (tx?: Transaction) => {
-    setTxEditing(tx ?? null);
-    setTxOpen(true);
+  const toggleSidebarCollapse = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0');
+      } catch {
+        // ignorar
+      }
+      return next;
+    });
   };
+
+  const openTransaction = useCallback((tx?: Transaction, draft?: Partial<TransactionInput>) => {
+    setTxEditing(tx ?? null);
+    setTxDraft(draft ?? null);
+    setTxOpen(true);
+  }, []);
+
   const closeTransaction = () => {
     setTxOpen(false);
     setTxEditing(null);
+    setTxDraft(null);
   };
 
+  const openVoiceDictation = useCallback(() => {
+    setVoiceOpen(true);
+  }, []);
+
+  const openWelcomeTour = useCallback(() => {
+    markWelcomeTourSeen(false);
+    setWelcomeOpen(true);
+  }, []);
+
+  const closeWelcomeTour = () => {
+    markWelcomeTourSeen(true);
+    setWelcomeOpen(false);
+  };
+
+  const dismissSectionGuide = (id: string) => {
+    setDismissedGuides((prev) => {
+      if (prev.includes(id)) return prev;
+      const next = [...prev, id];
+      saveDismissedSectionGuides(next);
+      return next;
+    });
+  };
+
+  const toggleCurrentGuide = () => {
+    if (!currentGuide) return;
+    if (currentGuide.path === '/guide') {
+      openWelcomeTour();
+      return;
+    }
+    setDismissedGuides((prev) => {
+      const next = prev.includes(currentGuide.id)
+        ? prev.filter((x) => x !== currentGuide.id)
+        : [...prev, currentGuide.id];
+      saveDismissedSectionGuides(next);
+      return next;
+    });
+  };
+
+  const resetSectionGuides = useCallback(() => {
+    setDismissedGuides([]);
+    saveDismissedSectionGuides([]);
+  }, []);
+
   useEffect(() => {
-    // Atajo de teclado: N para nuevo movimiento (fuera de inputs)
+    // Atajos de teclado: N (nuevo movimiento) y V (dictar por voz) fuera de inputs
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key !== 'n' && key !== 'v') return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable)
         return;
       if (document.querySelector('dialog[open]')) return;
       e.preventDefault();
-      setTxEditing(null);
-      setTxOpen(true);
+      if (key === 'v') {
+        setVoiceOpen(true);
+      } else {
+        setTxEditing(null);
+        setTxDraft(null);
+        setTxOpen(true);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -594,14 +916,38 @@ export function AppShell() {
       >
         Saltar al contenido
       </a>
-      <Sidebar />
-      <div className="lg:pl-60">
-        <Topbar onNewTransaction={() => openTransaction()} />
+      <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebarCollapse} />
+      <div
+        className={cn(
+          'transition-[padding] duration-200',
+          sidebarCollapsed ? 'lg:pl-[78px]' : 'lg:pl-64',
+        )}
+      >
+        <Topbar
+          onNewTransaction={() => openTransaction()}
+          onOpenVoice={openVoiceDictation}
+          onToggleGuide={toggleCurrentGuide}
+          guideActive={guideVisible}
+        />
         <main
           id="contenido"
           tabIndex={-1}
-          className="mx-auto w-full max-w-[1360px] px-4 pt-1 pb-[calc(7rem+env(safe-area-inset-bottom))] outline-none sm:px-6 lg:px-8 lg:pb-10"
+          className="mx-auto w-full max-w-[1360px] px-4 pt-2.5 pb-[calc(7rem+env(safe-area-inset-bottom))] outline-none sm:px-6 lg:px-8 lg:pt-3 lg:pb-10"
         >
+          <WelcomeGuideCard
+            open={showWelcomeHere}
+            onClose={closeWelcomeTour}
+            onNavigate={(to) => navigate(to)}
+            onOpenVoice={openVoiceDictation}
+          />
+          {currentGuide && (
+            <SectionGuideBanner
+              guide={currentGuide}
+              visible={guideVisible}
+              onDismiss={() => dismissSectionGuide(currentGuide.id)}
+              onOpenTour={location.pathname === '/' ? openWelcomeTour : undefined}
+            />
+          )}
           <Suspense
             fallback={
               <div className="flex h-64 items-center justify-center">
@@ -609,14 +955,37 @@ export function AppShell() {
               </div>
             }
           >
-            <Outlet context={{ openTransaction } satisfies ShellContext} />
+            <Outlet
+              context={
+                {
+                  openTransaction,
+                  openVoiceDictation,
+                  openWelcomeTour,
+                  resetSectionGuides,
+                } satisfies ShellContext
+              }
+            />
           </Suspense>
         </main>
       </div>
 
       <MobileNav onNewTransaction={() => openTransaction()} onMore={() => setMoreOpen(true)} />
-      <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
-      <TransactionModal open={txOpen} onClose={closeTransaction} transaction={txEditing} />
+      <MoreSheet
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        onOpenVoice={openVoiceDictation}
+      />
+      <VoiceTransactionModal
+        open={voiceOpen}
+        onClose={() => setVoiceOpen(false)}
+        onEditDraft={(draft) => openTransaction(undefined, draft)}
+      />
+      <TransactionModal
+        open={txOpen}
+        onClose={closeTransaction}
+        transaction={txEditing}
+        draft={txDraft}
+      />
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import {
   Check,
   CheckCircle2,
+  Mic,
+  MicOff,
   Pencil,
   Plus,
   Receipt,
@@ -18,7 +20,9 @@ import { Field, ProgressBar } from '../components/ui/Controls';
 import { ConfirmDialog, EmptyState } from '../components/ui/Feedback';
 import { Modal, revealFormError } from '../components/ui/Modal';
 import { Select } from '../components/ui/Select';
+import { useSpeechDictation } from '../hooks/useSpeechDictation';
 import { cn, convert, formatMoney, parseAmount, roundTo } from '../lib/utils';
+import { parseVoiceShoppingItem } from '../lib/voice';
 import { useApp } from '../store/AppProvider';
 import type { ShoppingItem, ShoppingList as ShoppingListType } from '../types';
 
@@ -454,6 +458,23 @@ export default function ShoppingListPage() {
   const [itemUnit, setItemUnit] = useState('unid');
   const [itemPrice, setItemPrice] = useState('');
 
+  const {
+    supported: speechSupported,
+    listening: speechListening,
+    start: startSpeech,
+    stop: stopSpeech,
+  } = useSpeechDictation({
+    lang: 'es-VE',
+    onFinalTranscript: (spoken) => {
+      const parsed = parseVoiceShoppingItem(spoken);
+      if (parsed.name) setItemName(parsed.name);
+      if (parsed.qty > 0) setItemQty(String(parsed.qty));
+      if (parsed.unit) setItemUnit(parsed.unit);
+      if (parsed.price > 0) setItemPrice(String(parsed.price));
+      toast('Producto interpretado por voz.', 'info');
+    },
+  });
+
   const vesEnabled = currencies.some((c) => c.code === 'VES' && c.enabled);
   const usdEnabled = currencies.some((c) => c.code === 'USD' && c.enabled);
 
@@ -714,15 +735,37 @@ export default function ShoppingListPage() {
           {/* Agregar producto rápido */}
           <section className="card p-4 sm:p-5">
             <form onSubmit={handleQuickAdd} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-              <div className="sm:col-span-5">
+              <div className="flex items-center gap-2 sm:col-span-5">
                 <input
-                  className="field h-11"
+                  className="field h-11 min-w-0 flex-1"
                   placeholder="Agregar producto (ej. Harina PAN, Queso…)"
                   aria-label="Nombre del producto"
                   value={itemName}
                   onChange={(e) => setItemName(e.target.value)}
                   maxLength={70}
                 />
+                {speechSupported && (
+                  <button
+                    type="button"
+                    onClick={() => (speechListening ? stopSpeech() : startSpeech())}
+                    aria-label={
+                      speechListening ? 'Detener dictado de producto' : 'Dictar producto por voz'
+                    }
+                    title="Dictar producto (ej. 2 kilos de harina a 1,50)"
+                    className={cn(
+                      'focus-ring flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition-colors',
+                      speechListening
+                        ? 'border-danger/40 bg-danger-soft text-danger'
+                        : 'border-border bg-surface-2 text-muted hover:border-primary/40 hover:text-primary',
+                    )}
+                  >
+                    {speechListening ? (
+                      <MicOff className="size-4.5" aria-hidden="true" />
+                    ) : (
+                      <Mic className="size-4.5" aria-hidden="true" />
+                    )}
+                  </button>
+                )}
               </div>
               <div className="grid grid-cols-3 gap-2 sm:col-span-5">
                 <input

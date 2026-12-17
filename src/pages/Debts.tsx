@@ -1,6 +1,8 @@
 import {
   ArrowDownLeft,
+  ArrowRight,
   ArrowUpRight,
+  CalendarClock,
   CalendarDays,
   CircleAlert,
   CircleCheck,
@@ -10,6 +12,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { DebtModal, DebtPaymentModal } from '../components/DebtModals';
 import { Money } from '../components/Money';
 import { Button } from '../components/ui/Button';
@@ -161,6 +164,26 @@ export default function Debts() {
           </div>
         ))}
       </dl>
+
+      {tab === 'payable' && (
+        <Link
+          to="/cashea"
+          className="focus-ring flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary-soft/50 px-4 py-3 text-xs font-bold text-text transition-colors hover:bg-primary-soft"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-fg">
+              <CalendarClock className="size-4" aria-hidden="true" />
+            </span>
+            <span>
+              ¿Compras por cuotas en Cashea? Controla inicial, fechas cada 14 días y línea
+              disponible en <span className="font-extrabold text-primary">Cashea</span>.
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1 font-extrabold text-primary">
+            Abrir Cashea <ArrowRight className="size-3.5" aria-hidden="true" />
+          </span>
+        </Link>
+      )}
 
       {list.length === 0 ? (
         <div className="card">

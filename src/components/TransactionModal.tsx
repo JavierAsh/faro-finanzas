@@ -1,6 +1,15 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Landmark, Trash2 } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Landmark,
+  Mic,
+  MicOff,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSpeechDictation } from '../hooks/useSpeechDictation';
 import { todayISO } from '../lib/finance';
 import {
   cn,
@@ -11,7 +20,8 @@ import {
   parseAmount,
   roundTo,
 } from '../lib/utils';
-import { useApp } from '../store/AppProvider';
+import { parseVoiceTransaction } from '../lib/voice';
+import { type TransactionInput, useApp } from '../store/AppProvider';
 import type { Transaction, TxType } from '../types';
 import { AccountIcon, CategoryIcon } from './AccountIcon';
 import { Button } from './ui/Button';
@@ -25,15 +35,20 @@ interface TransactionModalProps {
   open: boolean;
   onClose: () => void;
   transaction?: Transaction | null;
+  draft?: Partial<TransactionInput> | null;
 }
 
-export function TransactionModal({ open, onClose, transaction }: TransactionModalProps) {
+export function TransactionModal({ open, onClose, transaction, draft }: TransactionModalProps) {
   const { state } = useApp();
   if (!open || !state) return null;
+  const draftKey = draft
+    ? `draft-${draft.type ?? ''}-${draft.amount ?? ''}-${draft.accountId ?? ''}-${draft.note ?? ''}`
+    : 'new';
   return (
     <TransactionForm
-      key={transaction?.id ?? 'new'}
+      key={transaction?.id ?? draftKey}
       transaction={transaction ?? null}
+      draft={draft ?? null}
       onClose={onClose}
     />
   );
@@ -41,9 +56,11 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
 
 function TransactionForm({
   transaction,
+  draft,
   onClose,
 }: {
   transaction: Transaction | null;
+  draft: Partial<TransactionInput> | null;
   onClose: () => void;
 }) {
   const { state, saveTransaction, deleteTransaction, toast } = useApp();
@@ -61,28 +78,70 @@ function TransactionForm({
   const expenseCats = categories.filter((c) => c.type === 'expense');
   const incomeCats = categories.filter((c) => c.type === 'income');
 
-  const initType: TxType = transaction?.type ?? 'expense';
-  const initAccountId = transaction?.accountId ?? activeAccounts[0]?.id ?? '';
+  const initType: TxType = transaction?.type ?? draft?.type ?? 'expense';
+  const initAccountId = transaction?.accountId ?? draft?.accountId ?? activeAccounts[0]?.id ?? '';
   const initToId =
     transaction?.toAccountId ??
+    draft?.toAccountId ??
     (initType === 'transfer' ? (activeAccounts.find((a) => a.id !== initAccountId)?.id ?? '') : '');
   const initCats = initType === 'income' ? incomeCats : expenseCats;
-  const initCategoryId = transaction?.categoryId ?? initCats[0]?.id ?? '';
+  const initCategoryId = transaction?.categoryId ?? draft?.categoryId ?? initCats[0]?.id ?? '';
 
   const [type, setType] = useState<TxType>(initType);
-  const [amountStr, setAmountStr] = useState(transaction ? String(transaction.amount) : '');
+  const [amountStr, setAmountStr] = useState(
+    transaction
+      ? String(transaction.amount)
+      : draft?.amount && draft.amount > 0
+        ? String(draft.amount)
+        : '',
+  );
   const [accountId, setAccountId] = useState(initAccountId);
   const [toAccountId, setToAccountId] = useState(initToId);
   const [toAmountStr, setToAmountStr] = useState(
     transaction?.type === 'transfer' && transaction.toAmount !== undefined
       ? String(transaction.toAmount)
-      : '',
+      : draft?.type === 'transfer' && draft.toAmount !== undefined
+        ? String(draft.toAmount)
+        : '',
   );
   const [categoryId, setCategoryId] = useState(initCategoryId);
-  const [date, setDate] = useState(transaction?.date ?? todayISO());
-  const [note, setNote] = useState(transaction?.note ?? '');
+  const [date, setDate] = useState(transaction?.date ?? draft?.date ?? todayISO());
+  const [note, setNote] = useState(transaction?.note ?? draft?.note ?? '');
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const applySpokenPhrase = (text: string) => {
+    const parsed = parseVoiceTransaction(text, {
+      accounts: allAccounts,
+      categories,
+      currencies,
+    });
+    setType(parsed.type);
+    if (parsed.accountId) setAccountId(parsed.accountId);
+    if (parsed.amount > 0) setAmountStr(String(parsed.amount));
+    if (parsed.type === 'transfer') {
+      if (parsed.toAccountId) setToAccountId(parsed.toAccountId);
+      if (parsed.toAmount && parsed.toAmount > 0) setToAmountStr(String(parsed.toAmount));
+    } else if (parsed.categoryId) {
+      setCategoryId(parsed.categoryId);
+    }
+    setDate(parsed.date);
+    if (parsed.note) setNote(parsed.note);
+    setError(null);
+  };
+
+  const {
+    supported: speechSupported,
+    listening,
+    interimTranscript,
+    transcript: speechTranscript,
+    error: speechError,
+    start: startSpeech,
+    stop: stopSpeech,
+  } = useSpeechDictation({
+    lang: 'es-VE',
+    onFinalTranscript: applySpokenPhrase,
+  });
 
   const visibleCats = type === 'income' ? incomeCats : expenseCats;
   const fromAccount = accounts.find((a) => a.id === accountId);
@@ -278,6 +337,46 @@ function TransactionForm({
           </div>
         ) : (
           <div className="space-y-4">
+            {!transaction && speechSupported && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-surface-2 px-3.5 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-extrabold text-text">
+                    {listening
+                      ? 'Escuchando… di monto, concepto y cuenta'
+                      : speechTranscript
+                        ? `Dictado: "${speechTranscript}"`
+                        : 'Rellena con tu voz en un toque'}
+                  </div>
+                  {interimTranscript && (
+                    <div className="mt-0.5 truncate text-[11px] font-semibold text-primary">
+                      {interimTranscript}
+                    </div>
+                  )}
+                  {speechError && (
+                    <div className="mt-0.5 text-[11px] font-semibold text-amber">{speechError}</div>
+                  )}
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={listening ? 'danger-soft' : 'soft'}
+                  onClick={() => (listening ? stopSpeech() : startSpeech())}
+                >
+                  {listening ? (
+                    <>
+                      <MicOff className="size-3.5" aria-hidden="true" />
+                      Detener
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="size-3.5" aria-hidden="true" />
+                      Dictar
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
+
             <Segmented<TxType>
               value={type}
               onChange={handleTypeChange}

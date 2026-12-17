@@ -74,6 +74,7 @@ export interface Transaction {
   recurringId?: string;
   debtId?: string;
   goalId?: string;
+  casheaPurchaseId?: string;
 }
 
 export interface Budget {
@@ -163,6 +164,43 @@ export interface ShoppingList {
   updatedAt: string;
 }
 
+export interface CasheaInstallment {
+  id: string;
+  number: number;
+  dueDate: string; // YYYY-MM-DD
+  amount: number;
+  paid: boolean;
+  paidDate?: string;
+  accountId?: string;
+  accountAmount?: number;
+  accountCurrency?: string;
+  transactionId?: string;
+  note?: string;
+}
+
+export interface CasheaPurchase {
+  id: string;
+  store: string;
+  description?: string;
+  currency: string;
+  totalAmount: number;
+  initialAmount: number;
+  initialPaid: boolean;
+  initialAccountId?: string;
+  initialTransactionId?: string;
+  purchaseDate: string; // YYYY-MM-DD
+  installmentCount: number;
+  installments: CasheaInstallment[];
+  categoryId?: string;
+  createdAt: string;
+}
+
+export interface CasheaData {
+  creditLimit: number;
+  level?: string;
+  purchases: CasheaPurchase[];
+}
+
 export interface AppData {
   schemaVersion: number;
   profile: {
@@ -178,6 +216,7 @@ export interface AppData {
   goals: Goal[];
   debts: Debt[];
   shoppingLists: ShoppingList[];
+  cashea?: CasheaData;
   updatedAt: string;
 }
 

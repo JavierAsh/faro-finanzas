@@ -44,14 +44,15 @@ Es un proyecto independiente inspirado en apps de finanzas personales como Rial;
 
 - **Portada y acceso:** portada pública con demostración interactiva y preguntas frecuentes, acceso con correo o **Continuar con Google** (`/acceso`, `/registro`), bienvenida local (`/empezar`) y páginas legales (`/privacidad`, `/terminos`). Quienes ya tienen sesión o datos locales entran directo al panel.
 - **Inicio:** saldo total con selector rápido de tasa y moneda (`USD`, `EUR`, `USDT`), equivalencia en bolívares, tasa del día, cuentas, balance mensual, últimos movimientos, gastos por categoría, flujo de caja, presupuestos y vencimientos.
-- **Movimientos:** gastos, ingresos y transferencias agrupados por día, búsqueda, filtros, resumen diario neto (sin contar transferencias) y conversión entre monedas.
+- **Movimientos y dictado por voz:** gastos, ingresos y transferencias agrupados por día, búsqueda, filtros, resumen diario neto (sin contar transferencias), conversión entre monedas y dictado por voz en español (`V`).
+- **Cashea (`/cashea`):** control de línea disponible y nivel, pago inicial, cuotas quincenales cada 14 días, calendario de pagos, recordatorios y abono desde tus cuentas en bolívares o divisas.
 - **Cuentas:** clasificación entre **Nacional (Bs.)** e **Internacional ($)** con logos vectoriales para más de 30 bancos/entidades de Venezuela, 12 plataformas internacionales, efectivo, color editable, inclusión en el saldo total, archivar/restaurar y eliminar.
-- **Lista de compras (`/shopping`):** cálculo en tiempo real estilo Rial en divisas o bolívares, presupuesto opcional, carrito por ítems y registro directo de la compra como gasto.
+- **Lista de compras (`/shopping`):** cálculo en tiempo real estilo Rial en divisas o bolívares, presupuesto opcional, carrito por ítems, dictado de productos y registro directo de la compra como gasto.
 - **Presupuestos y metas:** límites mensuales por categoría (aviso al 85 % y excedido) y metas de ahorro con abonos, retiros e historial.
 - **Deudas y cobros:** registro de lo que debes y lo que te deben, pagos parciales, vencimientos y abono directo en cuentas.
 - **Analíticas:** comparación por período, flujo semanal/mensual, dona por categoría, evolución del saldo total, mayores gastos e insights automáticos con gráficos SVG/HTML propios.
 - **Recurrentes y categorías:** movimientos diarios, semanales, quincenales, mensuales o anuales (automáticos o con recordatorio), logotipo por dominio del servicio y más de 130 iconos vectoriales categorizados.
-- **Ajustes, soporte y novedades:** tema claro/oscuro/sistema, ocultar montos en toda la app (listas, gráficos y avisos), monedas personalizadas, respaldo/importación JSON, centro de soporte (`/support`) e historial de cambios (`/changelog`).
+- **Manual, guías, ajustes y soporte:** recorrido guiado al entrar, consejos rápidos por sección, manual con buscador (`/guide`), barra lateral contraíble, tema claro/oscuro/sistema, ocultar montos en toda la app, monedas personalizadas, respaldo/importación JSON, centro de soporte (`/support`) e historial de cambios (`/changelog`).
 
 ## Stack tecnológico
 

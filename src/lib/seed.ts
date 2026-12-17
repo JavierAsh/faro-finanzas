@@ -12,6 +12,8 @@ import type {
   Account,
   AppData,
   Budget,
+  CasheaData,
+  CasheaPurchase,
   Currency,
   Debt,
   Goal,
@@ -20,6 +22,7 @@ import type {
   Transaction,
   TxType,
 } from '../types';
+import { buildCasheaSchedule } from './cashea';
 import {
   DATA_SCHEMA_VERSION,
   DEFAULT_CATEGORIES,
@@ -53,6 +56,10 @@ export function createEmptyState(name: string, baseCurrency = 'USD'): AppData {
     goals: [],
     debts: [],
     shoppingLists: [],
+    cashea: {
+      creditLimit: 0,
+      purchases: [],
+    },
     updatedAt: new Date().toISOString(),
   };
 }
@@ -757,6 +764,44 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
   ];
   data.shoppingLists = shoppingLists;
 
+  const casheaFarmatodoDate = toISO(subDays(now, 12));
+  const casheaMultimaxDate = toISO(subDays(now, 26));
+  const casheaPurchases: CasheaPurchase[] = [
+    {
+      id: 'cashea-farmatodo',
+      store: 'Farmatodo',
+      description: 'Cuidado personal y vitaminas',
+      currency: 'USD',
+      totalAmount: 90,
+      initialAmount: 36,
+      initialPaid: true,
+      purchaseDate: casheaFarmatodoDate,
+      installmentCount: 3,
+      installments: buildCasheaSchedule(90, 36, 3, casheaFarmatodoDate),
+      categoryId: 'cat-health',
+      createdAt: createdStamp,
+    },
+    {
+      id: 'cashea-multimax',
+      store: 'Multimax',
+      description: 'Cafetera eléctrica',
+      currency: 'USD',
+      totalAmount: 150,
+      initialAmount: 60,
+      initialPaid: true,
+      purchaseDate: casheaMultimaxDate,
+      installmentCount: 3,
+      installments: buildCasheaSchedule(150, 60, 3, casheaMultimaxDate, { paidCount: 1 }),
+      categoryId: 'cat-shopping',
+      createdAt: createdStamp,
+    },
+  ];
+  data.cashea = {
+    creditLimit: 400,
+    level: 'Nivel 3',
+    purchases: casheaPurchases,
+  };
+
   data.updatedAt = new Date().toISOString();
   return data;
 }
@@ -916,6 +961,48 @@ export function normalizeAppData(input: unknown): AppData | null {
       }))
     : [];
 
+  const cashea: CasheaData = {
+    creditLimit:
+      Number(raw.cashea?.creditLimit) > 0 ? roundTo(Number(raw.cashea?.creditLimit), 2) : 0,
+    level:
+      typeof raw.cashea?.level === 'string' && raw.cashea.level.trim()
+        ? raw.cashea.level.trim()
+        : undefined,
+    purchases: Array.isArray(raw.cashea?.purchases)
+      ? raw.cashea.purchases.map((p) => ({
+          id: p.id ?? uid(),
+          store: p.store?.trim() || 'Cashea',
+          description: p.description?.trim() || undefined,
+          currency: p.currency ?? 'USD',
+          totalAmount: Number(p.totalAmount) || 0,
+          initialAmount: Number(p.initialAmount) || 0,
+          initialPaid: p.initialPaid !== false,
+          initialAccountId: p.initialAccountId || undefined,
+          initialTransactionId: p.initialTransactionId || undefined,
+          purchaseDate: p.purchaseDate ?? todayISO(),
+          installmentCount: Math.max(1, Number(p.installmentCount) || 3),
+          installments: Array.isArray(p.installments)
+            ? p.installments.map((inst, idx) => ({
+                id: inst.id ?? uid(),
+                number: Number(inst.number) || idx + 1,
+                dueDate: inst.dueDate ?? todayISO(),
+                amount: Number(inst.amount) || 0,
+                paid: !!inst.paid,
+                paidDate: inst.paidDate || undefined,
+                accountId: inst.accountId || undefined,
+                accountAmount:
+                  typeof inst.accountAmount === 'number' ? Number(inst.accountAmount) : undefined,
+                accountCurrency: inst.accountCurrency || undefined,
+                transactionId: inst.transactionId || undefined,
+                note: inst.note?.trim() || undefined,
+              }))
+            : [],
+          categoryId: p.categoryId || undefined,
+          createdAt: p.createdAt ?? new Date().toISOString(),
+        }))
+      : [],
+  };
+
   return {
     schemaVersion: DATA_SCHEMA_VERSION,
     profile: { name: raw.profile?.name ?? '', email: raw.profile?.email },
@@ -934,6 +1021,7 @@ export function normalizeAppData(input: unknown): AppData | null {
     goals,
     debts,
     shoppingLists,
+    cashea,
     updatedAt: raw.updatedAt ?? new Date().toISOString(),
   };
 }

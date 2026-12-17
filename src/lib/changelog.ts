@@ -21,6 +21,9 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'added',
         items: [
+          'Módulo dedicado de Cashea (/cashea) con línea de compra y nivel, cálculo automático de inicial (40 %, 50 %, 60 % o libre), cronograma quincenal cada 14 días, calendario de cuotas, recordatorios y pago desde cuentas con conversión.',
+          'Dictado por voz en español para anotar gastos, ingresos y transferencias desde la barra superior (tecla V), el formulario de movimientos o la Lista de compras, con conversión automática cuando hablas en dólares sobre una cuenta en bolívares.',
+          'Guía rápida de bienvenida al entrar a Marea, consejos rápidos en cada sección (botón ?) y Manual completo con buscador (/guide).',
           'Cuentas nacionales e internacionales con logos adaptados para 30 bancos y billeteras de Venezuela, 12 plataformas internacionales, efectivo y color personalizable.',
           'Listas de compras estilo Rial con cantidades, unidades, precios, presupuesto opcional, totales en Bs./USD y registro directo del carrito como gasto.',
           'Logotipo por dominio web en pagos recurrentes (por ejemplo netflix.com, spotify.com o cantv.com.ve) con respaldo del icono de categoría.',
@@ -32,6 +35,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'changed',
         items: [
+          'Barra lateral reorganizada por grupos claros (Principal, Control y metas, Configuración y Ayuda), insignia de cuotas próximas en Cashea y modo compacto contraíble en escritorio.',
           'Las cuentas internacionales usan USD por defecto (con opción de USDT o EUR) y las nacionales usan bolívares.',
           'El logotipo de Marea sobre paneles azules ahora se integra sin caja ni borde exterior.',
           'La sincronización automática de tasas (BCV, EUR y USDT paralelo) se ejecuta cada 4 horas e incluye el equivalente 1 moneda ≈ Bs. en Ajustes.',

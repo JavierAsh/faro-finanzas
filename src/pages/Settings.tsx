@@ -640,7 +640,7 @@ export default function Settings() {
           <h2 className="text-lg font-extrabold tracking-tight text-text">Tus datos</h2>
           <p className="mt-0.5 text-sm font-medium text-muted">
             Exporta, importa o reinicia Marea. El respaldo incluye cuentas, movimientos,
-            presupuestos, metas y deudas.
+            presupuestos, metas, deudas, listas y Cashea.
           </p>
         </div>
 
@@ -734,6 +734,12 @@ export default function Settings() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/guide"
+            className="focus-ring inline-flex h-9 items-center rounded-xl border border-border bg-surface-2 px-3.5 text-xs font-bold text-text transition-colors hover:border-border-strong"
+          >
+            Manual y guía
+          </Link>
           <Link
             to="/changelog"
             className="focus-ring inline-flex h-9 items-center rounded-xl border border-border bg-surface-2 px-3.5 text-xs font-bold text-text transition-colors hover:border-border-strong"

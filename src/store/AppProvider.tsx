@@ -27,11 +27,13 @@ import {
   saveTheme,
 } from '../lib/storage';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { formatMoney, roundTo, uid } from '../lib/utils';
+import { convert, formatMoney, roundTo, uid } from '../lib/utils';
 import type {
   AccountScope,
   AccountType,
   AppData,
+  CasheaData,
+  CasheaInstallment,
   CategoryType,
   DebtType,
   Frequency,
@@ -141,6 +143,27 @@ export interface ShoppingItemInput {
   qty: number;
   unit?: string;
   price: number;
+}
+
+export interface CasheaPurchaseInput {
+  store: string;
+  description?: string;
+  currency: string;
+  totalAmount: number;
+  initialAmount: number;
+  initialPaid: boolean;
+  initialAccountId?: string;
+  purchaseDate: string;
+  installmentCount: number;
+  installments: CasheaInstallment[];
+  categoryId?: string;
+}
+
+export interface CasheaInstallmentPayInput {
+  paidDate: string;
+  accountId?: string;
+  customAccountAmount?: number;
+  note?: string;
 }
 
 export type ToastType = 'success' | 'error' | 'info';
@@ -257,6 +280,17 @@ interface AppContextValue {
   deleteShoppingItem: (listId: string, itemId: string) => void;
   clearCheckedShoppingItems: (listId: string) => void;
   checkoutShoppingList: (listId: string, accountId: string, categoryId?: string) => boolean;
+
+  // Cashea
+  updateCasheaSettings: (patch: Partial<Pick<CasheaData, 'creditLimit' | 'level'>>) => void;
+  saveCasheaPurchase: (input: CasheaPurchaseInput, id?: string) => string;
+  deleteCasheaPurchase: (id: string) => void;
+  payCasheaInstallments: (
+    purchaseId: string,
+    installmentIds: string[],
+    input: CasheaInstallmentPayInput,
+  ) => boolean;
+  unpayCasheaInstallment: (purchaseId: string, installmentId: string) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -1584,6 +1618,222 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [mutate, toast],
   );
 
+  /* ------------------------------- Cashea ------------------------------- */
+
+  const updateCasheaSettings = useCallback(
+    (patch: Partial<Pick<CasheaData, 'creditLimit' | 'level'>>) => {
+      mutate((d) => {
+        if (!d.cashea) d.cashea = { creditLimit: 0, purchases: [] };
+        if (patch.creditLimit !== undefined) {
+          d.cashea.creditLimit = patch.creditLimit > 0 ? roundTo(patch.creditLimit, 2) : 0;
+        }
+        if (patch.level !== undefined) {
+          d.cashea.level = patch.level.trim() || undefined;
+        }
+      });
+    },
+    [mutate],
+  );
+
+  const saveCasheaPurchase = useCallback(
+    (input: CasheaPurchaseInput, id?: string): string => {
+      const targetId = id ?? uid();
+      const now = new Date().toISOString();
+      mutate((d) => {
+        if (!d.cashea) d.cashea = { creditLimit: 0, purchases: [] };
+        if (id) {
+          const existing = d.cashea.purchases.find((p) => p.id === id);
+          if (existing) {
+            existing.store = input.store.trim();
+            existing.description = input.description?.trim() || undefined;
+            existing.currency = input.currency;
+            existing.totalAmount = roundTo(input.totalAmount, 2);
+            existing.initialAmount = roundTo(input.initialAmount, 2);
+            existing.initialPaid = input.initialPaid;
+            existing.purchaseDate = input.purchaseDate;
+            existing.installmentCount = input.installmentCount;
+            existing.installments = input.installments;
+            existing.categoryId = input.categoryId || undefined;
+          }
+          return;
+        }
+
+        let initialTransactionId: string | undefined;
+        if (input.initialPaid && input.initialAmount > 0 && input.initialAccountId) {
+          const acc = d.accounts.find((a) => a.id === input.initialAccountId && !a.archived);
+          if (acc) {
+            const converted = roundTo(
+              convert(input.initialAmount, input.currency, acc.currency, d.settings.currencies),
+              2,
+            );
+            const fallbackCat =
+              d.categories.find((c) => c.id === input.categoryId) ??
+              d.categories.find((c) => c.id === 'cat-shopping') ??
+              d.categories.find((c) => c.type === 'expense');
+            initialTransactionId = uid();
+            d.transactions.push({
+              id: initialTransactionId,
+              type: 'expense',
+              amount: converted > 0 ? converted : roundTo(input.initialAmount, 2),
+              currency: acc.currency,
+              accountId: acc.id,
+              categoryId: fallbackCat?.id,
+              date: input.purchaseDate,
+              note: `Inicial Cashea · ${input.store.trim()}`,
+              createdAt: now,
+              casheaPurchaseId: targetId,
+            });
+          }
+        }
+
+        d.cashea.purchases.push({
+          id: targetId,
+          store: input.store.trim(),
+          description: input.description?.trim() || undefined,
+          currency: input.currency,
+          totalAmount: roundTo(input.totalAmount, 2),
+          initialAmount: roundTo(input.initialAmount, 2),
+          initialPaid: input.initialPaid,
+          initialAccountId: input.initialAccountId || undefined,
+          initialTransactionId,
+          purchaseDate: input.purchaseDate,
+          installmentCount: input.installmentCount,
+          installments: input.installments,
+          categoryId: input.categoryId || undefined,
+          createdAt: now,
+        });
+      });
+      return targetId;
+    },
+    [mutate],
+  );
+
+  const deleteCasheaPurchase = useCallback(
+    (id: string) => {
+      mutate((d) => {
+        if (!d.cashea) return;
+        d.cashea.purchases = d.cashea.purchases.filter((p) => p.id !== id);
+      });
+    },
+    [mutate],
+  );
+
+  const payCasheaInstallments = useCallback(
+    (purchaseId: string, installmentIds: string[], input: CasheaInstallmentPayInput): boolean => {
+      const current = stateRef.current;
+      if (!current?.cashea) return false;
+      const purchase = current.cashea.purchases.find((p) => p.id === purchaseId);
+      if (!purchase) return false;
+
+      const selected = purchase.installments.filter(
+        (i) => installmentIds.includes(i.id) && !i.paid,
+      );
+      if (selected.length === 0) return false;
+
+      if (input.accountId) {
+        const acc = current.accounts.find((a) => a.id === input.accountId);
+        if (!acc || acc.archived) {
+          toast('La cuenta seleccionada no está disponible.', 'error');
+          return false;
+        }
+      }
+
+      const totalPurchaseAmount = roundTo(
+        selected.reduce((sum, item) => sum + item.amount, 0),
+        2,
+      );
+
+      mutate((d) => {
+        const target = d.cashea?.purchases.find((p) => p.id === purchaseId);
+        if (!target) return;
+        const targets = target.installments.filter((i) => installmentIds.includes(i.id) && !i.paid);
+        if (targets.length === 0) return;
+
+        let transactionId: string | undefined;
+        let totalAccountAmount: number | undefined;
+        let accountCurrency: string | undefined;
+
+        if (input.accountId) {
+          const acc = d.accounts.find((a) => a.id === input.accountId);
+          if (acc) {
+            const converted = roundTo(
+              convert(totalPurchaseAmount, target.currency, acc.currency, d.settings.currencies),
+              2,
+            );
+            const finalAmount =
+              input.customAccountAmount && input.customAccountAmount > 0
+                ? roundTo(input.customAccountAmount, 2)
+                : converted > 0
+                  ? converted
+                  : totalPurchaseAmount;
+            totalAccountAmount = finalAmount;
+            accountCurrency = acc.currency;
+
+            const category =
+              d.categories.find((c) => c.id === target.categoryId) ??
+              d.categories.find((c) => c.id === 'cat-debt') ??
+              d.categories.find((c) => c.id === 'cat-shopping') ??
+              d.categories.find((c) => c.type === 'expense');
+
+            const nums = targets.map((t) => t.number).join(', ');
+            const cuotaLabel =
+              targets.length === 1
+                ? `Cuota ${targets[0].number}/${target.installmentCount}`
+                : `Cuotas ${nums}/${target.installmentCount}`;
+
+            transactionId = uid();
+            d.transactions.push({
+              id: transactionId,
+              type: 'expense',
+              amount: finalAmount,
+              currency: acc.currency,
+              accountId: acc.id,
+              categoryId: category?.id,
+              date: input.paidDate,
+              note: input.note?.trim() || `${cuotaLabel} Cashea · ${target.store}`,
+              createdAt: new Date().toISOString(),
+              casheaPurchaseId: target.id,
+            });
+          }
+        }
+
+        for (const inst of targets) {
+          inst.paid = true;
+          inst.paidDate = input.paidDate;
+          inst.accountId = input.accountId || undefined;
+          inst.accountCurrency = accountCurrency;
+          inst.accountAmount =
+            totalAccountAmount !== undefined && totalPurchaseAmount > 0
+              ? roundTo((inst.amount / totalPurchaseAmount) * totalAccountAmount, 2)
+              : undefined;
+          inst.transactionId = transactionId;
+          inst.note = input.note?.trim() || undefined;
+        }
+      });
+
+      return true;
+    },
+    [mutate, toast],
+  );
+
+  const unpayCasheaInstallment = useCallback(
+    (purchaseId: string, installmentId: string) => {
+      mutate((d) => {
+        const target = d.cashea?.purchases.find((p) => p.id === purchaseId);
+        const inst = target?.installments.find((i) => i.id === installmentId);
+        if (!inst) return;
+        inst.paid = false;
+        inst.paidDate = undefined;
+        inst.accountId = undefined;
+        inst.accountAmount = undefined;
+        inst.accountCurrency = undefined;
+        inst.transactionId = undefined;
+        inst.note = undefined;
+      });
+    },
+    [mutate],
+  );
+
   const value = useMemo<AppContextValue>(
     () => ({
       state,
@@ -1644,6 +1894,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteShoppingItem,
       clearCheckedShoppingItems,
       checkoutShoppingList,
+      updateCasheaSettings,
+      saveCasheaPurchase,
+      deleteCasheaPurchase,
+      payCasheaInstallments,
+      unpayCasheaInstallment,
     }),
     [
       state,
@@ -1703,6 +1958,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteShoppingItem,
       clearCheckedShoppingItems,
       checkoutShoppingList,
+      updateCasheaSettings,
+      saveCasheaPurchase,
+      deleteCasheaPurchase,
+      payCasheaInstallments,
+      unpayCasheaInstallment,
     ],
   );
 

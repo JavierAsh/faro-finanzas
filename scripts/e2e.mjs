@@ -444,6 +444,7 @@ await step('Ocultar saldos en listas, resúmenes, gráficos y avisos', async () 
     '/transactions',
     '/analytics',
     '/accounts',
+    '/cashea',
     '/budgets',
     '/goals',
     '/debts',
@@ -536,8 +537,108 @@ await step('Lista de compras (Rial), Novedades y Soporte', async () => {
   assert.match(await page.locator('main').innerText(), /Resumen técnico/);
 });
 
+await step('Barra lateral colapsable y guías por sección', async () => {
+  await go('/');
+  const welcomeGuide = page.getByRole('region', { name: 'Guía rápida de bienvenida' });
+  await welcomeGuide.waitFor();
+  await welcomeGuide.getByRole('button', { name: 'Siguiente' }).click();
+  assert.match(await welcomeGuide.innerText(), /Paso 2 de 5/i);
+  await welcomeGuide.getByRole('button', { name: 'Cerrar guía de bienvenida' }).click();
+  await welcomeGuide.waitFor({ state: 'hidden' });
+
+  const sectionGuide = page.getByRole('complementary', { name: 'Cómo usar Inicio' });
+  await sectionGuide.waitFor();
+  await sectionGuide.getByRole('button', { name: 'Ocultar Cómo usar Inicio' }).click();
+  await sectionGuide.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Guía de esta sección' }).click();
+  await sectionGuide.waitFor();
+
+  const collapseBtn = page.getByRole('button', { name: 'Contraer barra lateral' });
+  await collapseBtn.click();
+  assert.equal(
+    await page
+      .getByRole('button', { name: 'Expandir barra lateral' })
+      .getAttribute('aria-expanded'),
+    'false',
+  );
+  await page.getByRole('button', { name: 'Expandir barra lateral' }).click();
+  assert.equal(
+    await page
+      .getByRole('button', { name: 'Contraer barra lateral' })
+      .getAttribute('aria-expanded'),
+    'true',
+  );
+});
+
+await step('Dictado por voz: interpretar frase y guardar gasto', async () => {
+  await page.getByRole('button', { name: 'Dictar', exact: true }).click();
+  const voiceDialog = page.getByRole('dialog');
+  await voiceDialog.getByLabel('Frase detectada').fill('Gasté 10 dólares en taxi con Banesco');
+  assert.match(await voiceDialog.innerText(), /\$10,00/);
+  assert.match(await voiceDialog.innerText(), /Transporte/);
+  await voiceDialog.getByRole('button', { name: 'Guardar movimiento' }).click();
+  assert.match(await toastText(), /Movimiento dictado/);
+  await go('/transactions');
+  assert.match(await page.locator('main').innerText(), /Taxi/);
+});
+
+await step('Cashea: línea, compra, calendario y pago de cuota', async () => {
+  await go('/cashea');
+  await page.getByRole('button', { name: 'Configurar línea' }).click();
+  const settingsDialog = page.getByRole('dialog');
+  await settingsDialog.getByRole('button', { name: 'Nivel 3' }).click();
+  await settingsDialog.getByLabel('Línea total asignada').fill('300');
+  await settingsDialog.getByRole('button', { name: 'Guardar línea' }).click();
+  assert.match(await toastText(), /Configuración de Cashea guardada/);
+
+  await page.getByRole('button', { name: 'Nueva compra' }).click();
+  const purchaseDialog = page.getByRole('dialog');
+  await purchaseDialog.getByRole('button', { name: 'Farmatodo' }).click();
+  await purchaseDialog.getByPlaceholder('Ej. Zapatos, mercado, audífonos…').fill('Vitaminas');
+  await purchaseDialog.getByLabel('Monto total de la compra').fill('100');
+  await purchaseDialog.getByRole('button', { name: '40%' }).click();
+  await purchaseDialog.getByRole('button', { name: 'Registrar compra' }).click();
+  assert.match(await toastText(), /Compra de Cashea registrada/);
+  await page.waitForTimeout(400);
+
+  let casheaBody = await page.locator('main').innerText();
+  assert.match(casheaBody, /\$240,00/);
+  assert.match(casheaBody, /Farmatodo/);
+
+  await page.getByRole('tab', { name: /Calendario/ }).click();
+  assert.match(await page.locator('main').innerText(), /Cuota 1\/3/);
+  await page.getByRole('tab', { name: /Activas/ }).click();
+
+  await page.getByRole('button', { name: 'Pagar cuota 1' }).click();
+  const payDialog = page.getByRole('dialog');
+  await pickOption(payDialog, 'Pagar desde cuenta', /Banesco/);
+  await payDialog.getByRole('button', { name: 'Confirmar pago' }).click();
+  assert.match(await toastText(), /Cuota de Farmatodo pagada/);
+  await page.waitForTimeout(400);
+
+  casheaBody = await page.locator('main').innerText();
+  assert.match(casheaBody, /1\/3 cuotas/);
+  assert.match(casheaBody, /\$260,00/);
+  await page.screenshot({ fullPage: true, path: `${outDir}/28-cashea.png` });
+});
+
+await step('Manual de uso (/guide): búsqueda y recorrido', async () => {
+  await go('/guide');
+  assert.match(await page.locator('main').innerText(), /Manual de uso de Marea/);
+  await page.getByLabel('Buscar en el manual').fill('cashea');
+  const filtered = await page.locator('main').innerText();
+  assert.match(filtered, /Cómo controlar tus pagos en Cashea/);
+  assert.doesNotMatch(filtered, /Cómo usar Metas/);
+  await page.getByRole('button', { name: 'Limpiar búsqueda' }).click();
+  await page.screenshot({ fullPage: true, path: `${outDir}/29-guide.png` });
+  await page.getByRole('button', { name: 'Iniciar recorrido' }).click();
+  const welcomeGuide = page.getByRole('region', { name: 'Guía rápida de bienvenida' });
+  await welcomeGuide.waitFor();
+  await welcomeGuide.getByRole('button', { name: 'Cerrar guía de bienvenida' }).click();
+});
+
 await step('Importar respaldo tras borrar todo', async () => {
-  await page.getByRole('link', { name: 'Ajustes' }).click();
+  await page.getByRole('link', { name: 'Ajustes', exact: true }).click();
   await page.waitForTimeout(300);
   await page.getByRole('button', { name: /Borrar todos mis datos/ }).click();
   await page.getByRole('button', { name: 'Sí, borrar todo' }).click();

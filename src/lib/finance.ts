@@ -584,6 +584,27 @@ export function alertsFor(data: AppData, now = new Date()): AlertItem[] {
     });
   }
 
+  // Cuotas de Cashea por vencer o vencidas
+  for (const p of data.cashea?.purchases ?? []) {
+    const next = p.installments
+      .filter((i) => !i.paid)
+      .slice()
+      .sort((a, b) =>
+        a.dueDate !== b.dueDate ? (a.dueDate < b.dueDate ? -1 : 1) : a.number - b.number,
+      )[0];
+    if (!next) continue;
+    const diff = daysUntil(next.dueDate, now);
+    if (diff > 7) continue;
+    const amount = amountLabel(next.amount, p.currency);
+    alerts.push({
+      id: `cashea-${p.id}`,
+      tone: diff < 0 ? 'danger' : 'warning',
+      title: diff < 0 ? `Cuota Cashea vencida: ${p.store}` : `Cuota Cashea: ${p.store}`,
+      subtitle: `Cuota ${next.number}/${p.installmentCount} · ${amount} · ${diff < 0 ? `hace ${Math.abs(diff)} día${Math.abs(diff) === 1 ? '' : 's'}` : diff === 0 ? 'vence hoy' : `en ${diff} día${diff === 1 ? '' : 's'}`}`,
+      to: '/cashea',
+    });
+  }
+
   // Presupuestos al límite
   for (const b of data.budgets) {
     const cat = data.categories.find((c) => c.id === b.categoryId);

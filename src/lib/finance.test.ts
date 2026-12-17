@@ -451,10 +451,36 @@ describe('alertas', () => {
           createdAt: '',
         },
       ],
+      cashea: {
+        creditLimit: 200,
+        purchases: [
+          {
+            id: 'c1',
+            store: 'Farmatodo',
+            currency: 'USD',
+            totalAmount: 100,
+            initialAmount: 40,
+            initialPaid: true,
+            purchaseDate: '2026-12-01',
+            installmentCount: 3,
+            installments: [
+              {
+                id: 'i1',
+                number: 1,
+                dueDate: '2026-12-17',
+                amount: 20,
+                paid: false,
+              },
+            ],
+            createdAt: '',
+          },
+        ],
+      },
     });
     const alerts = alertsFor(state, new Date(2026, 11, 15));
     expect(alerts.some((a) => a.id === 'budget-b' && a.tone === 'danger')).toBe(true);
     expect(alerts.some((a) => a.id === 'debt-d' && a.tone === 'danger')).toBe(true);
+    expect(alerts.some((a) => a.id === 'cashea-c1' && a.to === '/cashea')).toBe(true);
 
     state.settings.hideBalances = true;
     const masked = alertsFor(state, new Date(2026, 11, 15));
