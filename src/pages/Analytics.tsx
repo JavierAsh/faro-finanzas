@@ -38,6 +38,7 @@ import {
   PERIOD_OPTIONS,
   type PeriodPreset,
   toBase,
+  txFee,
   vesEvolutionSeries,
 } from '../lib/finance';
 import { cn, formatPercent } from '../lib/utils';
@@ -136,12 +137,16 @@ export default function Analytics() {
       }));
       for (const t of state0.transactions) {
         if (t.date < period.from || t.date > period.to) continue;
-        if (t.type === 'transfer') continue;
+        const fee = txFee(t);
         const day = Number(t.date.slice(8, 10));
         const idx = Math.min(weekCount - 1, Math.floor((day - 1) / 7));
-        const value = toBase(t.amount, t.currency, state0);
-        if (t.type === 'income') weeks[idx].income += value;
-        else if (t.type === 'expense') weeks[idx].expense += value;
+        if (t.type === 'income') {
+          weeks[idx].income += toBase(t.amount, t.currency, state0);
+        } else if (t.type === 'expense') {
+          weeks[idx].expense += toBase(t.amount + fee, t.currency, state0);
+        } else if (t.type === 'transfer' && fee > 0) {
+          weeks[idx].expense += toBase(fee, t.currency, state0);
+        }
       }
       return weeks.map((w) => ({
         ...w,
@@ -204,7 +209,7 @@ export default function Analytics() {
     () =>
       periodTransactions
         .filter((t) => t.type === 'expense')
-        .map((t) => ({ t, baseAmount: toBase(t.amount, t.currency, state0) }))
+        .map((t) => ({ t, baseAmount: toBase(t.amount + txFee(t), t.currency, state0) }))
         .sort((a, b) => b.baseAmount - a.baseAmount)
         .slice(0, 5),
     [periodTransactions, state0],

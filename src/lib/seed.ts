@@ -986,6 +986,11 @@ export function normalizeAppData(input: unknown): AppData | null {
     ...t,
     id: t.id ?? uid(),
     amount: Number(t.amount) || 0,
+    fee:
+      typeof t.fee === 'number' && Number.isFinite(t.fee) && t.fee > 0
+        ? roundTo(t.fee, 2)
+        : undefined,
+    feeMethod: t.feeMethod,
     createdAt: t.createdAt ?? new Date().toISOString(),
   }));
 

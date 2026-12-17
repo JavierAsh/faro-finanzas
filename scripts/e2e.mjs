@@ -925,6 +925,55 @@ await step('Manual de uso (/guide): búsqueda y recorrido', async () => {
   await homeTour.waitFor({ state: 'hidden' });
 });
 
+await step('Comisión bancaria en egresos: tarifa BCV, edición y recálculo', async () => {
+  await page.getByRole('button', { name: 'Nuevo movimiento' }).click();
+  const feeDialog = page.getByRole('dialog');
+  await feeDialog.getByLabel('Monto', { exact: true }).fill('500');
+  await pickOption(feeDialog, /^Cuenta$/, /Efectivo/);
+  await feeDialog.getByRole('button', { name: /Servicios/ }).click();
+  await feeDialog.getByPlaceholder('Ej. Mercado semanal').fill('Pago servicio móvil');
+  await feeDialog.getByRole('switch', { name: /Agregar comisión bancaria/ }).click();
+  // Pago Móvil P2P prefija automáticamente el mínimo BCV vigente (Bs. 14,00)
+  const feeInput = feeDialog.getByLabel('Comisión bancaria', { exact: true });
+  assert.equal(await feeInput.inputValue(), '14');
+  assert.match(await feeDialog.innerText(), /514,00/);
+
+  // Editar manualmente la comisión a Bs. 20,00
+  await feeInput.fill('20');
+  assert.match(await feeDialog.innerText(), /520,00/);
+  await feeDialog.getByRole('button', { name: 'Guardar movimiento' }).click();
+  assert.match(await toastText(), /Movimiento registrado/);
+  await page.waitForTimeout(300);
+
+  await go('/transactions');
+  const feeRow = page.getByRole('button', { name: /Pago servicio móvil/ }).first();
+  assert.match(await feeRow.innerText(), /Bs\. -520,00/);
+  assert.match(await feeRow.innerText(), /Bs\. 20,00 com\./);
+
+  // Reabrir para editar la comisión guardada y aplicar la tarifa sugerida
+  await feeRow.click();
+  const editDialog = page.getByRole('dialog');
+  assert.equal(
+    await editDialog.getByLabel('Comisión bancaria', { exact: true }).inputValue(),
+    '20',
+  );
+  await editDialog.getByRole('button', { name: /Aplicar sugerido/ }).click();
+  assert.equal(
+    await editDialog.getByLabel('Comisión bancaria', { exact: true }).inputValue(),
+    '14',
+  );
+  await editDialog.getByRole('button', { name: 'Guardar cambios' }).click();
+  assert.match(await toastText(), /Movimiento actualizado/);
+  await page.waitForTimeout(300);
+  assert.match(
+    await page
+      .getByRole('button', { name: /Pago servicio móvil/ })
+      .first()
+      .innerText(),
+    /Bs\. -514,00/,
+  );
+});
+
 await step('Importar respaldo tras borrar todo', async () => {
   await page.getByRole('link', { name: 'Ajustes', exact: true }).click();
   await dismissTourIfOpen();

@@ -5,12 +5,18 @@ import {
   Landmark,
   Mic,
   MicOff,
+  Percent,
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSpeechDictation } from '../hooks/useSpeechDictation';
+import {
+  COMMISSION_PRESETS,
+  computePresetCommission,
+  getCommissionPreset,
+} from '../lib/commissions';
 import { computeWarrantyExpiry, todayISO } from '../lib/finance';
 import { deleteReceipt, saveReceipt } from '../lib/receipts';
 import {
@@ -24,7 +30,7 @@ import {
 } from '../lib/utils';
 import { parseVoiceTransaction } from '../lib/voice';
 import { type TransactionInput, useApp } from '../store/AppProvider';
-import type { Transaction, TxType } from '../types';
+import type { CommissionMethod, Transaction, TxType } from '../types';
 import { AccountIcon, CategoryIcon } from './AccountIcon';
 import { ReceiptAttachment } from './ReceiptAttachment';
 import { Button } from './ui/Button';
@@ -92,6 +98,17 @@ function TransactionForm({
     (initType === 'transfer' ? (activeAccounts.find((a) => a.id !== initAccountId)?.id ?? '') : '');
   const initCats = initType === 'income' ? incomeCats : expenseCats;
   const initCategoryId = transaction?.categoryId ?? draft?.categoryId ?? initCats[0]?.id ?? '';
+  const initFee =
+    transaction?.fee && transaction.fee > 0
+      ? transaction.fee
+      : draft?.fee && draft.fee > 0
+        ? draft.fee
+        : 0;
+  const initHasFee = initFee > 0 || Boolean(transaction?.feeMethod ?? draft?.feeMethod);
+  const initFeeMethod: CommissionMethod =
+    transaction?.feeMethod ??
+    draft?.feeMethod ??
+    (initType === 'transfer' ? 'transfer_other' : 'pago_movil_p2p');
 
   const [type, setType] = useState<TxType>(initType);
   const [amountStr, setAmountStr] = useState(
@@ -113,6 +130,12 @@ function TransactionForm({
   const [categoryId, setCategoryId] = useState(initCategoryId);
   const [date, setDate] = useState(transaction?.date ?? draft?.date ?? todayISO());
   const [note, setNote] = useState(transaction?.note ?? draft?.note ?? '');
+  const [hasFee, setHasFee] = useState(initHasFee);
+  const [feeMethod, setFeeMethod] = useState<CommissionMethod>(initFeeMethod);
+  const [feeStr, setFeeStr] = useState(initFee > 0 ? String(initFee) : '');
+  const [feeCustomEdited, setFeeCustomEdited] = useState(
+    Boolean(transaction?.id && initHasFee) || initFeeMethod === 'custom',
+  );
   const [hasWarranty, setHasWarranty] = useState(Boolean(existingWarranty));
   const [warrantyProduct, setWarrantyProduct] = useState(existingWarranty?.product ?? '');
   const [warrantyStore, setWarrantyStore] = useState(existingWarranty?.store ?? '');
@@ -165,6 +188,18 @@ function TransactionForm({
   const fromAccount = accounts.find((a) => a.id === accountId);
   const toAccount = accounts.find((a) => a.id === toAccountId);
 
+  const suggestFee = (
+    nextAmountValue: number,
+    currencyCode: string,
+    method: CommissionMethod,
+  ): number =>
+    computePresetCommission({
+      amount: nextAmountValue,
+      currencyCode,
+      method,
+      currencies,
+    }).fee;
+
   const recalcTo = (nextAmountStr: string, fromId: string, toId: string) => {
     const from = allAccounts.find((a) => a.id === fromId);
     const to = allAccounts.find((a) => a.id === toId);
@@ -194,6 +229,17 @@ function TransactionForm({
       }
       setToAccountId(dest);
       recalcTo(amountStr, accountId, dest);
+      if (hasFee && !feeCustomEdited && feeMethod === 'pago_movil_p2p' && fromAccount) {
+        const destAcc = allAccounts.find((a) => a.id === dest);
+        const suggestedMethod: CommissionMethod =
+          fromAccount.bankId && destAcc?.bankId && fromAccount.bankId === destAcc.bankId
+            ? 'transfer_same'
+            : 'transfer_other';
+        setFeeMethod(suggestedMethod);
+        setFeeStr(
+          String(suggestFee(parseAmount(amountStr), fromAccount.currency, suggestedMethod)),
+        );
+      }
     } else {
       const cats = next === 'income' ? incomeCats : expenseCats;
       if (!cats.some((c) => c.id === categoryId)) {
@@ -205,28 +251,86 @@ function TransactionForm({
   const handleAmountChange = (value: string) => {
     setAmountStr(value);
     if (type === 'transfer') recalcTo(value, accountId, toAccountId);
+    if (hasFee && !feeCustomEdited && feeMethod !== 'custom' && fromAccount && type !== 'income') {
+      setFeeStr(String(suggestFee(parseAmount(value), fromAccount.currency, feeMethod)));
+    }
   };
 
   const handleAccountChange = (id: string) => {
     setAccountId(id);
+    const nextAcc = accounts.find((a) => a.id === id);
     if (type === 'transfer') {
       let dest = toAccountId;
       if (dest === id) dest = activeAccounts.find((a) => a.id !== id)?.id ?? '';
       setToAccountId(dest);
       recalcTo(amountStr, id, dest);
     }
+    if (hasFee && !feeCustomEdited && feeMethod !== 'custom' && nextAcc && type !== 'income') {
+      setFeeStr(String(suggestFee(parseAmount(amountStr), nextAcc.currency, feeMethod)));
+    }
   };
 
   const handleToAccountChange = (id: string) => {
     setToAccountId(id);
     recalcTo(amountStr, accountId, id);
+    if (hasFee && !feeCustomEdited && feeMethod !== 'custom' && fromAccount) {
+      const destAcc = allAccounts.find((a) => a.id === id);
+      if (fromAccount.bankId && destAcc?.bankId) {
+        const nextMethod: CommissionMethod =
+          fromAccount.bankId === destAcc.bankId ? 'transfer_same' : 'transfer_other';
+        if (feeMethod === 'transfer_same' || feeMethod === 'transfer_other') {
+          setFeeMethod(nextMethod);
+          setFeeStr(String(suggestFee(parseAmount(amountStr), fromAccount.currency, nextMethod)));
+        }
+      }
+    }
   };
 
   const amount = parseAmount(amountStr);
   const toAmount = parseAmount(toAmountStr);
+  const parsedFee = type !== 'income' && hasFee ? parseAmount(feeStr) : 0;
+  const activeCurrencyCode = fromAccount?.currency ?? 'VES';
+  const presetInfo = computePresetCommission({
+    amount,
+    currencyCode: activeCurrencyCode,
+    method: feeMethod,
+    currencies,
+  });
+  const activePreset = getCommissionPreset(feeMethod);
+  const totalOutflow =
+    type !== 'income' && hasFee && parsedFee > 0 ? roundTo(amount + parsedFee, 2) : amount;
   const symbol = fromAccount ? getCurrency(fromAccount.currency, currencies).symbol : '$';
   const destSymbol = toAccount ? getCurrency(toAccount.currency, currencies).symbol : '$';
   const noAccounts = accounts.length === 0;
+
+  const handleToggleFee = (next: boolean) => {
+    setHasFee(next);
+    setError(null);
+    if (!next) return;
+    const defaultMethod: CommissionMethod =
+      type === 'transfer'
+        ? fromAccount?.bankId && toAccount?.bankId && fromAccount.bankId === toAccount.bankId
+          ? 'transfer_same'
+          : 'transfer_other'
+        : 'pago_movil_p2p';
+    const methodToUse =
+      transaction?.feeMethod || parseAmount(feeStr) > 0 ? feeMethod : defaultMethod;
+    setFeeMethod(methodToUse);
+    if (!feeCustomEdited && methodToUse !== 'custom') {
+      setFeeStr(String(suggestFee(amount, activeCurrencyCode, methodToUse)));
+    }
+  };
+
+  const handleSelectFeeMethod = (method: CommissionMethod) => {
+    setFeeMethod(method);
+    setError(null);
+    if (method === 'custom') {
+      setFeeCustomEdited(true);
+      return;
+    }
+    setFeeCustomEdited(false);
+    setFeeStr(String(suggestFee(amount, activeCurrencyCode, method)));
+  };
 
   const submit = async () => {
     if (saving) return;
@@ -245,6 +349,10 @@ function TransactionForm({
     }
     if (!date) {
       setError('Selecciona una fecha.');
+      return;
+    }
+    if (type !== 'income' && hasFee && parsedFee < 0) {
+      setError('La comisión no puede ser negativa.');
       return;
     }
     if (type === 'expense' && hasWarranty) {
@@ -272,11 +380,14 @@ function TransactionForm({
         setError('El monto a recibir debe ser mayor que cero.');
         return;
       }
+      const validFee = hasFee && parsedFee > 0 ? roundTo(parsedFee, 2) : undefined;
       savedId = saveTransaction(
         {
           type: 'transfer',
           amount,
           currency: fromAccount.currency,
+          fee: validFee,
+          feeMethod: validFee ? feeMethod : undefined,
           accountId: fromAccount.id,
           toAccountId: toAccount.id,
           toAmount,
@@ -305,11 +416,15 @@ function TransactionForm({
             ? null
             : undefined;
 
+      const validFee =
+        type === 'expense' && hasFee && parsedFee > 0 ? roundTo(parsedFee, 2) : undefined;
       savedId = saveTransaction(
         {
           type,
           amount,
           currency: fromAccount.currency,
+          fee: validFee,
+          feeMethod: validFee ? feeMethod : undefined,
           accountId: fromAccount.id,
           categoryId,
           date,
@@ -604,6 +719,123 @@ function TransactionForm({
                 />
               </Field>
             </div>
+
+            {type !== 'income' && (
+              <div className="space-y-3 rounded-2xl border border-border bg-surface-2/80 p-3.5">
+                <Toggle
+                  checked={hasFee}
+                  onChange={handleToggleFee}
+                  label="Agregar comisión bancaria"
+                  description={
+                    type === 'transfer'
+                      ? 'Calcula o edita el recargo por Pago Móvil o transferencia.'
+                      : 'Pago Móvil, transferencia o recargo bancario (editable).'
+                  }
+                />
+                {hasFee && (
+                  <div className="space-y-3 border-t border-border/70 pt-3">
+                    <div>
+                      <div className="mb-1.5 text-[11.5px] font-bold tracking-wide text-muted">
+                        Tipo de operación (tarifario Venezuela)
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                        {COMMISSION_PRESETS.map((preset) => {
+                          const selected = feeMethod === preset.id;
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => handleSelectFeeMethod(preset.id)}
+                              className={cn(
+                                'focus-ring flex min-h-11 cursor-pointer flex-col justify-center rounded-xl border px-2.5 py-1.5 text-left transition-colors',
+                                selected
+                                  ? 'border-primary bg-primary-soft text-primary'
+                                  : 'border-border bg-surface text-text hover:border-primary/35',
+                              )}
+                            >
+                              <span className="truncate text-xs font-extrabold leading-tight">
+                                {preset.shortLabel}
+                              </span>
+                              <span
+                                className={cn(
+                                  'mt-0.5 truncate text-[10.5px] font-semibold',
+                                  selected ? 'text-primary/85' : 'text-muted',
+                                )}
+                              >
+                                {preset.ratePct > 0
+                                  ? `${preset.ratePct.toFixed(2).replace('.', ',')} % · mín. Bs. ${preset.minVes}`
+                                  : preset.id === 'transfer_same'
+                                    ? '0 % · Sin recargo'
+                                    : 'Monto libre'}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:items-end">
+                      <Field label={`Comisión (${symbol})`}>
+                        <div className="field flex items-center gap-2 px-3.5 py-0 focus-within:border-primary">
+                          <span className="shrink-0 text-sm font-extrabold text-muted">
+                            {symbol}
+                          </span>
+                          <input
+                            aria-label="Comisión bancaria"
+                            inputMode="decimal"
+                            placeholder="0,00"
+                            value={feeStr}
+                            onChange={(e) => {
+                              setFeeStr(e.target.value);
+                              setFeeCustomEdited(true);
+                            }}
+                            className="h-10.5 w-full min-w-0 bg-transparent text-sm font-bold text-text outline-none tabular-nums"
+                          />
+                        </div>
+                      </Field>
+
+                      <div className="flex flex-col justify-center rounded-xl border border-border bg-surface px-3 py-2 text-xs">
+                        <span className="font-semibold text-muted">
+                          Total a descontar de {fromAccount?.name ?? 'cuenta'}
+                        </span>
+                        <span className="mt-0.5 text-sm font-extrabold text-text tabular-nums">
+                          {formatMoney(totalOutflow, activeCurrencyCode, currencies)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-semibold text-muted">
+                      <span className="flex items-center gap-1.5">
+                        <Percent className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                        {feeMethod === 'custom'
+                          ? 'Comisión libre editada manualmente.'
+                          : feeMethod === 'transfer_same'
+                            ? 'Operaciones en el mismo banco suelen ser gratuitas.'
+                            : presetInfo.usesMinimum
+                              ? `Mínimo aplicado (${formatMoney(presetInfo.minInCurrency, activeCurrencyCode, currencies)}) por tarifa BCV.`
+                              : `${activePreset.ratePct.toFixed(2).replace('.', ',')} % sobre el monto (${activePreset.label}).`}
+                      </span>
+                      {feeMethod !== 'custom' &&
+                        feeMethod !== 'transfer_same' &&
+                        Math.abs(parsedFee - presetInfo.fee) >= 0.01 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFeeCustomEdited(false);
+                              setFeeStr(String(presetInfo.fee));
+                            }}
+                            className="focus-ring min-h-8 cursor-pointer rounded-lg px-2 py-1 text-xs font-extrabold text-primary hover:bg-primary-soft"
+                          >
+                            Aplicar sugerido (
+                            {formatMoney(presetInfo.fee, activeCurrencyCode, currencies)})
+                          </button>
+                        )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {type === 'expense' && (
               <div className="rounded-2xl border border-border bg-surface-2/80 p-3.5 space-y-3">

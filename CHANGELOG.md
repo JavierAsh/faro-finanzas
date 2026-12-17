@@ -2,11 +2,15 @@
 
 Todos los cambios notables de Marea se documentan en este archivo.
 
-El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado usa [Semantic Versioning](https://semver.org/lang/es/). Durante la fase beta las versiones llevan el sufijo `-beta.N` (por ejemplo `1.0.0-beta.2`).
+El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado usa [Semantic Versioning](https://semver.org/lang/es/). Durante la fase beta las versiones llevan el sufijo `-beta.N` (por ejemplo `1.0.0-beta.3`).
 
 ## [Unreleased]
 
+## [1.0.0-beta.3] - 2026-12-17
+
 ### Añadido
+
+- **Comisión bancaria editable en egresos y transferencias (`src/lib/commissions.ts`, `TransactionModal`):** al registrar o editar un egreso o transferencia puedes activar el cálculo de comisión acorde al tarifario vigente en Venezuela (Pago Móvil P2P `0,30 %`, Pago Móvil P2C `1,50 %`, C2P `2,00 %`, transferencia interbancaria `0,40 %` con mínimo automático de `Bs. 14,00`, mismo banco `0 %` o monto libre editable) con desglose en el historial y reflejo directo en saldos, presupuestos y analíticas.
 
 - **Tarjetas configurables en Inicio:** la tarjeta principal de **Saldo total** y balance del mes permanece fija y el usuario elige con un botón sutil **Elegir tarjetas** (modal) qué bloques mostrar (2 predeterminadas: *Mis cuentas* y *Movimientos recientes*).
 - **Ajustes completos e Invita a tus amigos:** barra de atajos rápidos, datos personales ampliados (`correo`, `teléfono` y `fecha de nacimiento` con selector de año/mes en `DatePicker`) y sección para invitar amigos por enlace, WhatsApp o menú nativo de compartir.
@@ -110,6 +114,7 @@ Primera versión pública en fase beta.
 - La versión y el canal (`Beta` / `Estable`) se muestran en la pantalla de acceso, el onboarding, la barra lateral y Ajustes.
 - Se añade este `CHANGELOG.md` y se publica la primera etiqueta `v1.0.0-beta.1` como prerelease en GitHub.
 
-[Unreleased]: https://github.com/JavierAsh/marea-finanzas/compare/v1.0.0-beta.2...HEAD
+[Unreleased]: https://github.com/JavierAsh/marea-finanzas/compare/v1.0.0-beta.3...HEAD
+[1.0.0-beta.3]: https://github.com/JavierAsh/marea-finanzas/compare/v1.0.0-beta.2...v1.0.0-beta.3
 [1.0.0-beta.2]: https://github.com/JavierAsh/marea-finanzas/releases/tag/v1.0.0-beta.2
 [1.0.0-beta.1]: https://github.com/JavierAsh/marea-finanzas/releases/tag/v1.0.0-beta.1

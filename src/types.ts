@@ -4,6 +4,8 @@ export type AccountType =
   'bank' | 'cash' | 'wallet' | 'savings' | 'credit' | 'investment' | 'crypto';
 
 export type TxType = 'income' | 'expense' | 'transfer';
+export type CommissionMethod =
+  'pago_movil_p2p' | 'pago_movil_p2c' | 'c2p' | 'transfer_other' | 'transfer_same' | 'custom';
 export type CategoryType = 'income' | 'expense';
 export type Frequency = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'yearly';
 export type DebtType = 'receivable' | 'payable';
@@ -79,9 +81,13 @@ export interface Category {
 export interface Transaction {
   id: string;
   type: TxType;
-  /** Monto en la moneda de la cuenta origen (o de la cuenta para ingresos/gastos). */
+  /** Monto en la moneda de la cuenta origen (o monto base del egreso/ingreso). */
   amount: number;
   currency: string;
+  /** Comisión bancaria adicional (en la moneda de la cuenta origen) para egresos o transferencias. */
+  fee?: number;
+  /** Método o tarifa usada para calcular/etiquetar la comisión. */
+  feeMethod?: CommissionMethod;
   accountId: string;
   /** Solo transferencias */
   toAccountId?: string;

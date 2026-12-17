@@ -17,7 +17,8 @@ import { Field, Segmented } from '../components/ui/Controls';
 import { DatePicker } from '../components/ui/DatePicker';
 import { EmptyState } from '../components/ui/Feedback';
 import { Select } from '../components/ui/Select';
-import { formatDayLabel, sortTransactionsDesc, toBase } from '../lib/finance';
+import { getCommissionMethodLabel } from '../lib/commissions';
+import { formatDayLabel, sortTransactionsDesc, toBase, txFee } from '../lib/finance';
 import { cn, roundTo } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 import type { Transaction, TxType } from '../types';
@@ -57,7 +58,7 @@ export default function Transactions() {
         const acc = state0.accounts.find((a) => a.id === t.accountId);
         const toAcc = state0.accounts.find((a) => a.id === t.toAccountId);
         const haystack =
-          `${t.note ?? ''} ${cat?.name ?? ''} ${acc?.name ?? ''} ${toAcc?.name ?? ''}`.toLowerCase();
+          `${t.note ?? ''} ${cat?.name ?? ''} ${acc?.name ?? ''} ${toAcc?.name ?? ''} ${getCommissionMethodLabel(t.feeMethod) ?? ''}`.toLowerCase();
         if (!haystack.includes(q)) return false;
       }
       return true;
@@ -70,8 +71,16 @@ export default function Transactions() {
     // El neto diario incluye todo el día aunque «Mostrar más» divida sus filas.
     const dailyNet = new Map<string, number>();
     for (const t of filtered) {
-      if (t.type === 'transfer') continue;
-      const amount = toBase(t.amount, t.currency, state0);
+      const fee = txFee(t);
+      if (t.type === 'transfer') {
+        if (fee > 0) {
+          const feeBase = toBase(fee, t.currency, state0);
+          expense += feeBase;
+          dailyNet.set(t.date, (dailyNet.get(t.date) ?? 0) - feeBase);
+        }
+        continue;
+      }
+      const amount = toBase(t.type === 'expense' ? t.amount + fee : t.amount, t.currency, state0);
       if (t.type === 'income') income += amount;
       else expense += amount;
       const change = t.type === 'income' ? amount : -amount;

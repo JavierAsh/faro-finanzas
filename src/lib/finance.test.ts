@@ -22,6 +22,7 @@ import {
   rateOnDate,
   recordRateSnapshot,
   toBase,
+  txFee,
   txLabel,
   vesEvolutionSeries,
   warrantyDaysRemaining,
@@ -660,5 +661,51 @@ describe('egresos, tasas históricas en bolívares y garantías', () => {
     state.rateHistory = recordRateSnapshot([], customCurrencies, '2026-12-01');
     expect(rateOnDate(state, 'USDT', '2026-12-01')).toBe(600);
     expect(rateOnDate(state, 'USD', '2026-12-01')).toBe(500);
+  });
+
+  it('descuenta comisiones en egresos y transferencias y actualiza saldos y totales', () => {
+    const state = makeState({
+      budgets: [{ id: 'b-food', categoryId: 'food', limit: 100, currency: 'USD', createdAt: '' }],
+      transactions: [
+        tx({
+          type: 'expense',
+          amount: 1000,
+          fee: 14,
+          feeMethod: 'pago_movil_p2p',
+          currency: 'VES',
+          accountId: 'ves',
+          categoryId: 'food',
+          date: '2026-12-10',
+        }),
+        tx({
+          type: 'transfer',
+          amount: 2000,
+          toAmount: 2000,
+          fee: 20,
+          feeMethod: 'transfer_other',
+          currency: 'VES',
+          toCurrency: 'VES',
+          accountId: 'ves',
+          toAccountId: 'usd',
+          date: '2026-12-10',
+        }),
+      ],
+    });
+
+    expect(txFee(state.transactions[0])).toBe(14);
+    // 50000 - (1000 + 14) - (2000 + 20) = 46966 Bs.
+    expect(getAccountBalance('ves', state)).toBe(46966);
+    // Destino recibió 2000 íntegros
+    expect(getAccountBalance('usd', state)).toBe(3000);
+    // Egreso en resumen = (1014 + 20) / 939.5581
+    const summary = incomeExpenseBetween(state, '2026-12-01', '2026-12-31');
+    expect(summary.expense).toBeCloseTo(1034 / 939.5581, 2);
+    // Presupuesto y categoría reflejan base + comisión del egreso (1014 / 939.5581)
+    expect(getBudgetSpent(state.budgets[0], state, new Date('2026-12-15T12:00:00Z'))).toBeCloseTo(
+      1014 / 939.5581,
+      2,
+    );
+    const slices = categoryBreakdown(state, '2026-12-01', '2026-12-31', 'expense');
+    expect(slices[0].amount).toBeCloseTo(1014 / 939.5581, 2);
   });
 });

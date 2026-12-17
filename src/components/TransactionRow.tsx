@@ -1,5 +1,5 @@
 import { Image as ImageIcon, ShieldCheck } from 'lucide-react';
-import { describeTransaction, formatDateShort } from '../lib/finance';
+import { describeTransaction, formatDateShort, txFee } from '../lib/finance';
 import { cn } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 import type { Transaction } from '../types';
@@ -25,6 +25,7 @@ export function TransactionRow({
   const toAccount = state.accounts.find((a) => a.id === tx.toAccountId);
   const category = state.categories.find((c) => c.id === tx.categoryId);
 
+  const fee = txFee(tx);
   let subtitle: string;
   if (tx.type === 'transfer') {
     subtitle = `${fromAccount?.name ?? 'Cuenta'} → ${toAccount?.name ?? 'Cuenta'}`;
@@ -37,7 +38,7 @@ export function TransactionRow({
 
   const isIncome = tx.type === 'income';
   const isTransfer = tx.type === 'transfer';
-  const amountValue = tx.type === 'expense' ? -tx.amount : tx.amount;
+  const amountValue = tx.type === 'expense' ? -(tx.amount + fee) : tx.amount;
   const amountCls = cn(
     'text-sm font-extrabold tabular-nums [overflow-wrap:anywhere]',
     isIncome ? 'text-positive' : isTransfer ? 'text-primary' : 'text-text',
@@ -71,6 +72,20 @@ export function TransactionRow({
       </div>
       <div className="max-w-[48%] text-right">
         <Money value={amountValue} currency={tx.currency} className={amountCls} signed={isIncome} />
+        {fee > 0 && (
+          <div className="mt-0.5 text-[10.5px] font-semibold text-faint">
+            {isTransfer ? (
+              <>
+                Com. <Money value={fee} currency={tx.currency} />
+              </>
+            ) : (
+              <>
+                <Money value={tx.amount} currency={tx.currency} /> +{' '}
+                <Money value={fee} currency={tx.currency} /> com.
+              </>
+            )}
+          </div>
+        )}
         {isTransfer &&
           tx.toCurrency &&
           tx.toCurrency !== tx.currency &&

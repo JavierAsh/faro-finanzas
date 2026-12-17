@@ -216,6 +216,10 @@ export function getPeriodInfo(preset: PeriodPreset, now = new Date()): PeriodInf
 
 /* ------------------------------- Saldos ------------------------------- */
 
+export function txFee(t: Pick<Transaction, 'fee'>): number {
+  return typeof t.fee === 'number' && Number.isFinite(t.fee) && t.fee > 0 ? roundTo(t.fee, 2) : 0;
+}
+
 export function getAccountBalance(accountId: string, data: AppData): number {
   const account = data.accounts.find((a) => a.id === accountId);
   if (!account) return 0;
@@ -230,12 +234,13 @@ export function balanceAtDate(
   let balance = account.initialBalance;
   for (const t of transactions) {
     if (t.date > endISO) continue;
+    const fee = txFee(t);
     if (t.type === 'income' && t.accountId === account.id) {
       balance += t.amount;
     } else if (t.type === 'expense' && t.accountId === account.id) {
-      balance -= t.amount;
+      balance -= t.amount + fee;
     } else if (t.type === 'transfer') {
-      if (t.accountId === account.id) balance -= t.amount;
+      if (t.accountId === account.id) balance -= t.amount + fee;
       if (t.toAccountId === account.id) balance += t.toAmount ?? t.amount;
     }
   }
@@ -308,8 +313,10 @@ export function incomeExpenseBetween(
   let expense = 0;
   for (const t of data.transactions) {
     if (t.date < fromISO || t.date > toISOStr) continue;
+    const fee = txFee(t);
     if (t.type === 'income') income += toBase(t.amount, t.currency, data);
-    else if (t.type === 'expense') expense += toBase(t.amount, t.currency, data);
+    else if (t.type === 'expense') expense += toBase(t.amount + fee, t.currency, data);
+    else if (t.type === 'transfer' && fee > 0) expense += toBase(fee, t.currency, data);
   }
   return {
     income: roundTo(income, 2),
@@ -367,7 +374,7 @@ export function getBudgetSpent(
   for (const t of data.transactions) {
     if (t.type !== 'expense' || t.categoryId !== categoryId) continue;
     if (t.date < from || t.date > to) continue;
-    spent += convert(t.amount, t.currency, budget.currency, data.settings.currencies);
+    spent += convert(t.amount + txFee(t), t.currency, budget.currency, data.settings.currencies);
   }
   return roundTo(spent, 2);
 }
@@ -456,7 +463,8 @@ export function categoryBreakdown(
   for (const t of data.transactions) {
     if (t.type !== type || t.date < fromISO || t.date > toISOStr) continue;
     const key = t.categoryId ?? 'uncategorized';
-    const value = toBase(t.amount, t.currency, data);
+    const rawTotal = type === 'expense' ? t.amount + txFee(t) : t.amount;
+    const value = toBase(rawTotal, t.currency, data);
     totals.set(key, (totals.get(key) ?? 0) + value);
     grand += value;
   }

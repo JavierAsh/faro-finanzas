@@ -37,6 +37,7 @@ import type {
   CasheaData,
   CasheaInstallment,
   CategoryType,
+  CommissionMethod,
   DebtType,
   Frequency,
   PaymentProfile,
@@ -66,6 +67,8 @@ export interface TransactionInput {
   type: TxType;
   amount: number;
   currency: string;
+  fee?: number;
+  feeMethod?: CommissionMethod;
   accountId: string;
   toAccountId?: string;
   toAmount?: number;
@@ -1109,10 +1112,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const now = new Date().toISOString();
       mutate((d) => {
         if (!Array.isArray(d.warranties)) d.warranties = [];
+        const hasCommission =
+          input.type !== 'income' && typeof input.fee === 'number' && input.fee > 0;
         const base: Omit<Transaction, 'id' | 'createdAt'> = {
           type: input.type,
           amount: roundTo(input.amount, 2),
           currency: input.currency,
+          fee: hasCommission ? roundTo(input.fee!, 2) : undefined,
+          feeMethod: hasCommission || input.type !== 'income' ? input.feeMethod : undefined,
           accountId: input.accountId,
           categoryId: input.type === 'transfer' ? undefined : input.categoryId,
           date: input.date,

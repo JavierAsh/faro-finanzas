@@ -13,7 +13,7 @@
 
 **Marea** es una aplicación web instalable (PWA) de finanzas personales pensada para Venezuela: reúne cuentas en bolívares, dólares, euros y cripto, gastos, ingresos, transferencias, presupuestos, metas de ahorro, deudas y cobros, movimientos recurrentes y analíticas en un solo lugar.
 
-> **En desarrollo** · `v1.0.0-beta.3` · [Abrir Marea](https://mareafinanzas.vercel.app) · [Releases](https://github.com/JavierAsh/marea-finanzas/releases)
+> **Beta actual** · `v1.0.0-beta.3` · [Abrir Marea](https://mareafinanzas.vercel.app) · [Releases](https://github.com/JavierAsh/marea-finanzas/releases)
 
 ![Inicio de Marea con datos de ejemplo](docs/screenshot.png)
 
@@ -44,7 +44,7 @@ Es un proyecto independiente inspirado en apps de finanzas personales como Rial;
 
 - **Portada y acceso:** portada pública con demostración interactiva y preguntas frecuentes, acceso con correo o **Continuar con Google** (`/acceso`, `/registro`), bienvenida local (`/empezar`) y páginas legales (`/privacidad`, `/terminos`). Quienes ya tienen sesión o datos locales entran directo al panel.
 - **Inicio:** tarjeta principal fija de saldo total con selector rápido de tasa y moneda (`USD`, `EUR`, `USDT` — manteniendo paridad `$1 = 1 USDT` entre cuentas internacionales mientras los bolívares se adaptan a la tasa elegida), botón compacto **Calculadora** (modal para convertir solo divisas ↔ Bs. y compartir datos de pago), selector de tasa en la fila superior y **tarjetas personalizables** (2 predeterminadas: cuentas y movimientos recientes, configurables desde un botón sutil **Elegir tarjetas**).
-- **Movimientos, garantías y dictado por voz:** egresos, ingresos y transferencias agrupados por día, búsqueda, filtros, resumen diario neto, dictado por voz en español (`V`), gestión opcional de **garantía de producto** (`/warranties` con avisos 15 días antes) y adjunto de **comprobantes de pago locales** (compresión en IndexedDB sin coste en nube).
+- **Movimientos, comisiones, garantías y dictado por voz:** egresos, ingresos y transferencias agrupados por día, **comisión bancaria editable** acorde al tarifario en Venezuela (Pago Móvil P2P/P2C, C2P y transferencia interbancaria desde `Bs. 14,00`), búsqueda, filtros, resumen diario neto, dictado por voz en español (`V`), gestión opcional de **garantía de producto** (`/warranties` con avisos 15 días antes) y adjunto de **comprobantes de pago locales** (compresión en IndexedDB sin coste en nube).
 - **Cashea (`/cashea`):** logotipo oficial, control de línea disponible y nivel, pago inicial desde **0 %** (`0 %`, `40 %`, `50 %`, `60 %` o libre), cuotas quincenales cada 14 días, calendario de pagos, recordatorios, abono desde tus cuentas y visibilidad opcional en la barra lateral.
 - **Cuentas:** clasificación entre **Nacional (Bs.)** e **Internacional ($)** con logos vectoriales para más de 30 bancos/entidades de Venezuela, 12 plataformas internacionales, efectivo, color editable, inclusión en el saldo total, archivar/restaurar y eliminar.
 - **Lista de compras (`/shopping`):** cálculo en tiempo real estilo Rial en divisas o bolívares, presupuesto opcional, carrito por ítems, dictado de productos y registro directo de la compra como egreso.
