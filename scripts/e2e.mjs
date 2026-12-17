@@ -627,21 +627,31 @@ await step('Tasa desplegable, calculadora de cobro, garantías y analítica Bs.'
     .waitFor({ timeout: 4000 });
 
   await go('/');
-  const customizerBtn = page.getByRole('button', { name: /Elegir tarjetas/ });
-  assert.match(await customizerBtn.innerText(), /2\/7/);
+  const customizerBtn = page.getByRole('button', { name: 'Elegir tarjetas', exact: true });
+  assert.doesNotMatch(await customizerBtn.innerText(), /\d+\/\d+/);
+  assert.equal(
+    await page.locator('main').getByRole('heading', { name: 'Presupuestos' }).count(),
+    0,
+  );
   await customizerBtn.click();
   const homeCardsModal = page.getByRole('dialog');
   await homeCardsModal.waitFor();
   await homeCardsModal.getByRole('switch', { name: /Presupuestos/ }).click();
   await homeCardsModal.getByRole('button', { name: 'Listo' }).click();
   await homeCardsModal.waitFor({ state: 'hidden' });
-  assert.match(await customizerBtn.innerText(), /3\/7/);
+  assert.equal(
+    await page.locator('main').getByRole('heading', { name: 'Presupuestos' }).count(),
+    1,
+  );
   await customizerBtn.click();
   await homeCardsModal.waitFor();
   await homeCardsModal.getByRole('button', { name: 'Dejar las 2 predeterminadas' }).click();
   await homeCardsModal.getByRole('button', { name: 'Listo' }).click();
   await homeCardsModal.waitFor({ state: 'hidden' });
-  assert.match(await customizerBtn.innerText(), /2\/7/);
+  assert.equal(
+    await page.locator('main').getByRole('heading', { name: 'Presupuestos' }).count(),
+    0,
+  );
 
   const rateMenuBtn = page.getByRole('button', { name: /Conversión visible:/ });
   await rateMenuBtn.click();

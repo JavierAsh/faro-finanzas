@@ -893,13 +893,10 @@ export default function Dashboard() {
         <button
           type="button"
           onClick={() => setCustomizerOpen(true)}
-          className="focus-ring inline-flex cursor-pointer items-center gap-2 rounded-full border border-dashed border-border-strong/75 px-3.5 py-1.5 text-xs font-bold text-muted transition-colors hover:border-primary/45 hover:bg-surface hover:text-primary"
+          className="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-border-strong/75 px-3.5 py-1.5 text-xs font-bold text-muted transition-colors hover:border-primary/45 hover:bg-surface hover:text-primary"
         >
           <SlidersHorizontal className="size-3.5" aria-hidden="true" />
           <span>Elegir tarjetas</span>
-          <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10.5px] font-extrabold text-text tabular-nums">
-            {activeHomeCards.length}/{HOME_CARD_OPTIONS.length}
-          </span>
         </button>
       </div>
 
