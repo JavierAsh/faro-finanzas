@@ -72,6 +72,7 @@ function makeState(overrides: Partial<AppData> = {}): AppData {
     recurring: [],
     goals: [],
     debts: [],
+    shoppingLists: [],
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
   };

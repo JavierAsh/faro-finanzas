@@ -2,11 +2,14 @@ import {
   ArrowLeftRight,
   BarChart3,
   HandCoins,
+  History,
   LayoutDashboard,
+  LifeBuoy,
   type LucideIcon,
   PiggyBank,
   Repeat,
   Settings,
+  ShoppingCart,
   Tags,
   Target,
   Wallet,
@@ -65,6 +68,12 @@ export const NAV_MAIN: NavItem[] = [
     icon: Repeat,
     description: 'Pagos e ingresos que se repiten.',
   },
+  {
+    to: '/shopping',
+    label: 'Lista de compras',
+    icon: ShoppingCart,
+    description: 'Calcula tu mercado y registra el gasto.',
+  },
 ];
 
 export const NAV_SETTINGS: NavItem[] = [
@@ -80,11 +89,23 @@ export const NAV_SETTINGS: NavItem[] = [
     icon: Settings,
     description: 'Monedas, tasas, apariencia y datos.',
   },
+  {
+    to: '/changelog',
+    label: 'Novedades',
+    icon: History,
+    description: 'Historial de mejoras y cambios de Marea.',
+  },
+  {
+    to: '/support',
+    label: 'Soporte',
+    icon: LifeBuoy,
+    description: 'Preguntas frecuentes, diagnóstico y contacto.',
+  },
 ];
 
 export const NAV_MOBILE_MORE: NavItem[] = [
   ...NAV_MAIN.filter((i) =>
-    ['/budgets', '/goals', '/debts', '/analytics', '/recurring'].includes(i.to),
+    ['/budgets', '/goals', '/debts', '/analytics', '/recurring', '/shopping'].includes(i.to),
   ),
   ...NAV_SETTINGS,
 ];

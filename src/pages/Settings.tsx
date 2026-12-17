@@ -12,13 +12,24 @@ import {
   Upload,
 } from 'lucide-react';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CurrencyFlag } from '../components/CurrencyFlag';
 import { Logo } from '../components/Logo';
 import { Button } from '../components/ui/Button';
 import { Field, Toggle } from '../components/ui/Controls';
 import { ConfirmDialog } from '../components/ui/Feedback';
+import { Select } from '../components/ui/Select';
 import { EXTRA_CURRENCIES } from '../lib/constants';
 import { normalizeAppData } from '../lib/seed';
-import { cn, downloadFile, initials, parseAmount, roundTo } from '../lib/utils';
+import {
+  cn,
+  convert,
+  downloadFile,
+  formatMoney,
+  initials,
+  parseAmount,
+  roundTo,
+} from '../lib/utils';
 import { APP_CHANNEL_LABEL, APP_VERSION } from '../lib/version';
 import { useApp } from '../store/AppProvider';
 import type { Currency, ThemeMode } from '../types';
@@ -30,6 +41,10 @@ function CurrencyRow({ currency }: { currency: Currency }) {
   const base = state!.settings.baseCurrency;
   const isBase = currency.code === base;
   const isUsd = currency.code === 'USD';
+  const currencies = state!.settings.currencies;
+  const ves = currencies.find((c) => c.code === 'VES' && c.enabled);
+  const vesValue =
+    ves && !isUsd && currency.code !== 'VES' ? convert(1, currency.code, 'VES', currencies) : null;
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [rateStr, setRateStr] = useState(() => String(roundTo(currency.usdRate, 6)));
 
@@ -83,23 +98,30 @@ function CurrencyRow({ currency }: { currency: Currency }) {
           isUsd ? (
             <span>Tasa fija de 1 USD</span>
           ) : (
-            <label className="flex items-center gap-2 font-bold">
-              <span className="whitespace-nowrap">1 USD =</span>
-              <input
-                value={rateStr}
-                onChange={(e) => setRateStr(e.target.value)}
-                onBlur={commitRate}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') e.currentTarget.blur();
-                }}
-                inputMode="decimal"
-                aria-label={`Tasa de cambio de ${currency.code}`}
-                className="field h-11 min-w-0 flex-1 px-2 text-right tabular-nums @2xl:w-36 @2xl:flex-none"
-              />
-              <span className="min-w-0 wrap-anywhere text-left text-text @2xl:w-16">
-                {currency.code}
-              </span>
-            </label>
+            <div>
+              <label className="flex items-center gap-2 font-bold">
+                <span className="whitespace-nowrap">1 USD =</span>
+                <input
+                  value={rateStr}
+                  onChange={(e) => setRateStr(e.target.value)}
+                  onBlur={commitRate}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur();
+                  }}
+                  inputMode="decimal"
+                  aria-label={`Tasa de cambio de ${currency.code}`}
+                  className="field h-11 min-w-0 flex-1 px-2 text-right tabular-nums @2xl:w-36 @2xl:flex-none"
+                />
+                <span className="min-w-0 wrap-anywhere text-left text-text @2xl:w-16">
+                  {currency.code}
+                </span>
+              </label>
+              {vesValue !== null && (
+                <div className="mt-1 text-[11px] font-semibold text-faint">
+                  1 {currency.code} ≈ {formatMoney(vesValue, 'VES', currencies)}
+                </div>
+              )}
+            </div>
           )
         ) : (
           <span>Moneda inactiva</span>
@@ -422,22 +444,19 @@ export default function Settings() {
             label="Moneda base"
             hint="Solo cambia cómo se muestran tus totales y reportes. No convierte ni modifica tus cuentas."
           >
-            <select
-              className="field h-11"
+            <Select
               aria-label="Moneda base"
               value={base}
-              onChange={(e) => {
-                const next = e.target.value;
+              onChange={(next) => {
                 updateSettings({ baseCurrency: next });
                 toast(`Moneda base cambiada a ${next}.`, 'success');
               }}
-            >
-              {enabledCurrencies.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.code} · {c.name}
-                </option>
-              ))}
-            </select>
+              options={enabledCurrencies.map((c) => ({
+                value: c.code,
+                label: `${c.code} · ${c.name}`,
+                icon: <CurrencyFlag code={c.code} className="size-4" />,
+              }))}
+            />
           </Field>
           <div className="rounded-2xl border border-border bg-surface-2 px-4 py-3">
             <Toggle
@@ -452,7 +471,7 @@ export default function Settings() {
                 );
               }}
               label="Actualizar tasas automáticamente"
-              description="Trae USD y EUR oficiales (BCV) y el paralelo/USDT desde ve.dolarapi.com al abrir la app (máx. cada 12 h)."
+              description="Trae USD y EUR oficiales (BCV) y el paralelo/USDT desde ve.dolarapi.com al abrir la app (cada 4 h)."
             />
           </div>
         </div>
@@ -714,10 +733,20 @@ export default function Settings() {
             </p>
           </div>
         </div>
-        <p className="max-w-sm text-sm leading-relaxed text-muted">
-          Para instalar Marea, elige “Instalar app” o “Añadir a pantalla de inicio” en el menú del
-          navegador.
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/changelog"
+            className="focus-ring inline-flex h-9 items-center rounded-xl border border-border bg-surface-2 px-3.5 text-xs font-bold text-text transition-colors hover:border-border-strong"
+          >
+            Ver novedades
+          </Link>
+          <Link
+            to="/support"
+            className="focus-ring inline-flex h-9 items-center rounded-xl border border-border bg-surface-2 px-3.5 text-xs font-bold text-text transition-colors hover:border-border-strong"
+          >
+            Centro de soporte
+          </Link>
+        </div>
       </section>
 
       {/* Diálogos */}

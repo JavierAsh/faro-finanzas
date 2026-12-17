@@ -4,10 +4,14 @@ import { debtPaid, debtRemaining, formatDateShort, todayISO } from '../lib/finan
 import { convert, formatMoney, getCurrency, parseAmount, roundTo } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 import type { Debt, DebtType } from '../types';
+import { AccountIcon } from './AccountIcon';
+import { CurrencyFlag } from './CurrencyFlag';
 import { Button } from './ui/Button';
 import { Field, Segmented } from './ui/Controls';
+import { DatePicker } from './ui/DatePicker';
 import { ConfirmDialog } from './ui/Feedback';
 import { Modal, revealFormError } from './ui/Modal';
+import { Select } from './ui/Select';
 
 /* ------------------------------- Crear / editar deuda ------------------------------- */
 
@@ -196,35 +200,31 @@ function DebtForm({
               </div>
             </Field>
             <Field label="Moneda">
-              <select
-                className="field h-[46px]"
+              <Select
+                aria-label="Moneda"
                 value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
-              >
-                {enabled.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.code}
-                  </option>
-                ))}
-              </select>
+                onChange={setCurrency}
+                options={enabled.map((c) => ({
+                  value: c.code,
+                  label: c.code,
+                  hint: c.name,
+                  icon: <CurrencyFlag code={c.code} className="size-4" />,
+                }))}
+              />
             </Field>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Fecha de inicio">
-              <input
-                type="date"
-                className="field"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
+              <DatePicker aria-label="Fecha de inicio" value={date} onChange={setDate} />
             </Field>
             <Field label="Vencimiento (opcional)">
-              <input
-                type="date"
-                className="field"
+              <DatePicker
+                aria-label="Vencimiento"
                 value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
+                onChange={setDueDate}
+                allowClear
+                placeholder="Sin vencimiento"
               />
             </Field>
           </div>
@@ -406,29 +406,25 @@ function DebtPaymentForm({
               : 'Si no eliges cuenta, solo se descuenta la deuda sin afectar tus saldos.'
           }
         >
-          <select
-            className="field"
+          <Select
             aria-label={isReceivable ? 'Depositar en cuenta' : 'Pagar desde cuenta'}
             value={accountId}
-            onChange={(e) => setAccountId(e.target.value)}
-          >
-            <option value="">No afectar cuentas (solo registrar)</option>
-            {activeAccounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} · {a.currency}
-              </option>
-            ))}
-          </select>
+            onChange={setAccountId}
+            options={[
+              { value: '', label: 'No afectar cuentas (solo registrar)' },
+              ...activeAccounts.map((a) => ({
+                value: a.id,
+                label: a.name,
+                hint: a.currency,
+                icon: <AccountIcon icon={a.icon} bankId={a.bankId} color={a.color} size="sm" />,
+              })),
+            ]}
+          />
         </Field>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Fecha">
-            <input
-              type="date"
-              className="field"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
+            <DatePicker aria-label="Fecha" value={date} onChange={setDate} />
           </Field>
           <Field label="Nota (opcional)">
             <input

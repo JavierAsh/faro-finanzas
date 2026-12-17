@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { getIconEntry } from '../lib/icons';
 import { cn, colorAlpha } from '../lib/utils';
+import { BankLogo } from './BankLogo';
 
 const ICONS: Record<string, LucideIcon> = {
   landmark: Landmark,
@@ -29,15 +30,20 @@ const ICONS: Record<string, LucideIcon> = {
 
 export function AccountIcon({
   icon,
+  bankId,
   color,
   size = 'md',
   className,
 }: {
   icon: string;
+  bankId?: string;
   color: string;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
 }) {
+  if (bankId) {
+    return <BankLogo bankId={bankId} color={color} size={size} className={className} />;
+  }
   const Icon = ICONS[icon] ?? Wallet;
   const sizes = {
     sm: { box: 'h-8 w-8 rounded-lg', icon: 'h-4 w-4' },

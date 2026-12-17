@@ -8,6 +8,12 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Añadido
 
+- Cuentas nacionales e internacionales (`Nacional (Bs.)` / `Internacional ($)`) con logos adaptados para 30 bancos y billeteras de Venezuela, 12 plataformas internacionales (`Airtm`, `BofA`, `Binance`, `Facebank`, `Kontigo`, `Meru`, `OKX`, `PayPal`, `Revolut`, `Wally`, `Wise`, `Zinli`) y efectivo, con color editable y USD por defecto en cuentas internacionales.
+- Lista de compras estilo Rial (`/shopping`) con múltiples listas, moneda, presupuesto opcional, cantidades, unidades, subtotal en tiempo real en Bs./USD y registro directo de los ítems en el carrito como gasto.
+- Logotipo por dominio web en pagos recurrentes (`cantv.com.ve`, `netflix.com`, etc.) con respaldo en su icono de categoría.
+- Más de 130 iconos vectoriales categorizados (`src/lib/icons.ts`) y 10 nuevas categorías predeterminadas de gastos e ingresos.
+- Selectores (`Select`) y calendario (`DatePicker`) personalizados integrados al tema claro y oscuro de Marea.
+- Páginas integradas de **Novedades** (`/changelog`) y **Soporte** (`/support`) con preguntas frecuentes y diagnóstico técnico copiable.
 - Portada pública con una demostración interactiva y preguntas frecuentes. Las rutas `/acceso` y `/registro` llevan directamente a los formularios. En modo local, `/empezar` abre la configuración inicial. Quienes ya tienen sesión o datos locales entran directamente a Inicio.
 - Páginas públicas de política de privacidad (`/privacidad`) y términos de servicio (`/terminos`).
 - Selector de tasa en Inicio (`USD`, `EUR` y `USDT`) con iconos vectoriales adaptados, visualización de la tasa del día y actualización automática también para `USDT` (paralelo) y `EUR` (BCV) desde `ve.dolarapi.com`.
@@ -18,6 +24,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Cambiado
 
+- El logotipo de Marea sobre los paneles azules de portada, acceso y bienvenida se integra directamente sin recuadro ni borde exterior.
+- Actualización automática de tasas (USD/EUR BCV y USDT paralelo) cada 4 horas desde `ve.dolarapi.com`, con referencia `1 moneda ≈ Bs.` en Ajustes y desbloqueo inmediato si `USDT` seguía en `1,00`.
+- Barra superior (`Topbar`) y barra móvil (`MobileNav`) opacas en PWA iOS para eliminar el difuminado bajo la barra de estado, cierre automático de «Más» al cambiar de ruta y filtros móviles mejor ajustados.
 - Se reemplaza el término «Patrimonio neto» por **«Saldo total»** en Inicio, Cuentas, Analíticas, portada y modales.
 - La aplicación pasa a llamarse **Marea**, con nuevo ícono de olas, textos, metadatos PWA, documentación y URLs de GitHub/Vercel actualizados. La tabla de Supabase se renombra a `marea_states` conservando los datos existentes, y las claves de `localStorage` se migran automáticamente de `faro:` a `marea:`.
 - Nueva identidad azul con una M en forma de ola, íconos para la app instalada y una ilustración de la costa que también se guarda para el uso sin conexión.

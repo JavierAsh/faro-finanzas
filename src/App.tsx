@@ -19,8 +19,11 @@ const Goals = lazy(() => import('./pages/Goals'));
 const Debts = lazy(() => import('./pages/Debts'));
 const Analytics = lazy(() => import('./pages/Analytics'));
 const RecurringPage = lazy(() => import('./pages/Recurring'));
+const ShoppingListPage = lazy(() => import('./pages/ShoppingList'));
 const Categories = lazy(() => import('./pages/Categories'));
 const Settings = lazy(() => import('./pages/Settings'));
+const ChangelogPage = lazy(() => import('./pages/Changelog'));
+const SupportPage = lazy(() => import('./pages/Support'));
 
 function NotFound() {
   return (
@@ -147,8 +150,11 @@ function AppRoutes() {
           <Route path="debts" element={<Debts />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="recurring" element={<RecurringPage />} />
+          <Route path="shopping" element={<ShoppingListPage />} />
           <Route path="categories" element={<Categories />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="changelog" element={<ChangelogPage />} />
+          <Route path="support" element={<SupportPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

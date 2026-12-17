@@ -21,6 +21,7 @@ import { CurrencyFlag } from '../components/CurrencyFlag';
 import { CashflowChart, CategoryDonut } from '../components/charts';
 import { useShell } from '../components/layout/AppShell';
 import { Money } from '../components/Money';
+import { RecurringLogo } from '../components/RecurringLogo';
 import { TransactionRow } from '../components/TransactionRow';
 import { Button } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/Controls';
@@ -366,7 +367,7 @@ export default function Dashboard() {
                     to="/accounts"
                     className="group flex items-center gap-3 rounded-lg py-2"
                   >
-                    <AccountIcon icon={a.icon} color={a.color} />
+                    <AccountIcon icon={a.icon} bankId={a.bankId} color={a.color} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold group-hover:text-primary">
                         {a.name}
@@ -694,9 +695,10 @@ export default function Dashboard() {
                     key={r.id}
                     className="flex flex-wrap items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-surface-2"
                   >
-                    <EmojiBadge
-                      emoji={cat?.emoji ?? (r.type === 'income' ? 'banknote' : 'repeat')}
-                      color={cat?.color ?? '#64748B'}
+                    <RecurringLogo
+                      domain={r.domain}
+                      fallbackEmoji={cat?.emoji ?? (r.type === 'income' ? 'banknote' : 'repeat')}
+                      fallbackColor={cat?.color ?? '#64748B'}
                       size="sm"
                     />
                     <div className="min-w-0 flex-1">

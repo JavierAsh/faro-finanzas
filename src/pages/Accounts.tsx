@@ -133,7 +133,7 @@ export default function Accounts() {
                     className="card focus-ring group flex min-w-0 cursor-pointer flex-col gap-4 p-4 text-left wrap-anywhere transition hover:border-primary/50 hover:shadow-[var(--shadow-pop)] sm:p-5"
                   >
                     <span className="flex items-center gap-3">
-                      <AccountIcon icon={a.icon} color={a.color} size="lg" />
+                      <AccountIcon icon={a.icon} bankId={a.bankId} color={a.color} size="lg" />
                       <span className="min-w-0 flex-1">
                         <span className="block text-base leading-tight font-extrabold tracking-tight text-text">
                           <span className="sr-only">Editar cuenta </span>
@@ -218,7 +218,7 @@ export default function Accounts() {
                         onClick={() => openEdit(a)}
                         className="card focus-ring flex min-w-0 cursor-pointer flex-wrap items-center gap-3 p-4 text-left wrap-anywhere transition-colors hover:border-primary/50"
                       >
-                        <AccountIcon icon={a.icon} color={a.color} size="md" />
+                        <AccountIcon icon={a.icon} bankId={a.bankId} color={a.color} size="md" />
                         <span className="min-w-0 grow basis-28">
                           <span className="block text-sm font-extrabold text-text">
                             <span className="sr-only">Editar cuenta </span>

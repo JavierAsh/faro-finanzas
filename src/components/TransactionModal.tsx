@@ -13,11 +13,13 @@ import {
 } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 import type { Transaction, TxType } from '../types';
-import { CategoryIcon } from './AccountIcon';
+import { AccountIcon, CategoryIcon } from './AccountIcon';
 import { Button } from './ui/Button';
 import { Field, Segmented } from './ui/Controls';
+import { DatePicker } from './ui/DatePicker';
 import { ConfirmDialog } from './ui/Feedback';
 import { Modal, revealFormError } from './ui/Modal';
+import { Select } from './ui/Select';
 
 interface TransactionModalProps {
   open: boolean;
@@ -310,38 +312,36 @@ function TransactionForm({
 
             <div className={cn('grid gap-3', type === 'transfer' ? 'grid-cols-2' : 'grid-cols-1')}>
               <Field label={type === 'transfer' ? 'Desde' : 'Cuenta'}>
-                <select
-                  className="field"
+                <Select
                   aria-label={type === 'transfer' ? 'Cuenta de origen' : 'Cuenta'}
                   value={accountId}
-                  onChange={(e) => handleAccountChange(e.target.value)}
-                >
-                  {accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} · {a.currency}
-                    </option>
-                  ))}
-                </select>
+                  onChange={handleAccountChange}
+                  options={accounts.map((a) => ({
+                    value: a.id,
+                    label: a.name,
+                    hint: a.currency,
+                    icon: <AccountIcon icon={a.icon} bankId={a.bankId} color={a.color} size="sm" />,
+                  }))}
+                />
               </Field>
               {type === 'transfer' && (
                 <Field label="Hacia">
-                  <select
-                    className="field"
+                  <Select
                     aria-label="Cuenta de destino"
                     value={toAccountId}
-                    onChange={(e) => handleToAccountChange(e.target.value)}
-                  >
-                    <option value="" disabled>
-                      Selecciona…
-                    </option>
-                    {accounts
+                    onChange={handleToAccountChange}
+                    placeholder="Selecciona…"
+                    options={accounts
                       .filter((a) => a.id !== accountId)
-                      .map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.name} · {a.currency}
-                        </option>
-                      ))}
-                  </select>
+                      .map((a) => ({
+                        value: a.id,
+                        label: a.name,
+                        hint: a.currency,
+                        icon: (
+                          <AccountIcon icon={a.icon} bankId={a.bankId} color={a.color} size="sm" />
+                        ),
+                      }))}
+                  />
                 </Field>
               )}
             </div>
@@ -425,12 +425,7 @@ function TransactionForm({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Fecha">
-                <input
-                  type="date"
-                  className="field"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                />
+                <DatePicker aria-label="Fecha" value={date} onChange={setDate} />
               </Field>
               <Field label="Nota (opcional)">
                 <input

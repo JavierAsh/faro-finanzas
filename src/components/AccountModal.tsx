@@ -1,15 +1,24 @@
-import { Archive, ArchiveRestore, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Archive, ArchiveRestore, Search, Trash2, Wallet } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import {
+  ALL_BANKS,
+  type BankPreset,
+  getBankPreset,
+  INTERNATIONAL_BANKS,
+  NATIONAL_BANKS,
+} from '../lib/banks';
 import { ACCOUNT_ICON_OPTIONS, ACCOUNT_TYPES, COLOR_PALETTE } from '../lib/constants';
 import { accountTransactionsCount } from '../lib/finance';
 import { cn, formatMoney, parseAmount } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
-import type { Account, AccountType } from '../types';
+import type { Account, AccountScope, AccountType } from '../types';
 import { AccountIcon } from './AccountIcon';
+import { BankLogo } from './BankLogo';
 import { Button } from './ui/Button';
-import { ColorPicker, Field, Toggle } from './ui/Controls';
+import { ColorPicker, Field, Segmented, Toggle } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
 import { Modal, revealFormError } from './ui/Modal';
+import { Select } from './ui/Select';
 
 const ACCOUNT_TYPE_KEYS = Object.keys(ACCOUNT_TYPES) as AccountType[];
 
@@ -34,6 +43,14 @@ export function AccountModal({
   );
 }
 
+function initialScopeFor(account: Account | null, baseCurrency: string): AccountScope {
+  if (account?.scope) return account.scope;
+  const preset = getBankPreset(account?.bankId);
+  if (preset) return preset.scope;
+  if (account) return account.currency === 'VES' ? 'national' : 'international';
+  return baseCurrency === 'VES' ? 'national' : 'international';
+}
+
 function AccountForm({
   open,
   onClose,
@@ -50,9 +67,22 @@ function AccountForm({
     (c) => c.enabled || c.code === account?.currency,
   );
 
+  const initialScope = initialScopeFor(account, baseCurrency);
+  const pickDefaultCurrency = (targetScope: AccountScope) => {
+    const preferred = targetScope === 'national' ? 'VES' : 'USD';
+    return (
+      enabledCurrencies.find((c) => c.code === preferred)?.code ??
+      enabledCurrencies[0]?.code ??
+      baseCurrency
+    );
+  };
+
+  const [scope, setScope] = useState<AccountScope>(initialScope);
+  const [bankId, setBankId] = useState<string | undefined>(account?.bankId);
+  const [bankQuery, setBankQuery] = useState('');
   const [name, setName] = useState(account?.name ?? '');
   const [type, setType] = useState<AccountType>(account?.type ?? 'bank');
-  const [currency, setCurrency] = useState(account?.currency ?? baseCurrency);
+  const [currency, setCurrency] = useState(account?.currency ?? pickDefaultCurrency(initialScope));
   const [initialBalance, setInitialBalance] = useState(
     account ? String(account.initialBalance) : '',
   );
@@ -63,10 +93,56 @@ function AccountForm({
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const txCount = account ? accountTransactionsCount(account.id, appState) : 0;
+  const currencyLocked = Boolean(account && txCount > 0);
+
+  const bankCatalog = scope === 'national' ? NATIONAL_BANKS : INTERNATIONAL_BANKS;
+  const filteredBanks = useMemo(() => {
+    const q = bankQuery.trim().toLowerCase();
+    if (!q) return bankCatalog;
+    return bankCatalog.filter(
+      (b) => b.name.toLowerCase().includes(q) || b.short.toLowerCase().includes(q),
+    );
+  }, [bankCatalog, bankQuery]);
+
+  const handleScopeChange = (nextScope: AccountScope) => {
+    setScope(nextScope);
+    setBankQuery('');
+    if (!account) {
+      const wasPresetName = ALL_BANKS.some((b) => b.name === name.trim());
+      if (wasPresetName) setName('');
+      setBankId(undefined);
+    } else if (bankId) {
+      const preset = getBankPreset(bankId);
+      if (preset && preset.scope !== nextScope) setBankId(undefined);
+    }
+    if (!currencyLocked) {
+      setCurrency(pickDefaultCurrency(nextScope));
+    }
+  };
+
+  const selectBank = (preset: BankPreset | null) => {
+    if (!preset) {
+      setBankId(undefined);
+      return;
+    }
+    const prevPresetName = ALL_BANKS.some((b) => b.name === name.trim());
+    if (!name.trim() || prevPresetName) {
+      setName(preset.name);
+    }
+    setBankId(preset.id);
+    setType(preset.type);
+    setColor(preset.color);
+    setIcon(ACCOUNT_TYPES[preset.type].icon);
+    if (!currencyLocked) {
+      const nextCurr =
+        enabledCurrencies.find((c) => c.code === preset.defaultCurrency)?.code ?? currency;
+      setCurrency(nextCurr);
+    }
+  };
 
   const handleTypeChange = (next: AccountType) => {
     setType(next);
-    if (!account) {
+    if (!account && !bankId) {
       setIcon(ACCOUNT_TYPES[next].icon);
       setColor(ACCOUNT_TYPES[next].color);
     }
@@ -87,6 +163,8 @@ function AccountForm({
       {
         name: name.trim(),
         type,
+        scope,
+        bankId,
         currency,
         initialBalance: balance,
         color,
@@ -101,6 +179,7 @@ function AccountForm({
 
   const previewBalance = parseAmount(initialBalance);
   const typeMeta = ACCOUNT_TYPES[type];
+  const selectedPreset = getBankPreset(bankId);
 
   return (
     <>
@@ -111,7 +190,7 @@ function AccountForm({
         subtitle={
           account
             ? 'Actualiza los datos de la cuenta.'
-            : 'Agrega un banco, efectivo, billetera digital o cripto.'
+            : 'Elige si es nacional o internacional y selecciona tu banco o efectivo.'
         }
         size="lg"
         footer={
@@ -160,17 +239,113 @@ function AccountForm({
         <div className="space-y-4">
           {/* Vista previa */}
           <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface-2 p-3.5">
-            <AccountIcon icon={icon} color={color} size="lg" />
+            <AccountIcon icon={icon} bankId={bankId} color={color} size="lg" />
             <div className="min-w-0">
               <div className="truncate text-sm font-extrabold text-text">
                 {name.trim() || 'Nombre de la cuenta'}
               </div>
               <div className="mt-0.5 text-[11.5px] font-semibold text-muted">
-                {typeMeta.label} · {currency}
+                {scope === 'national' ? 'Nacional' : 'Internacional'} ·{' '}
+                {selectedPreset ? selectedPreset.name : typeMeta.label} · {currency}
               </div>
               <div className="mt-1 text-lg leading-tight font-extrabold tracking-tight text-text">
                 {formatMoney(previewBalance, currency, appState.settings.currencies)}
               </div>
+            </div>
+          </div>
+
+          {/* Ámbito: Nacional vs Internacional */}
+          <div>
+            <div className="mb-1.5 text-[12.5px] font-bold tracking-wide text-muted">Ámbito</div>
+            <Segmented<AccountScope>
+              label="Ámbito de la cuenta"
+              value={scope}
+              onChange={handleScopeChange}
+              options={[
+                { value: 'national', label: 'Nacional (Bs.)' },
+                { value: 'international', label: 'Internacional ($)' },
+              ]}
+            />
+          </div>
+
+          {/* Selector de banco / plataforma / efectivo */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span className="text-[12.5px] font-bold tracking-wide text-muted">
+                {scope === 'national'
+                  ? 'Banco o efectivo (Venezuela)'
+                  : 'Plataforma, banco o efectivo'}
+              </span>
+              {bankId && (
+                <button
+                  type="button"
+                  onClick={() => selectBank(null)}
+                  className="focus-ring cursor-pointer rounded-lg px-2 py-0.5 text-[11px] font-bold text-primary hover:bg-primary-soft"
+                >
+                  Usar icono libre
+                </button>
+              )}
+            </div>
+
+            <div className="relative mb-2">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-faint"
+                aria-hidden="true"
+              />
+              <input
+                value={bankQuery}
+                onChange={(e) => setBankQuery(e.target.value)}
+                placeholder={
+                  scope === 'national'
+                    ? 'Buscar banco nacional (Banesco, Mercantil, BDV…)'
+                    : 'Buscar plataforma (Zinli, Binance, PayPal, BofA…)'
+                }
+                aria-label="Buscar banco o plataforma"
+                className="field h-9 rounded-xl pl-8 text-xs"
+              />
+            </div>
+
+            <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface-2 p-2 sm:grid-cols-3">
+              {filteredBanks.map((bank) => {
+                const active = bankId === bank.id;
+                return (
+                  <button
+                    key={bank.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => selectBank(bank)}
+                    className={cn(
+                      'focus-ring flex cursor-pointer items-center gap-2 rounded-xl border p-2 text-left transition-all',
+                      active
+                        ? 'border-primary bg-surface shadow-xs'
+                        : 'border-transparent bg-surface/65 hover:bg-surface',
+                    )}
+                  >
+                    <BankLogo bankId={bank.id} size="sm" />
+                    <span className="min-w-0 flex-1 truncate text-xs font-bold text-text">
+                      {bank.name}
+                    </span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                aria-pressed={!bankId}
+                onClick={() => selectBank(null)}
+                className={cn(
+                  'focus-ring flex cursor-pointer items-center gap-2 rounded-xl border p-2 text-left transition-all',
+                  !bankId
+                    ? 'border-primary bg-surface shadow-xs'
+                    : 'border-transparent bg-surface/65 hover:bg-surface',
+                )}
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-muted">
+                  <Wallet className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-xs font-bold text-text">
+                  Otro / libre
+                </span>
+              </button>
             </div>
           </div>
 
@@ -186,38 +361,36 @@ function AccountForm({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Tipo de cuenta" hint={typeMeta.hint}>
-              <select
-                className="field"
+              <Select
+                aria-label="Tipo de cuenta"
                 value={type}
-                onChange={(e) => handleTypeChange(e.target.value as AccountType)}
-              >
-                {ACCOUNT_TYPE_KEYS.map((key) => (
-                  <option key={key} value={key}>
-                    {ACCOUNT_TYPES[key].label}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => handleTypeChange(v as AccountType)}
+                options={ACCOUNT_TYPE_KEYS.map((key) => ({
+                  value: key,
+                  label: ACCOUNT_TYPES[key].label,
+                }))}
+              />
             </Field>
             <Field
               label="Moneda"
               hint={
-                account && txCount > 0
+                currencyLocked
                   ? 'No se puede cambiar porque la cuenta ya tiene movimientos.'
-                  : 'Moneda en la que llevas esta cuenta.'
+                  : scope === 'national'
+                    ? 'Las cuentas nacionales usan bolívares (VES) por defecto.'
+                    : 'Por defecto en dólares (USD); puedes elegir USDT o EUR.'
               }
             >
-              <select
-                className="field"
+              <Select
+                aria-label="Moneda"
                 value={currency}
-                disabled={Boolean(account && txCount > 0)}
-                onChange={(e) => setCurrency(e.target.value)}
-              >
-                {enabledCurrencies.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.code} · {c.name}
-                  </option>
-                ))}
-              </select>
+                disabled={currencyLocked}
+                onChange={setCurrency}
+                options={enabledCurrencies.map((c) => ({
+                  value: c.code,
+                  label: `${c.code} · ${c.name}`,
+                }))}
+              />
             </Field>
           </div>
 
@@ -240,28 +413,30 @@ function AccountForm({
             </div>
           </Field>
 
-          <div>
-            <div className="mb-1.5 text-[12.5px] font-bold tracking-wide text-muted">Icono</div>
-            <div className="flex flex-wrap gap-2">
-              {ACCOUNT_ICON_OPTIONS.map((ic) => (
-                <button
-                  key={ic}
-                  type="button"
-                  aria-label={`Icono ${ic}`}
-                  aria-pressed={icon === ic}
-                  onClick={() => setIcon(ic)}
-                  className={cn(
-                    'focus-ring cursor-pointer rounded-xl border p-2 transition-all',
-                    icon === ic
-                      ? 'border-primary bg-primary-soft'
-                      : 'border-border bg-surface-2 hover:bg-surface-3',
-                  )}
-                >
-                  <AccountIcon icon={ic} color={color} size="sm" />
-                </button>
-              ))}
+          {!bankId && (
+            <div>
+              <div className="mb-1.5 text-[12.5px] font-bold tracking-wide text-muted">Icono</div>
+              <div className="flex flex-wrap gap-2">
+                {ACCOUNT_ICON_OPTIONS.map((ic) => (
+                  <button
+                    key={ic}
+                    type="button"
+                    aria-label={`Icono ${ic}`}
+                    aria-pressed={icon === ic}
+                    onClick={() => setIcon(ic)}
+                    className={cn(
+                      'focus-ring cursor-pointer rounded-xl border p-2 transition-all',
+                      icon === ic
+                        ? 'border-primary bg-primary-soft'
+                        : 'border-border bg-surface-2 hover:bg-surface-3',
+                    )}
+                  >
+                    <AccountIcon icon={ic} color={color} size="sm" />
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <div>
             <div className="mb-1.5 text-[12.5px] font-bold tracking-wide text-muted">Color</div>
@@ -292,23 +467,20 @@ function AccountForm({
       <ConfirmDialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
-        onConfirm={() => {
-          if (account && txCount === 0) {
-            const ok = deleteAccount(account.id);
-            if (ok) {
-              toast('Cuenta eliminada.', 'info');
-              onClose();
-            }
-          }
-        }}
-        title="Eliminar cuenta"
+        title={`¿Eliminar "${account?.name}"?`}
         message={
           txCount > 0
-            ? 'Esta cuenta tiene movimientos asociados, así que no se puede eliminar. Puedes archivarla para ocultarla sin perder tu historial.'
-            : 'Se eliminará la cuenta y los recurrentes asociados. Esta acción no se puede deshacer.'
+            ? `Esta cuenta tiene ${txCount} movimiento${txCount === 1 ? '' : 's'} registrado${txCount === 1 ? '' : 's'}. Al eliminarla también se borrarán esos movimientos y afectará tus balances.`
+            : 'Se eliminará esta cuenta permanentemente.'
         }
-        confirmLabel={txCount > 0 ? 'Entendido' : 'Sí, eliminar'}
-        cancelLabel={txCount > 0 ? 'Cerrar' : 'Cancelar'}
+        confirmLabel="Sí, eliminar"
+        onConfirm={() => {
+          if (account) {
+            deleteAccount(account.id);
+            toast('Cuenta eliminada.', 'info');
+            onClose();
+          }
+        }}
       />
     </>
   );

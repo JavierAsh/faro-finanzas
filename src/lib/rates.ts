@@ -8,12 +8,13 @@ export interface LiveRates {
 }
 
 interface DolarApiResponse {
+  fuente?: string;
   promedio?: number | null;
   venta?: number | null;
   compra?: number | null;
 }
 
-async function fetchJson(url: string): Promise<DolarApiResponse> {
+async function fetchJson<T>(url: string): Promise<T> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 9000);
   try {
@@ -22,13 +23,14 @@ async function fetchJson(url: string): Promise<DolarApiResponse> {
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return (await res.json()) as DolarApiResponse;
+    return (await res.json()) as T;
   } finally {
     clearTimeout(timeout);
   }
 }
 
-function pickRate(data: DolarApiResponse): number | null {
+function pickRate(data?: DolarApiResponse | null): number | null {
+  if (!data) return null;
   const value = data.promedio ?? data.venta ?? data.compra ?? null;
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
 }
@@ -39,21 +41,44 @@ function pickRate(data: DolarApiResponse): number | null {
  */
 export async function fetchLiveRates(): Promise<LiveRates | null> {
   try {
-    const [usd, eur, paralelo] = await Promise.allSettled([
-      fetchJson('https://ve.dolarapi.com/v1/dolares/oficial'),
-      fetchJson('https://ve.dolarapi.com/v1/euros/oficial'),
-      fetchJson('https://ve.dolarapi.com/v1/dolares/paralelo'),
+    const [dolaresRes, eurRes] = await Promise.allSettled([
+      fetchJson<DolarApiResponse[]>('https://ve.dolarapi.com/v1/dolares'),
+      fetchJson<DolarApiResponse>('https://ve.dolarapi.com/v1/euros/oficial'),
     ]);
 
-    const usdRate = usd.status === 'fulfilled' ? pickRate(usd.value) : null;
+    let usdRate: number | null = null;
+    let paraleloVes: number | null = null;
+
+    if (dolaresRes.status === 'fulfilled' && Array.isArray(dolaresRes.value)) {
+      usdRate = pickRate(dolaresRes.value.find((d) => d.fuente === 'oficial'));
+      paraleloVes = pickRate(dolaresRes.value.find((d) => d.fuente === 'paralelo'));
+    }
+
+    // Respaldo a endpoints individuales si la lista no devolvió alguno de los dos.
+    if (!usdRate || !paraleloVes) {
+      const [oficialRes, paraleloRes] = await Promise.allSettled([
+        !usdRate
+          ? fetchJson<DolarApiResponse>('https://ve.dolarapi.com/v1/dolares/oficial')
+          : Promise.resolve(null),
+        !paraleloVes
+          ? fetchJson<DolarApiResponse>('https://ve.dolarapi.com/v1/dolares/paralelo')
+          : Promise.resolve(null),
+      ]);
+      if (!usdRate && oficialRes.status === 'fulfilled') {
+        usdRate = pickRate(oficialRes.value);
+      }
+      if (!paraleloVes && paraleloRes.status === 'fulfilled') {
+        paraleloVes = pickRate(paraleloRes.value);
+      }
+    }
+
     if (!usdRate) return null;
 
     const result: LiveRates = { VES: usdRate };
-    const eurVes = eur.status === 'fulfilled' ? pickRate(eur.value) : null;
+    const eurVes = eurRes.status === 'fulfilled' ? pickRate(eurRes.value) : null;
     if (eurVes && eurVes > 0) {
       result.EUR = usdRate / eurVes;
     }
-    const paraleloVes = paralelo.status === 'fulfilled' ? pickRate(paralelo.value) : null;
     if (paraleloVes && paraleloVes > 0) {
       result.USDT = usdRate / paraleloVes;
     }

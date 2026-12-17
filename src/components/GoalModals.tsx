@@ -6,11 +6,14 @@ import { colorAlpha, formatMoney, getCurrency, parseAmount } from '../lib/utils'
 import { useApp } from '../store/AppProvider';
 import type { Goal } from '../types';
 import { EmojiBadge } from './AccountIcon';
+import { CurrencyFlag } from './CurrencyFlag';
 import { IconPicker } from './IconPicker';
 import { Button } from './ui/Button';
 import { ColorPicker, Field } from './ui/Controls';
+import { DatePicker } from './ui/DatePicker';
 import { ConfirmDialog } from './ui/Feedback';
 import { Modal, revealFormError } from './ui/Modal';
+import { Select } from './ui/Select';
 
 /* ------------------------------- Crear / editar meta ------------------------------- */
 
@@ -151,26 +154,27 @@ function GoalForm({
               </div>
             </Field>
             <Field label="Moneda">
-              <select
-                className="field h-[46px]"
+              <Select
+                aria-label="Moneda"
                 value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
-              >
-                {enabled.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.code}
-                  </option>
-                ))}
-              </select>
+                onChange={setCurrency}
+                options={enabled.map((c) => ({
+                  value: c.code,
+                  label: c.code,
+                  hint: c.name,
+                  icon: <CurrencyFlag code={c.code} className="size-4" />,
+                }))}
+              />
             </Field>
           </div>
 
           <Field label="Fecha límite (opcional)">
-            <input
-              type="date"
-              className="field"
+            <DatePicker
+              aria-label="Fecha límite"
               value={deadline}
-              onChange={(e) => setDeadline(e.target.value)}
+              onChange={setDeadline}
+              allowClear
+              placeholder="Sin fecha límite"
             />
           </Field>
 
@@ -332,12 +336,7 @@ function ContributionForm({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Fecha">
-            <input
-              type="date"
-              className="field"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
+            <DatePicker aria-label="Fecha" value={date} onChange={setDate} />
           </Field>
           <Field label="Nota (opcional)">
             <input

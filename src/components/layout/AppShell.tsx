@@ -13,7 +13,14 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useOutletContext,
+} from 'react-router-dom';
 import { type AlertItem, alertsFor } from '../../lib/finance';
 import {
   findNavMeta,
@@ -105,19 +112,20 @@ function Sidebar() {
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-border bg-surface lg:flex">
-      <div className="flex items-center justify-between gap-2 px-6 py-7">
+      <div className="flex items-center justify-between gap-2 px-6 py-5">
         <Logo />
-        <span
-          title={`Versión ${APP_VERSION_LABEL}`}
-          className="rounded-md bg-surface-2 px-2 py-1 text-[11px] font-bold text-muted"
+        <Link
+          to="/changelog"
+          title={`Versión ${APP_VERSION_LABEL} — Ver novedades`}
+          className="focus-ring rounded-md bg-surface-2 px-2 py-1 text-[11px] font-bold text-muted transition-colors hover:bg-primary-soft hover:text-primary"
         >
           {IS_BETA ? 'Beta' : APP_VERSION_LABEL}
-        </span>
+        </Link>
       </div>
 
       <nav
         aria-label="Principal"
-        className="no-scrollbar flex-1 space-y-6 overflow-y-auto px-4 pb-4"
+        className="no-scrollbar flex-1 space-y-4 overflow-y-auto px-4 pb-4"
       >
         {[
           { label: 'General', items: NAV_MAIN.slice(0, 3) },
@@ -298,10 +306,10 @@ function Topbar({ onNewTransaction }: { onNewTransaction: () => void }) {
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-bg/95 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
-      <div className="mx-auto flex min-h-[72px] max-w-[1360px] items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:min-h-24 lg:px-8">
+    <header className="sticky top-0 z-30 border-b border-border/60 bg-bg pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex min-h-[68px] max-w-[1360px] items-center justify-between gap-2 px-4 py-2.5 sm:px-6 lg:min-h-24 lg:px-8">
         <div className="flex min-w-0 items-center gap-2.5">
-          <Logo className="max-[379px]:hidden lg:hidden" compact imgClassName="size-9 shrink-0" />
+          <Logo className="lg:hidden" compact imgClassName="size-8 shrink-0 sm:size-9" />
           <div className="min-w-0">
             <h1 className="truncate text-xl leading-tight font-extrabold tracking-tight text-text lg:text-[28px]">
               {isHome ? greeting : meta.title}
@@ -449,7 +457,7 @@ function MobileNav({
   return (
     <nav
       aria-label="Principal"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <div className="mx-auto grid h-[62px] max-w-lg grid-cols-5 items-center px-2">
         <NavLink to="/" end className={itemCls}>
@@ -544,8 +552,9 @@ export function AppShell() {
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: hacer scroll al inicio en cada navegación
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cerrar menú y hacer scroll al inicio en cada navegación
   useEffect(() => {
+    setMoreOpen(false);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
 

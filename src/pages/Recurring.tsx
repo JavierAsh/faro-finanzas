@@ -10,8 +10,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { EmojiBadge } from '../components/AccountIcon';
 import { Money } from '../components/Money';
+import { RecurringLogo } from '../components/RecurringLogo';
 import { RecurringModal } from '../components/RecurringModal';
 import { Button } from '../components/ui/Button';
 import { Toggle } from '../components/ui/Controls';
@@ -199,9 +199,10 @@ export default function RecurringPage() {
                 className="card flex min-w-0 flex-col gap-5 p-4 wrap-anywhere sm:p-5"
               >
                 <div className="flex items-center gap-3">
-                  <EmojiBadge
-                    emoji={cat?.emoji ?? (isIncome ? 'banknote' : 'repeat')}
-                    color={cat?.color ?? 'var(--primary-soft)'}
+                  <RecurringLogo
+                    domain={r.domain}
+                    fallbackEmoji={cat?.emoji ?? (isIncome ? 'banknote' : 'repeat')}
+                    fallbackColor={cat?.color ?? 'var(--primary-soft)'}
                     size="lg"
                   />
                   <div className="min-w-0 flex-1">

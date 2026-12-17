@@ -7,10 +7,14 @@ import { todayISO } from '../lib/finance';
 import { getCurrency, parseAmount } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 import type { Frequency, Recurring } from '../types';
+import { AccountIcon, EmojiBadge } from './AccountIcon';
+import { normalizeDomain, RecurringLogo } from './RecurringLogo';
 import { Button } from './ui/Button';
 import { Field, Segmented, Toggle } from './ui/Controls';
+import { DatePicker } from './ui/DatePicker';
 import { ConfirmDialog } from './ui/Feedback';
 import { Modal, revealFormError } from './ui/Modal';
+import { Select } from './ui/Select';
 
 export function RecurringModal({
   open,
@@ -64,6 +68,7 @@ function RecurringForm({
   const [categoryId, setCategoryId] = useState(recurring?.categoryId ?? initCats[0]?.id ?? '');
   const [frequency, setFrequency] = useState<Frequency>(recurring?.frequency ?? 'monthly');
   const [nextDate, setNextDate] = useState(recurring?.nextDate ?? todayISO());
+  const [domain, setDomain] = useState(recurring?.domain ?? '');
   const [autoPost, setAutoPost] = useState(recurring?.autoPost ?? true);
   const [active, setActive] = useState(recurring?.active ?? true);
   const [note, setNote] = useState(recurring?.note ?? '');
@@ -107,6 +112,8 @@ function RecurringForm({
     }
     const d = parseISO(nextDate);
     const anchorDay = Number.isNaN(d.getTime()) ? new Date().getDate() : d.getDate();
+    const selectedCategory = categories.find((c) => c.id === categoryId);
+    const normalizedDomain = normalizeDomain(domain) ?? undefined;
     saveRecurring(
       {
         name: name.trim(),
@@ -118,12 +125,14 @@ function RecurringForm({
         frequency,
         nextDate,
         anchorDay,
+        domain: normalizedDomain,
         autoPost,
         active,
         note,
       },
       recurring?.id,
     );
+    void selectedCategory;
     toast(recurring ? 'Recurrente actualizado.' : 'Recurrente creado.', 'success');
     onClose();
   };
@@ -220,52 +229,73 @@ function RecurringForm({
                 </div>
               </Field>
               <Field label="Cuenta">
-                <select
-                  className="field h-[46px]"
+                <Select
                   aria-label="Cuenta"
                   value={accountId}
-                  onChange={(e) => setAccountId(e.target.value)}
-                >
-                  {accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} · {a.currency}
-                      {a.archived ? ' (archivada)' : ''}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAccountId}
+                  options={accounts.map((a) => ({
+                    value: a.id,
+                    label: `${a.name}${a.archived ? ' (archivada)' : ''}`,
+                    hint: a.currency,
+                    icon: <AccountIcon icon={a.icon} bankId={a.bankId} color={a.color} size="sm" />,
+                  }))}
+                />
               </Field>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Categoría">
-                <select
-                  className="field"
+                <Select
                   aria-label="Categoría"
                   value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setCategoryId}
+                  searchable={categories.length > 8}
+                  options={categories.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                    icon: <EmojiBadge emoji={c.emoji} color={c.color} size="sm" />,
+                  }))}
+                />
               </Field>
               <Field label="Frecuencia">
-                <select
-                  className="field"
+                <Select
                   aria-label="Frecuencia"
                   value={frequency}
-                  onChange={(e) => setFrequency(e.target.value as Frequency)}
-                >
-                  {FREQUENCIES.map((f) => (
-                    <option key={f.value} value={f.value}>
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => setFrequency(v as Frequency)}
+                  options={FREQUENCIES.map((f) => ({
+                    value: f.value,
+                    label: f.label,
+                  }))}
+                />
               </Field>
             </div>
+
+            <Field
+              label="Dominio del servicio (logo opcional)"
+              hint="Ej. netflix.com, spotify.com, cantv.com.ve, digitel.com.ve. Mostraremos su logo."
+            >
+              <div className="flex items-center gap-2.5">
+                <RecurringLogo
+                  domain={domain}
+                  fallbackEmoji={
+                    categories.find((c) => c.id === categoryId)?.emoji ??
+                    (type === 'income' ? 'banknote' : 'repeat')
+                  }
+                  fallbackColor={
+                    categories.find((c) => c.id === categoryId)?.color ?? 'var(--primary-soft)'
+                  }
+                  size="md"
+                />
+                <input
+                  className="field min-w-0 flex-1"
+                  placeholder="netflix.com"
+                  aria-label="Dominio del servicio"
+                  value={domain}
+                  onChange={(e) => setDomain(e.target.value)}
+                  maxLength={100}
+                />
+              </div>
+            </Field>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field
@@ -276,13 +306,7 @@ function RecurringForm({
                     : undefined
                 }
               >
-                <input
-                  type="date"
-                  className="field"
-                  aria-label="Próxima fecha"
-                  value={nextDate}
-                  onChange={(e) => setNextDate(e.target.value)}
-                />
+                <DatePicker aria-label="Próxima fecha" value={nextDate} onChange={setNextDate} />
               </Field>
               <Field label="Nota (opcional)">
                 <input

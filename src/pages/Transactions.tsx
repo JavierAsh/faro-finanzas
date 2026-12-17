@@ -8,12 +8,15 @@ import {
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { AccountIcon, EmojiBadge } from '../components/AccountIcon';
 import { useShell } from '../components/layout/AppShell';
 import { Money } from '../components/Money';
 import { TransactionRow } from '../components/TransactionRow';
 import { Button } from '../components/ui/Button';
 import { Field, Segmented } from '../components/ui/Controls';
+import { DatePicker } from '../components/ui/DatePicker';
 import { EmptyState } from '../components/ui/Feedback';
+import { Select } from '../components/ui/Select';
 import { formatDayLabel, sortTransactionsDesc, toBase } from '../lib/finance';
 import { cn, roundTo } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
@@ -243,7 +246,7 @@ export default function Transactions() {
               value={typeFilter}
               onChange={handleTypeChange}
               size="sm"
-              className="flex-wrap xl:max-w-md [&>button]:h-9 [&>button]:basis-1/2 min-[380px]:[&>button]:basis-auto"
+              className="grid grid-cols-2 gap-1 sm:flex xl:max-w-lg xl:shrink-0 [&>button]:h-9 [&>button]:min-w-0"
               options={[
                 { value: 'all', label: 'Todos' },
                 { value: 'expense', label: 'Gastos' },
@@ -260,49 +263,56 @@ export default function Transactions() {
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <Field className="min-w-0" label="Cuenta">
-                  <select
-                    className="field min-w-0 truncate"
+                  <Select
+                    aria-label="Filtrar por cuenta"
                     value={accountFilter}
-                    onChange={(e) => setAccountFilter(e.target.value)}
-                  >
-                    <option value="all">Todas las cuentas</option>
-                    {state0.accounts.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                        {a.archived ? ' (archivada)' : ''}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setAccountFilter}
+                    options={[
+                      { value: 'all', label: 'Todas las cuentas' },
+                      ...state0.accounts.map((a) => ({
+                        value: a.id,
+                        label: `${a.name}${a.archived ? ' (archivada)' : ''}`,
+                        hint: a.currency,
+                        icon: (
+                          <AccountIcon icon={a.icon} bankId={a.bankId} color={a.color} size="sm" />
+                        ),
+                      })),
+                    ]}
+                  />
                 </Field>
                 <Field className="min-w-0" label="Categoría">
-                  <select
-                    className="field min-w-0 truncate"
+                  <Select
+                    aria-label="Filtrar por categoría"
                     value={categoryFilter}
-                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    onChange={setCategoryFilter}
                     disabled={typeFilter === 'transfer'}
-                  >
-                    <option value="all">Todas las categorías</option>
-                    {categoryOptions.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    searchable={categoryOptions.length > 8}
+                    options={[
+                      { value: 'all', label: 'Todas las categorías' },
+                      ...categoryOptions.map((c) => ({
+                        value: c.id,
+                        label: c.name,
+                        icon: <EmojiBadge emoji={c.emoji} color={c.color} size="sm" />,
+                      })),
+                    ]}
+                  />
                 </Field>
                 <Field className="min-w-0" label="Desde">
-                  <input
-                    type="date"
-                    className="field min-w-0 truncate"
+                  <DatePicker
+                    aria-label="Desde"
                     value={fromDate}
-                    onChange={(e) => setFromDate(e.target.value)}
+                    onChange={setFromDate}
+                    allowClear
+                    placeholder="Cualquier fecha"
                   />
                 </Field>
                 <Field className="min-w-0" label="Hasta">
-                  <input
-                    type="date"
-                    className="field min-w-0 truncate"
+                  <DatePicker
+                    aria-label="Hasta"
                     value={toDate}
-                    onChange={(e) => setToDate(e.target.value)}
+                    onChange={setToDate}
+                    allowClear
+                    placeholder="Cualquier fecha"
                   />
                 </Field>
               </div>

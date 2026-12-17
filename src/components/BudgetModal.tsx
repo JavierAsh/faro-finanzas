@@ -4,10 +4,12 @@ import { getCurrency, parseAmount } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 import type { Budget } from '../types';
 import { EmojiBadge } from './AccountIcon';
+import { CurrencyFlag } from './CurrencyFlag';
 import { Button } from './ui/Button';
 import { Field } from './ui/Controls';
 import { ConfirmDialog } from './ui/Feedback';
 import { Modal, revealFormError } from './ui/Modal';
+import { Select } from './ui/Select';
 
 export function BudgetModal({
   open,
@@ -121,19 +123,18 @@ function BudgetForm({
                 label="Categoría"
                 hint={budget ? 'La categoría no se puede cambiar al editar.' : undefined}
               >
-                <select
-                  className="field"
+                <Select
                   aria-label="Categoría"
                   value={categoryId}
                   disabled={Boolean(budget)}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                >
-                  {availableCats.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  searchable={availableCats.length > 8}
+                  onChange={setCategoryId}
+                  options={availableCats.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                    icon: <EmojiBadge emoji={c.emoji} color={c.color} size="sm" />,
+                  }))}
+                />
               </Field>
 
               {selectedCat && (
@@ -165,17 +166,17 @@ function BudgetForm({
                   </div>
                 </Field>
                 <Field label="Moneda">
-                  <select
-                    className="field h-[46px]"
+                  <Select
+                    aria-label="Moneda"
                     value={currency}
-                    onChange={(e) => setCurrency(e.target.value)}
-                  >
-                    {enabledCurrencies.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.code}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setCurrency}
+                    options={enabledCurrencies.map((c) => ({
+                      value: c.code,
+                      label: c.code,
+                      hint: c.name,
+                      icon: <CurrencyFlag code={c.code} className="size-4" />,
+                    }))}
+                  />
                 </Field>
               </div>
 

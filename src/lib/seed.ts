@@ -16,6 +16,7 @@ import type {
   Debt,
   Goal,
   Recurring,
+  ShoppingList,
   Transaction,
   TxType,
 } from '../types';
@@ -51,6 +52,7 @@ export function createEmptyState(name: string, baseCurrency = 'USD'): AppData {
     recurring: [],
     goals: [],
     debts: [],
+    shoppingLists: [],
     updatedAt: new Date().toISOString(),
   };
 }
@@ -83,9 +85,11 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
       id: 'acc-banesco',
       name: 'Banesco',
       type: 'bank',
+      scope: 'national',
+      bankId: 'banesco',
       currency: 'VES',
       initialBalance: 18500,
-      color: '#0E9F6E',
+      color: '#007A4B',
       icon: 'landmark',
       includeInNetWorth: true,
       archived: false,
@@ -95,6 +99,7 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
       id: 'acc-usd',
       name: 'Cuenta en dólares',
       type: 'bank',
+      scope: 'international',
       currency: 'USD',
       initialBalance: 320,
       color: '#3B82F6',
@@ -107,6 +112,8 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
       id: 'acc-cash',
       name: 'Efectivo',
       type: 'cash',
+      scope: 'national',
+      bankId: 'cash-ves',
       currency: 'VES',
       initialBalance: 6200,
       color: '#F59E0B',
@@ -119,9 +126,11 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
       id: 'acc-zinli',
       name: 'Zinli',
       type: 'wallet',
+      scope: 'international',
+      bankId: 'zinli',
       currency: 'USD',
       initialBalance: 75,
-      color: '#8B5CF6',
+      color: '#6D28D9',
       icon: 'smartphone',
       includeInNetWorth: true,
       archived: false,
@@ -129,11 +138,13 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
     },
     {
       id: 'acc-usdt',
-      name: 'Ahorro USDT',
+      name: 'Binance USDT',
       type: 'crypto',
+      scope: 'international',
+      bankId: 'binance',
       currency: 'USDT',
       initialBalance: 280,
-      color: '#14B8A6',
+      color: '#D97706',
       icon: 'bitcoin',
       includeInNetWorth: true,
       archived: false,
@@ -727,6 +738,25 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
   ];
   data.debts = debts;
 
+  const shoppingLists: ShoppingList[] = [
+    {
+      id: 'shop-weekly',
+      name: 'Mercado de la semana',
+      currency: 'USD',
+      budget: 60,
+      items: [
+        { id: uid(), name: 'Harina PAN', qty: 3, unit: 'kg', price: 1.4, checked: true },
+        { id: uid(), name: 'Queso blanco', qty: 1, unit: 'kg', price: 6.5, checked: true },
+        { id: uid(), name: 'Pollo entero', qty: 2, unit: 'kg', price: 4.2, checked: false },
+        { id: uid(), name: 'Café molido', qty: 1, unit: '500 g', price: 5.5, checked: false },
+        { id: uid(), name: 'Cartón de huevos', qty: 1, unit: '30 u', price: 5.2, checked: false },
+      ],
+      createdAt: createdStamp,
+      updatedAt: createdStamp,
+    },
+  ];
+  data.shoppingLists = shoppingLists;
+
   data.updatedAt = new Date().toISOString();
   return data;
 }
@@ -811,6 +841,8 @@ export function normalizeAppData(input: unknown): AppData | null {
     id: a.id ?? uid(),
     name: a.name ?? 'Cuenta',
     type: a.type ?? 'bank',
+    scope: a.scope,
+    bankId: a.bankId,
     currency: a.currency ?? baseCode,
     initialBalance: Number(a.initialBalance) || 0,
     color: a.color ?? '#3B82F6',
@@ -842,6 +874,7 @@ export function normalizeAppData(input: unknown): AppData | null {
     currency: r.currency ?? baseCode,
     active: r.active !== false,
     autoPost: r.autoPost !== false,
+    domain: typeof r.domain === 'string' && r.domain.trim() ? r.domain.trim() : undefined,
     createdAt: r.createdAt ?? new Date().toISOString(),
   }));
 
@@ -862,6 +895,27 @@ export function normalizeAppData(input: unknown): AppData | null {
     createdAt: d.createdAt ?? new Date().toISOString(),
   }));
 
+  const shoppingLists: ShoppingList[] = Array.isArray(raw.shoppingLists)
+    ? raw.shoppingLists.map((list) => ({
+        id: list.id ?? uid(),
+        name: list.name ?? 'Lista de compras',
+        currency: list.currency ?? baseCode,
+        budget: typeof list.budget === 'number' && list.budget > 0 ? list.budget : undefined,
+        items: Array.isArray(list.items)
+          ? list.items.map((item) => ({
+              id: item.id ?? uid(),
+              name: item.name ?? 'Producto',
+              qty: Number(item.qty) > 0 ? Number(item.qty) : 1,
+              unit: item.unit?.trim() || undefined,
+              price: Number(item.price) >= 0 ? Number(item.price) : 0,
+              checked: !!item.checked,
+            }))
+          : [],
+        createdAt: list.createdAt ?? new Date().toISOString(),
+        updatedAt: list.updatedAt ?? new Date().toISOString(),
+      }))
+    : [];
+
   return {
     schemaVersion: DATA_SCHEMA_VERSION,
     profile: { name: raw.profile?.name ?? '', email: raw.profile?.email },
@@ -879,6 +933,7 @@ export function normalizeAppData(input: unknown): AppData | null {
     recurring,
     goals,
     debts,
+    shoppingLists,
     updatedAt: raw.updatedAt ?? new Date().toISOString(),
   };
 }

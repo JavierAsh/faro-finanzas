@@ -29,6 +29,7 @@ import {
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { formatMoney, roundTo, uid } from '../lib/utils';
 import type {
+  AccountScope,
   AccountType,
   AppData,
   CategoryType,
@@ -46,6 +47,8 @@ import type {
 export interface AccountInput {
   name: string;
   type: AccountType;
+  scope?: AccountScope;
+  bankId?: string;
   currency: string;
   initialBalance: number;
   color: string;
@@ -123,7 +126,21 @@ export interface RecurringInput {
   anchorDay?: number;
   autoPost: boolean;
   active: boolean;
+  domain?: string;
   note?: string;
+}
+
+export interface ShoppingListInput {
+  name: string;
+  currency: string;
+  budget?: number;
+}
+
+export interface ShoppingItemInput {
+  name: string;
+  qty: number;
+  unit?: string;
+  price: number;
 }
 
 export type ToastType = 'success' | 'error' | 'info';
@@ -226,6 +243,20 @@ interface AppContextValue {
   deleteRecurring: (id: string) => void;
   postRecurring: (id: string) => boolean;
   setRecurringActive: (id: string, active: boolean) => void;
+
+  // Listas de compras
+  saveShoppingList: (input: ShoppingListInput, id?: string) => string;
+  deleteShoppingList: (id: string) => void;
+  addShoppingItem: (listId: string, input: ShoppingItemInput) => void;
+  updateShoppingItem: (
+    listId: string,
+    itemId: string,
+    patch: Partial<ShoppingItemInput & { checked: boolean }>,
+  ) => void;
+  toggleShoppingItem: (listId: string, itemId: string) => void;
+  deleteShoppingItem: (listId: string, itemId: string) => void;
+  clearCheckedShoppingItems: (listId: string) => void;
+  checkoutShoppingList: (listId: string, accountId: string, categoryId?: string) => boolean;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -784,14 +815,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [mutate, toast],
   );
 
-  // Autoactualización de tasas al cargar (máximo una vez cada 12 h)
+  // Autoactualización de tasas al cargar (cada 4 h o si USDT aún conserva la tasa heredada 1)
   useEffect(() => {
     if (!state?.settings.autoUpdateRates) return;
     const last = state.settings.lastRatesUpdate
       ? new Date(state.settings.lastRatesUpdate).getTime()
       : 0;
-    const stale = Date.now() - last > 12 * 60 * 60 * 1000;
-    if (!stale) return;
+    const usdt = state.settings.currencies.find((c) => c.code === 'USDT' && c.enabled);
+    const needsUsdtSync = Boolean(usdt && Math.abs(usdt.usdRate - 1) < 1e-6);
+    const stale = Date.now() - last > 4 * 60 * 60 * 1000;
+    if (!stale && !needsUsdtSync) return;
     if (Date.now() - lastRatesAttemptRef.current < 30 * 60 * 1000) return;
     lastRatesAttemptRef.current = Date.now();
     void refreshRates({ silent: true });
@@ -895,7 +928,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         current.budgets.some((b) => b.currency === code) ||
         current.goals.some((g) => g.currency === code) ||
         current.debts.some((x) => x.currency === code) ||
-        current.recurring.some((r) => r.currency === code);
+        current.recurring.some((r) => r.currency === code) ||
+        current.shoppingLists?.some((l) => l.currency === code);
       if (inUse) {
         toast('No puedes eliminar una moneda que está en uso. Desactívala en su lugar.', 'error');
         return false;
@@ -1304,10 +1338,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (id) {
           const r = d.recurring.find((x) => x.id === id);
           if (r)
-            Object.assign(r, input, { anchorDay: anchor, note: input.note?.trim() || undefined });
+            Object.assign(r, input, {
+              anchorDay: anchor,
+              domain: input.domain?.trim() || undefined,
+              note: input.note?.trim() || undefined,
+            });
         } else {
           d.recurring.push({
             ...input,
+            domain: input.domain?.trim() || undefined,
             note: input.note?.trim() || undefined,
             anchorDay: anchor,
             id: uid(),
@@ -1374,6 +1413,177 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [mutate],
   );
 
+  /* ------------------------------- Listas de compras ------------------------------- */
+
+  const saveShoppingList = useCallback(
+    (input: ShoppingListInput, id?: string): string => {
+      const targetId = id ?? uid();
+      const now = new Date().toISOString();
+      mutate((d) => {
+        if (!Array.isArray(d.shoppingLists)) d.shoppingLists = [];
+        if (id) {
+          const list = d.shoppingLists.find((l) => l.id === id);
+          if (list) {
+            list.name = input.name.trim();
+            list.currency = input.currency;
+            list.budget = input.budget && input.budget > 0 ? roundTo(input.budget, 2) : undefined;
+            list.updatedAt = now;
+          }
+        } else {
+          d.shoppingLists.push({
+            id: targetId,
+            name: input.name.trim(),
+            currency: input.currency,
+            budget: input.budget && input.budget > 0 ? roundTo(input.budget, 2) : undefined,
+            items: [],
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+      });
+      return targetId;
+    },
+    [mutate],
+  );
+
+  const deleteShoppingList = useCallback(
+    (id: string) => {
+      mutate((d) => {
+        d.shoppingLists = (d.shoppingLists ?? []).filter((l) => l.id !== id);
+      });
+    },
+    [mutate],
+  );
+
+  const addShoppingItem = useCallback(
+    (listId: string, input: ShoppingItemInput) => {
+      const now = new Date().toISOString();
+      mutate((d) => {
+        const list = (d.shoppingLists ?? []).find((l) => l.id === listId);
+        if (!list) return;
+        list.items.push({
+          id: uid(),
+          name: input.name.trim(),
+          qty: input.qty > 0 ? roundTo(input.qty, 3) : 1,
+          unit: input.unit?.trim() || undefined,
+          price: input.price >= 0 ? roundTo(input.price, 2) : 0,
+          checked: false,
+        });
+        list.updatedAt = now;
+      });
+    },
+    [mutate],
+  );
+
+  const updateShoppingItem = useCallback(
+    (listId: string, itemId: string, patch: Partial<ShoppingItemInput & { checked: boolean }>) => {
+      const now = new Date().toISOString();
+      mutate((d) => {
+        const list = (d.shoppingLists ?? []).find((l) => l.id === listId);
+        const item = list?.items.find((i) => i.id === itemId);
+        if (!list || !item) return;
+        if (patch.name !== undefined) item.name = patch.name.trim() || item.name;
+        if (patch.qty !== undefined) item.qty = patch.qty > 0 ? roundTo(patch.qty, 3) : 1;
+        if (patch.unit !== undefined) item.unit = patch.unit.trim() || undefined;
+        if (patch.price !== undefined) item.price = patch.price >= 0 ? roundTo(patch.price, 2) : 0;
+        if (patch.checked !== undefined) item.checked = patch.checked;
+        list.updatedAt = now;
+      });
+    },
+    [mutate],
+  );
+
+  const toggleShoppingItem = useCallback(
+    (listId: string, itemId: string) => {
+      const now = new Date().toISOString();
+      mutate((d) => {
+        const list = (d.shoppingLists ?? []).find((l) => l.id === listId);
+        const item = list?.items.find((i) => i.id === itemId);
+        if (!list || !item) return;
+        item.checked = !item.checked;
+        list.updatedAt = now;
+      });
+    },
+    [mutate],
+  );
+
+  const deleteShoppingItem = useCallback(
+    (listId: string, itemId: string) => {
+      const now = new Date().toISOString();
+      mutate((d) => {
+        const list = (d.shoppingLists ?? []).find((l) => l.id === listId);
+        if (!list) return;
+        list.items = list.items.filter((i) => i.id !== itemId);
+        list.updatedAt = now;
+      });
+    },
+    [mutate],
+  );
+
+  const clearCheckedShoppingItems = useCallback(
+    (listId: string) => {
+      const now = new Date().toISOString();
+      mutate((d) => {
+        const list = (d.shoppingLists ?? []).find((l) => l.id === listId);
+        if (!list) return;
+        list.items = list.items.filter((i) => !i.checked);
+        list.updatedAt = now;
+      });
+    },
+    [mutate],
+  );
+
+  const checkoutShoppingList = useCallback(
+    (listId: string, accountId: string, categoryId?: string): boolean => {
+      const current = stateRef.current;
+      if (!current) return false;
+      const list = (current.shoppingLists ?? []).find((l) => l.id === listId);
+      const acc = current.accounts.find((a) => a.id === accountId && !a.archived);
+      if (!list || !acc) {
+        toast('Selecciona una cuenta válida para registrar el gasto.', 'error');
+        return false;
+      }
+      const checkedItems = list.items.filter((i) => i.checked);
+      const targetItems = checkedItems.length > 0 ? checkedItems : list.items;
+      const rawTotal = roundTo(
+        targetItems.reduce((sum, item) => sum + item.qty * item.price, 0),
+        2,
+      );
+      if (!(rawTotal > 0)) {
+        toast('Agrega precios mayores a cero para registrar el gasto.', 'error');
+        return false;
+      }
+      const fromRate =
+        current.settings.currencies.find((c) => c.code === list.currency)?.usdRate || 1;
+      const toRate = current.settings.currencies.find((c) => c.code === acc.currency)?.usdRate || 1;
+      const converted = roundTo((rawTotal / fromRate) * toRate, 2);
+      const fallbackCat =
+        current.categories.find((c) => c.id === categoryId) ??
+        current.categories.find((c) => c.id === 'cat-food') ??
+        current.categories.find((c) => c.type === 'expense');
+
+      mutate((d) => {
+        d.transactions.push({
+          id: uid(),
+          type: 'expense',
+          amount: converted > 0 ? converted : rawTotal,
+          currency: acc.currency,
+          accountId: acc.id,
+          categoryId: fallbackCat?.id,
+          date: todayISO(),
+          note: `${list.name} (${targetItems.length} ítem${targetItems.length === 1 ? '' : 's'})`,
+          createdAt: new Date().toISOString(),
+        });
+      });
+      toast(
+        `Gasto registrado (${formatMoney(converted > 0 ? converted : rawTotal, acc.currency, current.settings.currencies)}).`,
+        'success',
+      );
+      return true;
+    },
+    [mutate, toast],
+  );
+
   const value = useMemo<AppContextValue>(
     () => ({
       state,
@@ -1426,6 +1636,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteRecurring,
       postRecurring,
       setRecurringActive,
+      saveShoppingList,
+      deleteShoppingList,
+      addShoppingItem,
+      updateShoppingItem,
+      toggleShoppingItem,
+      deleteShoppingItem,
+      clearCheckedShoppingItems,
+      checkoutShoppingList,
     }),
     [
       state,
@@ -1477,6 +1695,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteRecurring,
       postRecurring,
       setRecurringActive,
+      saveShoppingList,
+      deleteShoppingList,
+      addShoppingItem,
+      updateShoppingItem,
+      toggleShoppingItem,
+      deleteShoppingItem,
+      clearCheckedShoppingItems,
+      checkoutShoppingList,
     ],
   );
 

@@ -24,7 +24,12 @@ await context.route('https://ve.dolarapi.com/**', async (route) => {
     ? { moneda: 'EUR', promedio: 1013.58588269 }
     : url.includes('/paralelo')
       ? { moneda: 'USD', promedio: 1061.305294 }
-      : { moneda: 'USD', promedio: 939.5581 };
+      : /\/v1\/dolares\/?$/.test(url)
+        ? [
+            { fuente: 'oficial', promedio: 939.5581 },
+            { fuente: 'paralelo', promedio: 1061.305294 },
+          ]
+        : { moneda: 'USD', promedio: 939.5581 };
   await route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -64,6 +69,16 @@ const toastText = async () => {
 const go = async (path) => {
   await page.goto(`${BASE_URL}${path}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
+};
+
+const pickOption = async (container, label, optionText) => {
+  await container.getByRole('combobox', { name: label }).click();
+  await page.getByRole('option', { name: optionText }).first().click();
+};
+
+const pickToday = async (container, label) => {
+  await container.getByRole('button', { name: label }).click();
+  await page.getByRole('button', { name: 'Hoy', exact: true }).click();
 };
 
 await step('Portada pública y acceso a la configuración local', async () => {
@@ -121,17 +136,22 @@ await step('Crear cuentas', async () => {
     { timeout: 3000 },
   );
   await page.setViewportSize({ width: 1440, height: 950 });
-  await page.getByPlaceholder('Ej. Banesco, Efectivo, Zinli, Ahorro USDT…').fill('Banesco');
-  await page.getByRole('dialog').getByLabel('Moneda').selectOption('USD');
+  // Verificar ámbito internacional por defecto en USD
+  await accountDialog.getByRole('tab', { name: 'Internacional ($)' }).click();
+  assert.match(await accountDialog.getByRole('combobox', { name: 'Moneda' }).innerText(), /USD/);
+  // Volver a nacional, elegir Banesco y cambiar a USD para las pruebas de flujo
+  await accountDialog.getByRole('tab', { name: 'Nacional (Bs.)' }).click();
+  await accountDialog.getByRole('button', { name: 'Banesco', exact: true }).click();
+  await pickOption(accountDialog, 'Moneda', /USD/);
   await page.getByLabel('Saldo actual').fill('1500,50');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   assert.match(await toastText(), /Cuenta creada/);
   await page.waitForTimeout(400);
 
   await page.getByRole('button', { name: 'Nueva cuenta' }).first().click();
+  const secondDialog = page.getByRole('dialog');
+  await secondDialog.getByRole('button', { name: 'Efectivo (Bs.)' }).click();
   await page.getByPlaceholder('Ej. Banesco, Efectivo, Zinli, Ahorro USDT…').fill('Efectivo');
-  await page.getByLabel('Tipo de cuenta').selectOption('cash');
-  await page.getByRole('dialog').getByLabel('Moneda').selectOption('VES');
   await page.getByLabel('Saldo actual').fill('50000');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForTimeout(500);
@@ -144,8 +164,9 @@ await step('Crear cuentas', async () => {
 await step('Crear gasto, ingreso y transferencia', async () => {
   // Gasto
   await page.getByRole('button', { name: 'Nuevo movimiento' }).click();
+  const txDialog1 = page.getByRole('dialog');
   await page.getByLabel('Monto', { exact: true }).fill('12,50');
-  await page.getByLabel('Cuenta', { exact: true }).selectOption({ label: 'Banesco · USD' });
+  await pickOption(txDialog1, /^Cuenta$/, /Banesco/);
   await page.getByRole('button', { name: /Alimentación/ }).click();
   await page.getByPlaceholder('Ej. Mercado semanal').fill('Almuerzo');
   await page.getByRole('button', { name: 'Guardar movimiento' }).click();
@@ -154,9 +175,10 @@ await step('Crear gasto, ingreso y transferencia', async () => {
 
   // Ingreso
   await page.getByRole('button', { name: 'Nuevo movimiento' }).click();
+  const txDialog2 = page.getByRole('dialog');
   await page.getByRole('tab', { name: /Ingreso/ }).click();
   await page.getByLabel('Monto', { exact: true }).fill('1000');
-  await page.getByLabel('Cuenta', { exact: true }).selectOption({ label: 'Banesco · USD' });
+  await pickOption(txDialog2, /^Cuenta$/, /Banesco/);
   await page.getByRole('button', { name: /Salario/ }).click();
   await page.getByPlaceholder('Ej. Mercado semanal').fill('Sueldo');
   await page.getByRole('button', { name: 'Guardar movimiento' }).click();
@@ -164,10 +186,11 @@ await step('Crear gasto, ingreso y transferencia', async () => {
 
   // Transferencia USD -> VES
   await page.getByRole('button', { name: 'Nuevo movimiento' }).click();
+  const txDialog3 = page.getByRole('dialog');
   await page.getByRole('tab', { name: /Transferencia/ }).click();
   await page.getByLabel('Monto', { exact: true }).fill('100');
-  await page.getByLabel('Cuenta de origen').selectOption({ label: 'Banesco · USD' });
-  await page.getByLabel('Cuenta de destino').selectOption({ label: 'Efectivo · VES' });
+  await pickOption(txDialog3, 'Cuenta de origen', /Banesco/);
+  await pickOption(txDialog3, 'Cuenta de destino', /Efectivo/);
   await page.getByPlaceholder('Ej. Mercado semanal').fill('Cambio a bolívares');
   const toAmount = await page.getByLabel('Monto a recibir').inputValue();
   assert.ok(Number(toAmount) > 90000, `Monto destino inesperado: ${toAmount}`);
@@ -213,7 +236,7 @@ await step('Presupuestos: crear, editar y exceder', async () => {
     .getByRole('button', { name: /Crear presupuesto/ })
     .first()
     .click();
-  await page.getByLabel('Categoría').selectOption({ label: 'Alimentación' });
+  await pickOption(page.getByRole('dialog'), 'Categoría', 'Alimentación');
   await page.getByLabel('Límite mensual').fill('20');
   await page.getByRole('dialog').getByRole('button', { name: 'Crear presupuesto' }).click();
   await page.waitForTimeout(500);
@@ -266,7 +289,7 @@ await step('Deudas: crear cobro pendiente y cobrar en cuenta', async () => {
   assert.match(main, /Luis/);
   await page.getByRole('button', { name: 'Registrar cobro' }).first().click();
   await page.getByRole('button', { name: 'Cobrar todo' }).click();
-  await page.getByLabel(/Depositar en cuenta/).selectOption({ label: 'Banesco · USD' });
+  await pickOption(page.getByRole('dialog'), /Depositar en cuenta/, /Banesco/);
   await page.getByRole('button', { name: 'Registrar cobro' }).last().click();
   await page.waitForTimeout(600);
   main = await page.locator('main').innerText();
@@ -279,16 +302,16 @@ await step('Deudas: crear cobro pendiente y cobrar en cuenta', async () => {
 await step('Recurrente: registrar manual y automático', async () => {
   await go('/recurring');
   await page.getByRole('button', { name: /Crear recurrente/ }).click();
+  const recDialog1 = page.getByRole('dialog');
   await page.getByPlaceholder('Ej. Alquiler, Sueldo, Internet, Streaming…').fill('Internet');
   await page.getByLabel('Monto', { exact: true }).fill('30');
-  await page.getByRole('dialog').getByLabel('Cuenta').selectOption({ label: 'Banesco · USD' });
-  await page.getByLabel('Categoría').selectOption({ label: 'Servicios' });
-  const today = new Date();
-  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  await page.getByLabel('Próxima fecha').fill(iso);
+  await pickOption(recDialog1, 'Cuenta', /Banesco/);
+  await pickOption(recDialog1, 'Categoría', 'Servicios');
+  await recDialog1.getByLabel('Dominio del servicio').fill('cantv.com.ve');
+  await pickToday(recDialog1, 'Próxima fecha');
   // Desactivar registro automático para probar el botón manual
   await page.getByRole('switch', { name: 'Registrar automáticamente' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Crear recurrente' }).click();
+  await recDialog1.getByRole('button', { name: 'Crear recurrente' }).click();
   await page.waitForTimeout(500);
   const main = await page.locator('main').innerText();
   assert.match(main, /Internet/);
@@ -304,12 +327,13 @@ await step('Recurrente: registrar manual y automático', async () => {
   // Recurrente automático con fecha de hoy: debe registrarse al recargar
   await go('/recurring');
   await page.getByRole('button', { name: /Nuevo recurrente/ }).click();
+  const recDialog2 = page.getByRole('dialog');
   await page.getByPlaceholder('Ej. Alquiler, Sueldo, Internet, Streaming…').fill('Gimnasio');
   await page.getByLabel('Monto', { exact: true }).fill('25');
-  await page.getByRole('dialog').getByLabel('Cuenta').selectOption({ label: 'Banesco · USD' });
-  await page.getByLabel('Categoría').selectOption({ label: 'Salud' });
-  await page.getByLabel('Próxima fecha').fill(iso);
-  await page.getByRole('dialog').getByRole('button', { name: 'Crear recurrente' }).click();
+  await pickOption(recDialog2, 'Cuenta', /Banesco/);
+  await pickOption(recDialog2, 'Categoría', 'Salud');
+  await pickToday(recDialog2, 'Próxima fecha');
+  await recDialog2.getByRole('button', { name: 'Crear recurrente' }).click();
   await page.waitForTimeout(500);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(700);
@@ -360,7 +384,7 @@ await step('Ajustes: tasa, moneda base y tema oscuro', async () => {
   await page.waitForTimeout(400);
 
   // Cambiar moneda base a VES
-  await page.getByLabel('Moneda base').selectOption('VES');
+  await pickOption(page, 'Moneda base', /VES/);
   await page.waitForTimeout(400);
   await page.getByRole('link', { name: 'Inicio' }).click();
   await page.waitForTimeout(600);
@@ -378,7 +402,7 @@ await step('Ajustes: tasa, moneda base y tema oscuro', async () => {
 
   // Volver a USD
   await page.getByRole('link', { name: 'Ajustes' }).click();
-  await page.getByLabel('Moneda base').selectOption('USD');
+  await pickOption(page, 'Moneda base', /USD/);
   await page.waitForTimeout(300);
 
   // Exportar respaldo
@@ -473,6 +497,35 @@ await step('Navegación móvil y gráficos de doce meses', async () => {
     true,
   );
   await page.setViewportSize({ width: 1440, height: 950 });
+});
+
+await step('Lista de compras (Rial), Novedades y Soporte', async () => {
+  await go('/shopping');
+  await page.getByRole('button', { name: /Crear primera lista/ }).click();
+  await page.getByPlaceholder('Ej. Supermercado semanal, Farmacia…').fill('Supermercado');
+  await page.getByRole('button', { name: 'Crear lista' }).click();
+  assert.match(await toastText(), /Lista de compras creada/);
+
+  await page.getByLabel('Nombre del producto').fill('Harina PAN');
+  await page.getByLabel('Cantidad').fill('2');
+  await page.getByLabel('Precio unitario').fill('1,50');
+  await page.getByRole('button', { name: 'Agregar', exact: true }).click();
+  await page.getByLabel('Marcar Harina PAN como comprado').click();
+  assert.match(await page.locator('main').innerText(), /\$3,00/);
+  await page.screenshot({ fullPage: true, path: `${outDir}/27-shopping-list.png` });
+
+  await page.getByRole('button', { name: /Registrar compra/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Registrar gasto' }).click();
+  assert.match(await toastText(), /Gasto registrado/);
+
+  await go('/changelog');
+  assert.match(await page.locator('main').innerText(), /Historial de novedades/);
+  await page.getByRole('tab', { name: 'Nuevo' }).click();
+  assert.match(await page.locator('main').innerText(), /bancos y billeteras de Venezuela/i);
+
+  await go('/support');
+  assert.match(await page.locator('main').innerText(), /Centro de soporte/);
+  assert.match(await page.locator('main').innerText(), /Resumen técnico/);
 });
 
 await step('Importar respaldo tras borrar todo', async () => {

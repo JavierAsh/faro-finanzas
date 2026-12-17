@@ -21,7 +21,8 @@ describe('iconos y compatibilidad con emojis', () => {
   });
 
   it('organiza suficientes iconos en todas las categorías del selector', () => {
-    expect(PICKABLE_ICONS.length).toBeGreaterThanOrEqual(70);
+    expect(PICKABLE_ICONS.length).toBeGreaterThanOrEqual(120);
+    expect(ICON_CATEGORIES.length).toBe(9);
     for (const group of ICON_CATEGORIES) {
       expect(PICKABLE_ICONS.some((e) => e.category === group.id)).toBe(true);
     }

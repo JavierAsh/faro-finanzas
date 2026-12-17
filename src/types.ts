@@ -29,10 +29,14 @@ export interface Settings {
   /** Día del mes en que se muestran los presupuestos (1-28). Reservado. */
 }
 
+export type AccountScope = 'national' | 'international';
+
 export interface Account {
   id: string;
   name: string;
   type: AccountType;
+  scope?: AccountScope;
+  bankId?: string;
   currency: string;
   initialBalance: number;
   color: string;
@@ -94,6 +98,7 @@ export interface Recurring {
   anchorDay?: number;
   autoPost: boolean;
   active: boolean;
+  domain?: string;
   note?: string;
   createdAt: string;
 }
@@ -139,6 +144,25 @@ export interface Debt {
   createdAt: string;
 }
 
+export interface ShoppingItem {
+  id: string;
+  name: string;
+  qty: number;
+  unit?: string;
+  price: number;
+  checked: boolean;
+}
+
+export interface ShoppingList {
+  id: string;
+  name: string;
+  currency: string;
+  budget?: number;
+  items: ShoppingItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AppData {
   schemaVersion: number;
   profile: {
@@ -153,6 +177,7 @@ export interface AppData {
   recurring: Recurring[];
   goals: Goal[];
   debts: Debt[];
+  shoppingLists: ShoppingList[];
   updatedAt: string;
 }
 
