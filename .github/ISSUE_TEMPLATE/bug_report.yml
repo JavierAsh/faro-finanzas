@@ -33,7 +33,7 @@ body:
       options:
         - Local (npm run dev)
         - Local (npm run dev:local)
-        - Producción (marea-finanzas-chi.vercel.app)
+        - Producción (mareafinanzas.vercel.app)
         - PWA instalada (Android / iOS / escritorio)
         - Otro
     validations:
@@ -43,7 +43,7 @@ body:
     attributes:
       label: Versión de Marea
       description: La encuentras en Ajustes → Acerca de o en la pantalla de acceso.
-      placeholder: 'v1.0.0-beta.2'
+      placeholder: 'v1.0.0-beta.3'
     validations:
       required: true
   - type: input

@@ -24,9 +24,9 @@
 
 ## Checklist
 
-- [ ] `npm run typecheck` pasa
+- [ ] `npm run check` pasa (lint, typecheck y tests unitarios)
 - [ ] `npm run build` pasa
 - [ ] `npm run test:e2e` pasa (con `npm run dev:local` corriendo en `:5173`)
 - [ ] Actualicé `CHANGELOG.md` en `[Unreleased]` si el cambio es visible para el usuario
 - [ ] No incluí secretos (`.env`, claves, contraseñas) ni datos reales en capturas
-- [ ] Respeté las convenciones de `AGENTS.md` y los términos de la licencia MIT
+- [ ] Respeté las convenciones de `CONTRIBUTING.md` y los términos de la licencia MIT
