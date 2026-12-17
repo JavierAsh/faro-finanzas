@@ -158,6 +158,14 @@ await step('Crear cuentas', async () => {
   const body = await page.locator('main').innerText();
   assert.match(body, /1\.500,50/);
   assert.match(body, /50\.000,00/);
+  const brokenLogos = await page
+    .locator('main img[src^="/banks/"]')
+    .evaluateAll((imgs) =>
+      imgs
+        .filter((img) => !img.complete || img.naturalWidth === 0)
+        .map((img) => img.getAttribute('src')),
+    );
+  assert.deepEqual(brokenLogos, []);
   await page.screenshot({ fullPage: true, path: `${outDir}/21-accounts-new.png` });
 });
 
