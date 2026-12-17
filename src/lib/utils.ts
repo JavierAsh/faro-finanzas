@@ -67,6 +67,14 @@ export function convert(
   if (fromCode === toCode || amount === 0) return amount;
   const from = getCurrency(fromCode, currencies);
   const to = getCurrency(toCode, currencies);
+  // Los bolívares se adaptan directamente a la tasa en Bs. de la moneda elegida (ej. USDT paralelo),
+  // mientras las monedas internacionales mantienen su paridad relativa al dólar (1 USD = 1 USDT).
+  if (fromCode === 'VES' && to.vesRate && to.vesRate > 0) {
+    return amount / to.vesRate;
+  }
+  if (toCode === 'VES' && from.vesRate && from.vesRate > 0) {
+    return amount * from.vesRate;
+  }
   const fromRate = from.usdRate > 0 ? from.usdRate : 1;
   const toRate = to.usdRate > 0 ? to.usdRate : 1;
   return (amount / fromRate) * toRate;

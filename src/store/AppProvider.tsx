@@ -237,7 +237,12 @@ interface AppContextValue {
   importState: (raw: unknown) => boolean;
 
   // Ajustes
-  updateProfile: (patch: { name?: string }) => void;
+  updateProfile: (patch: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    birthDate?: string;
+  }) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   setHideBalances: (hide: boolean) => void;
   refreshRates: (opts?: { silent?: boolean }) => Promise<boolean>;
@@ -246,6 +251,7 @@ interface AppContextValue {
     name: string;
     symbol: string;
     usdRate: number;
+    vesRate?: number;
     suffix?: boolean;
     decimals?: number;
   }) => boolean;
@@ -255,6 +261,7 @@ interface AppContextValue {
       name: string;
       symbol: string;
       usdRate: number;
+      vesRate?: number;
       enabled: boolean;
       suffix: boolean;
       decimals: number;
@@ -825,9 +832,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   /* ------------------------------- Ajustes ------------------------------- */
 
   const updateProfile = useCallback(
-    (patch: { name?: string }) => {
+    (patch: { name?: string; email?: string; phone?: string; birthDate?: string }) => {
       mutate((d) => {
         if (patch.name !== undefined) d.profile.name = patch.name.trim();
+        if (patch.email !== undefined) d.profile.email = patch.email.trim() || undefined;
+        if (patch.phone !== undefined) d.profile.phone = patch.phone.trim() || undefined;
+        if (patch.birthDate !== undefined) {
+          d.profile.birthDate = patch.birthDate.trim() || undefined;
+        }
       });
     },
     [mutate],
@@ -871,8 +883,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           for (const c of d.settings.currencies) {
             if (c.code === 'VES' && rates.VES > 0) c.usdRate = roundTo(rates.VES, 6);
             if (c.code === 'EUR' && rates.EUR && rates.EUR > 0) c.usdRate = roundTo(rates.EUR, 6);
-            if (c.code === 'USDT' && rates.USDT && rates.USDT > 0) {
-              c.usdRate = roundTo(rates.USDT, 6);
+            if (c.code === 'USDT' && rates.USDT_VES && rates.USDT_VES > 0) {
+              c.usdRate = 1;
+              c.vesRate = roundTo(rates.USDT_VES, 4);
             }
           }
           d.rateHistory = recordRateSnapshot(d.rateHistory, d.settings.currencies);
@@ -886,14 +899,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [mutate, toast],
   );
 
-  // Autoactualización de tasas al cargar (cada 4 h o si USDT aún conserva la tasa heredada 1)
+  // Autoactualización de tasas al cargar (cada 4 h o si USDT aún no tiene tasa en Bs.)
   useEffect(() => {
     if (!state?.settings.autoUpdateRates) return;
     const last = state.settings.lastRatesUpdate
       ? new Date(state.settings.lastRatesUpdate).getTime()
       : 0;
     const usdt = state.settings.currencies.find((c) => c.code === 'USDT' && c.enabled);
-    const needsUsdtSync = Boolean(usdt && Math.abs(usdt.usdRate - 1) < 1e-6);
+    const needsUsdtSync = Boolean(usdt && !(usdt.vesRate && usdt.vesRate > 0));
     const stale = Date.now() - last > 4 * 60 * 60 * 1000;
     if (!stale && !needsUsdtSync) return;
     if (Date.now() - lastRatesAttemptRef.current < 30 * 60 * 1000) return;
@@ -907,6 +920,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       name: string;
       symbol: string;
       usdRate: number;
+      vesRate?: number;
       suffix?: boolean;
       decimals?: number;
     }): boolean => {
@@ -933,6 +947,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           name: currency.name.trim() || code,
           symbol: currency.symbol.trim() || code,
           usdRate: currency.usdRate,
+          ...(currency.vesRate && currency.vesRate > 0 ? { vesRate: currency.vesRate } : {}),
           enabled: true,
           suffix: currency.suffix,
           decimals: currency.decimals ?? 2,
@@ -951,6 +966,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         name: string;
         symbol: string;
         usdRate: number;
+        vesRate?: number;
         enabled: boolean;
         suffix: boolean;
         decimals: number;
@@ -975,11 +991,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         toast('La tasa debe ser mayor que cero.', 'error');
         return false;
       }
+      if (patch.vesRate !== undefined && !(patch.vesRate > 0)) {
+        toast('La tasa en bolívares debe ser mayor que cero.', 'error');
+        return false;
+      }
       mutate((d) => {
         const c = d.settings.currencies.find((x) => x.code === code);
         if (!c) return;
         Object.assign(c, patch);
-        if (c.code === 'USD') c.usdRate = 1;
+        if (c.code === 'USD' || c.code === 'USDT') c.usdRate = 1;
         d.rateHistory = recordRateSnapshot(d.rateHistory, d.settings.currencies);
       });
       return true;
@@ -1525,9 +1545,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                   ) ??
                   d.categories.find((c) => c.type === 'expense'));
             const converted = roundTo(
-              (input.amount /
-                (d.settings.currencies.find((c) => c.code === target.currency)?.usdRate || 1)) *
-                (d.settings.currencies.find((c) => c.code === acc.currency)?.usdRate || 1),
+              convert(input.amount, target.currency, acc.currency, d.settings.currencies),
               2,
             );
             transactionId = uid();
@@ -1792,10 +1810,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         toast('Agrega precios mayores a cero para registrar el egreso.', 'error');
         return false;
       }
-      const fromRate =
-        current.settings.currencies.find((c) => c.code === list.currency)?.usdRate || 1;
-      const toRate = current.settings.currencies.find((c) => c.code === acc.currency)?.usdRate || 1;
-      const converted = roundTo((rawTotal / fromRate) * toRate, 2);
+      const converted = roundTo(
+        convert(rawTotal, list.currency, acc.currency, current.settings.currencies),
+        2,
+      );
       const fallbackCat =
         current.categories.find((c) => c.id === categoryId) ??
         current.categories.find((c) => c.id === 'cat-food') ??

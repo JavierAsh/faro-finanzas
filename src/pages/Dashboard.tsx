@@ -2,16 +2,20 @@ import {
   ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
+  Check,
   ChevronRight,
   CircleCheck,
   Eye,
   EyeOff,
+  LayoutGrid,
   PieChart as PieChartIcon,
   PiggyBank,
   Plus,
   ReceiptText,
   RefreshCw,
   Repeat,
+  RotateCcw,
+  SlidersHorizontal,
   Wallet,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -27,7 +31,12 @@ import { TransactionRow } from '../components/TransactionRow';
 import { Button } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/Controls';
 import { EmptyState } from '../components/ui/Feedback';
-import { ACCOUNT_TYPES, FREQUENCY_LABEL } from '../lib/constants';
+import {
+  ACCOUNT_TYPES,
+  FREQUENCY_LABEL,
+  HOME_CARD_DEFAULT,
+  HOME_CARD_OPTIONS,
+} from '../lib/constants';
 import {
   alertsFor,
   type CategorySlice,
@@ -47,6 +56,7 @@ import {
 } from '../lib/finance';
 import { cn, convert, formatMoney, formatPercent } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
+import type { HomeCardId } from '../types';
 
 function combineSlices(slices: CategorySlice[], max = 5): CategorySlice[] {
   if (slices.length <= max) return slices;
@@ -100,6 +110,19 @@ export default function Dashboard() {
     return HERO_RATE_CODES.includes(base as (typeof HERO_RATE_CODES)[number]) ? base : 'USD';
   });
   const [refreshingRates, setRefreshingRates] = useState(false);
+  const [customizerOpen, setCustomizerOpen] = useState(false);
+
+  const activeHomeCards = settings.homeCards ?? HOME_CARD_DEFAULT;
+  const hasCard = (id: HomeCardId) => activeHomeCards.includes(id);
+
+  const toggleHomeCard = (id: HomeCardId) => {
+    const exists = activeHomeCards.includes(id);
+    const next = exists ? activeHomeCards.filter((c) => c !== id) : [...activeHomeCards, id];
+    updateSettings({
+      homeCards: next,
+      ...(id === 'calculator' ? { showCalculatorOnHome: !exists } : {}),
+    });
+  };
 
   const heroCurrency = heroRateOptions.includes(
     selectedRateCode as (typeof HERO_RATE_CODES)[number],
@@ -125,11 +148,11 @@ export default function Dashboard() {
     }
   };
 
-  const summary = useMemo(() => financialSummary(state0), [state0]);
-  const totalNet = summary.net;
-  const displayTotal = convert(totalNet, base, heroCurrency, currenciesList);
-  const displayLiquid = convert(summary.liquid, base, heroCurrency, currenciesList);
-  const displayDebt = convert(summary.debt, base, heroCurrency, currenciesList);
+  // En Inicio las cuentas internacionales conservan paridad en dólares y los bolívares se adaptan a la tasa elegida.
+  const heroSummary = useMemo(() => financialSummary(state0, heroCurrency), [state0, heroCurrency]);
+  const displayTotal = heroSummary.net;
+  const displayLiquid = heroSummary.liquid;
+  const displayDebt = heroSummary.debt;
   const heroRateInVes = hasVes ? convert(1, heroCurrency, 'VES', currenciesList) : null;
   const heroRateInUsd =
     !hasVes && heroCurrency !== 'USD' ? convert(1, heroCurrency, 'USD', currenciesList) : null;
@@ -179,12 +202,21 @@ export default function Dashboard() {
   let secondaryLine: string | null = null;
   if (!hidden) {
     if (hasVes) {
-      const inVes = convert(totalNet, base, 'VES', currenciesList);
+      const inVes = convert(displayTotal, heroCurrency, 'VES', currenciesList);
       secondaryLine = `≈ ${formatMoney(inVes, 'VES', currenciesList)}`;
     } else if (heroCurrency !== base) {
-      secondaryLine = `≈ ${formatMoney(totalNet, base, currenciesList)}`;
+      secondaryLine = `≈ ${formatMoney(financialSummary(state0).net, base, currenciesList)}`;
     }
   }
+
+  const showAccountsCard = activeAccounts.length > 0 && hasCard('accounts');
+  const showRecentCard = state0.accounts.length > 0 && hasCard('recent');
+  const showCategoriesCard = state0.accounts.length > 0 && hasCard('categories');
+  const showCashflowCard = state0.accounts.length > 0 && hasCard('cashflow');
+  const showBudgetsCard = state0.accounts.length > 0 && hasCard('budgets');
+  const showUpcomingCard = hasCard('upcoming');
+  const showAlertsCard = hasCard('alerts');
+  const showCalculatorCard = hasCard('calculator');
 
   const metrics = [
     {
@@ -209,11 +241,11 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-5">
-      <div className={cn('grid gap-5', activeAccounts.length > 0 && 'min-[1180px]:grid-cols-5')}>
+      <div className={cn('grid gap-5', showAccountsCard && 'min-[1180px]:grid-cols-5')}>
         <section
           className={cn(
             'card flex min-w-0 flex-col overflow-hidden',
-            activeAccounts.length > 0 && 'min-[1180px]:col-span-3',
+            showAccountsCard && 'min-[1180px]:col-span-3',
           )}
         >
           <div className="hero-pattern flex min-h-44 flex-1 flex-col justify-center px-5 py-6 sm:min-h-52 sm:px-7">
@@ -278,7 +310,7 @@ export default function Dashboard() {
                   onClick={() => void handleRefreshRates()}
                   disabled={refreshingRates}
                   title="Actualizar tasas desde ve.dolarapi.com"
-                  className="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/14 px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-white/22 disabled:opacity-70"
+                  className="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-navy/55 px-2.5 py-1 text-xs font-bold text-white ring-1 ring-white/15 backdrop-blur-xs transition-colors hover:bg-navy/70 disabled:opacity-70"
                 >
                   <CurrencyFlag code={heroCurrency} className="size-3.5 ring-white/30" />
                   <span>
@@ -296,7 +328,7 @@ export default function Dashboard() {
                 </button>
               )}
             </div>
-            {!hidden && summary.debt < 0 && (
+            {!hidden && heroSummary.debt < 0 && (
               <p className="mt-2 text-xs font-semibold">
                 Activos <Money value={displayLiquid} currency={heroCurrency} /> · Deudas{' '}
                 <Money value={displayDebt} currency={heroCurrency} />
@@ -348,7 +380,7 @@ export default function Dashboard() {
           </div>
         </section>
 
-        {activeAccounts.length > 0 && (
+        {showAccountsCard && (
           <section className="card min-w-0 p-4 sm:p-5 min-[1180px]:col-span-2">
             <div className="mb-2 flex items-center justify-between">
               <h2 className="text-base font-extrabold tracking-tight">Tus cuentas</h2>
@@ -405,19 +437,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      {settings.showCalculatorOnHome !== false ? (
-        <ConversionCalculatorCard />
-      ) : (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => updateSettings({ showCalculatorOnHome: true })}
-            className="focus-ring cursor-pointer rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-bold text-muted transition-colors hover:border-primary/40 hover:text-primary"
-          >
-            Mostrar calculadora de conversión
-          </button>
-        </div>
-      )}
+      {showCalculatorCard && <ConversionCalculatorCard />}
 
       {/* Primeros pasos (usuario nuevo) */}
       {state0.accounts.length === 0 && (
@@ -484,10 +504,20 @@ export default function Dashboard() {
         </section>
       )}
 
-      {state0.accounts.length > 0 && (
-        <>
-          <div className="grid gap-5 min-[1180px]:grid-cols-5">
-            <section className="card min-w-0 p-4 sm:p-5 min-[1180px]:col-span-3">
+      {(showRecentCard || showCategoriesCard) && (
+        <div
+          className={cn(
+            'grid gap-5',
+            showRecentCard && showCategoriesCard && 'min-[1180px]:grid-cols-5',
+          )}
+        >
+          {showRecentCard && (
+            <section
+              className={cn(
+                'card min-w-0 p-4 sm:p-5',
+                showCategoriesCard && 'min-[1180px]:col-span-3',
+              )}
+            >
               <div className="mb-2 flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-extrabold tracking-tight text-text">
@@ -529,7 +559,11 @@ export default function Dashboard() {
                 />
               )}
             </section>
-            <section className="card min-w-0 p-4 sm:p-5 min-[1180px]:col-span-2">
+          )}
+          {showCategoriesCard && (
+            <section
+              className={cn('card min-w-0 p-4 sm:p-5', showRecentCard && 'min-[1180px]:col-span-2')}
+            >
               <div className="mb-1">
                 <h2 className="text-base font-extrabold tracking-tight text-text">
                   Egresos por categoría
@@ -576,9 +610,24 @@ export default function Dashboard() {
                 />
               )}
             </section>
-          </div>
-          <div className="grid gap-5 min-[1180px]:grid-cols-5">
-            <section className="card min-w-0 p-4 sm:p-5 min-[1180px]:col-span-3">
+          )}
+        </div>
+      )}
+
+      {(showCashflowCard || showBudgetsCard) && (
+        <div
+          className={cn(
+            'grid gap-5',
+            showCashflowCard && showBudgetsCard && 'min-[1180px]:grid-cols-5',
+          )}
+        >
+          {showCashflowCard && (
+            <section
+              className={cn(
+                'card min-w-0 p-4 sm:p-5',
+                showBudgetsCard && 'min-[1180px]:col-span-3',
+              )}
+            >
               <div className="mb-6 flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2 className="text-base font-extrabold tracking-tight text-text">
@@ -607,7 +656,14 @@ export default function Dashboard() {
                 </div>
               )}
             </section>
-            <section className="card min-w-0 p-4 sm:p-5 min-[1180px]:col-span-2">
+          )}
+          {showBudgetsCard && (
+            <section
+              className={cn(
+                'card min-w-0 p-4 sm:p-5',
+                showCashflowCard && 'min-[1180px]:col-span-2',
+              )}
+            >
               <div className="mb-3 flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-extrabold tracking-tight text-text">
@@ -678,131 +734,238 @@ export default function Dashboard() {
                 />
               )}
             </section>
-          </div>
-        </>
+          )}
+        </div>
       )}
+
       {/* Próximos vencimientos + recordatorios */}
-      <div className="grid gap-5 min-[1180px]:grid-cols-5">
-        <section className="card min-w-0 p-4 sm:p-5 min-[1180px]:col-span-3">
-          <div className="mb-3 flex items-center justify-between">
+      {(showUpcomingCard || showAlertsCard) && (
+        <div
+          className={cn(
+            'grid gap-5',
+            showUpcomingCard && showAlertsCard && 'min-[1180px]:grid-cols-5',
+          )}
+        >
+          {showUpcomingCard && (
+            <section
+              className={cn('card min-w-0 p-4 sm:p-5', showAlertsCard && 'min-[1180px]:col-span-3')}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-extrabold tracking-tight text-text">
+                    Próximos vencimientos
+                  </h2>
+                  <p className="mt-0.5 text-[12px] font-medium text-muted">
+                    Recurrentes de los próximos 30 días
+                  </p>
+                </div>
+                <Link
+                  to="/recurring"
+                  className="inline-flex items-center gap-0.5 min-h-8 text-[13px] font-bold text-primary transition-colors hover:underline"
+                >
+                  Gestionar <ChevronRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              {upcoming.length > 0 ? (
+                <div className="space-y-1">
+                  {upcoming.map(({ r, diff }) => {
+                    const cat = state0.categories.find((c) => c.id === r.categoryId);
+                    const acc = state0.accounts.find((a) => a.id === r.accountId);
+                    const due = diff <= 0;
+                    return (
+                      <div
+                        key={r.id}
+                        className="flex flex-wrap items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-surface-2"
+                      >
+                        <RecurringLogo
+                          domain={r.domain}
+                          fallbackEmoji={
+                            cat?.emoji ?? (r.type === 'income' ? 'banknote' : 'repeat')
+                          }
+                          fallbackColor={cat?.color ?? '#64748B'}
+                          size="sm"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-[13px] font-bold text-text">{r.name}</div>
+                          <div className="mt-0.5 truncate text-[11px] font-semibold text-muted">
+                            {FREQUENCY_LABEL[r.frequency]} · {acc?.name ?? 'Cuenta'} ·{' '}
+                            <span className={due ? 'font-bold text-amber' : ''}>
+                              {due
+                                ? formatDayLabel(r.nextDate)
+                                : `${formatDateShort(r.nextDate)} (${diff === 1 ? 'mañana' : `en ${diff} días`})`}
+                            </span>
+                          </div>
+                        </div>
+                        <Money
+                          value={r.type === 'expense' ? -r.amount : r.amount}
+                          currency={r.currency}
+                          signed={r.type === 'income'}
+                          className={cn(
+                            'shrink-0 text-[13px] font-extrabold tabular-nums',
+                            r.type === 'income' ? 'text-positive' : 'text-text',
+                          )}
+                        />
+                        {due && (
+                          <Button size="sm" variant="soft" onClick={() => postRecurring(r.id)}>
+                            Registrar
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex items-center gap-3 rounded-2xl border border-dashed border-border px-4 py-5">
+                  <Repeat className="h-5 w-5 shrink-0 text-faint" />
+                  <p className="text-[12.5px] font-semibold text-muted">
+                    No tienes pagos recurrentes en los próximos 30 días.
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
+
+          {showAlertsCard && (
+            <section
+              className={cn(
+                'card min-w-0 p-4 sm:p-5',
+                showUpcomingCard && 'min-[1180px]:col-span-2',
+              )}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-base font-extrabold tracking-tight text-text">
+                  Para no olvidar
+                </h2>
+                <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10.5px] font-bold text-muted">
+                  {alerts.length}
+                </span>
+              </div>
+              {alerts.length > 0 ? (
+                <div className="space-y-2">
+                  {alerts.slice(0, 3).map((a) => (
+                    <Link
+                      key={a.id}
+                      to={a.to}
+                      className="flex items-start gap-2.5 rounded-2xl border border-border bg-surface-2 px-3 py-2.5 transition-colors hover:bg-surface-3"
+                    >
+                      <span
+                        className={cn(
+                          'mt-0.5 h-2 w-2 shrink-0 rounded-full',
+                          a.tone === 'danger'
+                            ? 'bg-danger'
+                            : a.tone === 'warning'
+                              ? 'bg-amber'
+                              : 'bg-info',
+                        )}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[12.5px] leading-snug font-bold text-text">
+                          {a.title}
+                        </span>
+                        <span className="mt-0.5 block text-[11.5px] leading-snug font-medium text-muted">
+                          {a.subtitle}
+                        </span>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center rounded-2xl border border-dashed border-border px-4 py-6 text-center">
+                  <CircleCheck className="size-6 text-positive" />
+                  <p className="mt-2 text-[13px] font-extrabold text-text">Todo tranquilo</p>
+                  <p className="mt-0.5 text-[12px] font-medium text-muted">
+                    Sin presupuestos excedidos ni deudas vencidas.
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+      )}
+
+      {/* Personalización de tarjetas visibles en Inicio */}
+      <section className="card p-4 sm:p-5" aria-label="Personalizar tarjetas de Inicio">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <LayoutGrid className="size-4.5" aria-hidden="true" />
+            </span>
             <div>
-              <h2 className="text-base font-extrabold tracking-tight text-text">
-                Próximos vencimientos
-              </h2>
-              <p className="mt-0.5 text-[12px] font-medium text-muted">
-                Recurrentes de los próximos 30 días
+              <h2 className="text-sm font-extrabold text-text sm:text-base">Tarjetas en Inicio</h2>
+              <p className="text-xs font-medium text-muted">
+                {activeHomeCards.length} de {HOME_CARD_OPTIONS.length} activas · El saldo total
+                siempre se muestra arriba.
               </p>
             </div>
-            <Link
-              to="/recurring"
-              className="inline-flex items-center gap-0.5 min-h-8 text-[13px] font-bold text-primary transition-colors hover:underline"
-            >
-              Gestionar <ChevronRight className="h-3.5 w-3.5" />
-            </Link>
           </div>
-          {upcoming.length > 0 ? (
-            <div className="space-y-1">
-              {upcoming.map(({ r, diff }) => {
-                const cat = state0.categories.find((c) => c.id === r.categoryId);
-                const acc = state0.accounts.find((a) => a.id === r.accountId);
-                const due = diff <= 0;
+          <Button
+            variant={customizerOpen ? 'soft' : 'secondary'}
+            size="sm"
+            onClick={() => setCustomizerOpen((v) => !v)}
+            aria-expanded={customizerOpen}
+          >
+            <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+            {customizerOpen ? 'Listo' : 'Elegir tarjetas'}
+          </Button>
+        </div>
+
+        {customizerOpen && (
+          <div className="mt-4 space-y-3 border-t border-border pt-4">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {HOME_CARD_OPTIONS.map((opt) => {
+                const enabled = hasCard(opt.id);
                 return (
-                  <div
-                    key={r.id}
-                    className="flex flex-wrap items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-surface-2"
-                  >
-                    <RecurringLogo
-                      domain={r.domain}
-                      fallbackEmoji={cat?.emoji ?? (r.type === 'income' ? 'banknote' : 'repeat')}
-                      fallbackColor={cat?.color ?? '#64748B'}
-                      size="sm"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[13px] font-bold text-text">{r.name}</div>
-                      <div className="mt-0.5 truncate text-[11px] font-semibold text-muted">
-                        {FREQUENCY_LABEL[r.frequency]} · {acc?.name ?? 'Cuenta'} ·{' '}
-                        <span className={due ? 'font-bold text-amber' : ''}>
-                          {due
-                            ? formatDayLabel(r.nextDate)
-                            : `${formatDateShort(r.nextDate)} (${diff === 1 ? 'mañana' : `en ${diff} días`})`}
-                        </span>
-                      </div>
-                    </div>
-                    <Money
-                      value={r.type === 'expense' ? -r.amount : r.amount}
-                      currency={r.currency}
-                      signed={r.type === 'income'}
-                      className={cn(
-                        'shrink-0 text-[13px] font-extrabold tabular-nums',
-                        r.type === 'income' ? 'text-positive' : 'text-text',
-                      )}
-                    />
-                    {due && (
-                      <Button size="sm" variant="soft" onClick={() => postRecurring(r.id)}>
-                        Registrar
-                      </Button>
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="switch"
+                    aria-checked={enabled}
+                    onClick={() => toggleHomeCard(opt.id)}
+                    className={cn(
+                      'focus-ring flex cursor-pointer items-start gap-2.5 rounded-2xl border p-3 text-left transition-colors',
+                      enabled
+                        ? 'border-primary/40 bg-primary-soft/60 text-text'
+                        : 'border-border bg-surface-2/60 text-muted hover:bg-surface-2 hover:text-text',
                     )}
-                  </div>
+                  >
+                    <span
+                      className={cn(
+                        'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors',
+                        enabled
+                          ? 'border-primary bg-primary text-primary-fg'
+                          : 'border-border-strong bg-surface text-transparent',
+                      )}
+                    >
+                      <Check className="size-3.5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs font-extrabold text-text">{opt.label}</span>
+                      <span className="mt-0.5 block text-[11px] leading-snug font-medium text-muted">
+                        {opt.description}
+                      </span>
+                    </span>
+                  </button>
                 );
               })}
             </div>
-          ) : (
-            <div className="flex items-center gap-3 rounded-2xl border border-dashed border-border px-4 py-5">
-              <Repeat className="h-5 w-5 shrink-0 text-faint" />
-              <p className="text-[12.5px] font-semibold text-muted">
-                No tienes pagos recurrentes en los próximos 30 días.
-              </p>
+            <div className="flex justify-end">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  updateSettings({
+                    homeCards: [...HOME_CARD_DEFAULT],
+                    showCalculatorOnHome: false,
+                  })
+                }
+              >
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                Dejar las 2 predeterminadas
+              </Button>
             </div>
-          )}
-        </section>
-
-        <section className="card min-w-0 p-4 sm:p-5 min-[1180px]:col-span-2">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-extrabold tracking-tight text-text">Para no olvidar</h2>
-            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10.5px] font-bold text-muted">
-              {alerts.length}
-            </span>
           </div>
-          {alerts.length > 0 ? (
-            <div className="space-y-2">
-              {alerts.slice(0, 3).map((a) => (
-                <Link
-                  key={a.id}
-                  to={a.to}
-                  className="flex items-start gap-2.5 rounded-2xl border border-border bg-surface-2 px-3 py-2.5 transition-colors hover:bg-surface-3"
-                >
-                  <span
-                    className={cn(
-                      'mt-0.5 h-2 w-2 shrink-0 rounded-full',
-                      a.tone === 'danger'
-                        ? 'bg-danger'
-                        : a.tone === 'warning'
-                          ? 'bg-amber'
-                          : 'bg-info',
-                    )}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[12.5px] leading-snug font-bold text-text">
-                      {a.title}
-                    </span>
-                    <span className="mt-0.5 block text-[11.5px] leading-snug font-medium text-muted">
-                      {a.subtitle}
-                    </span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center rounded-2xl border border-dashed border-border px-4 py-6 text-center">
-              <CircleCheck className="size-6 text-positive" />
-              <p className="mt-2 text-[13px] font-extrabold text-text">Todo tranquilo</p>
-              <p className="mt-0.5 text-[12px] font-medium text-muted">
-                Sin presupuestos excedidos ni deudas vencidas.
-              </p>
-            </div>
-          )}
-        </section>
-      </div>
+        )}
+      </section>
     </div>
   );
 }

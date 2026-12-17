@@ -553,7 +553,7 @@ function TransactionForm({
                     No hay categorías de {type === 'income' ? 'ingresos' : 'egresos'}.
                   </div>
                 ) : (
-                  <div className="grid max-h-[232px] grid-cols-4 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-5">
+                  <div className="grid max-h-[232px] grid-cols-3 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-4 md:grid-cols-5">
                     {visibleCats.map((c) => {
                       const selected = c.id === categoryId;
                       return (

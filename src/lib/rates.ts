@@ -3,8 +3,8 @@ export interface LiveRates {
   VES: number;
   /** Euros por 1 USD (calculado con la tasa oficial del euro BCV) */
   EUR?: number;
-  /** Tether por 1 USD BCV (calculado con la tasa paralelo en Bs.) */
-  USDT?: number;
+  /** Bolívares por 1 USDT (referencia paralelo de ve.dolarapi.com) */
+  USDT_VES?: number;
 }
 
 interface DolarApiResponse {
@@ -80,7 +80,7 @@ export async function fetchLiveRates(): Promise<LiveRates | null> {
       result.EUR = usdRate / eurVes;
     }
     if (paraleloVes && paraleloVes > 0) {
-      result.USDT = usdRate / paraleloVes;
+      result.USDT_VES = paraleloVes;
     }
     return result;
   } catch {

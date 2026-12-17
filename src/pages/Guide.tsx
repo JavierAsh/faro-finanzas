@@ -69,7 +69,7 @@ export default function Guide() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <Button variant="secondary" size="sm" onClick={openWelcomeTour}>
               <Compass className="size-4 text-primary" aria-hidden="true" />
               Iniciar recorrido
@@ -85,7 +85,7 @@ export default function Guide() {
               <RotateCcw className="size-3.5" aria-hidden="true" />
               Restaurar recorridos
             </Button>
-            <Button size="sm" onClick={openVoiceDictation}>
+            <Button size="sm" className="col-span-2 sm:col-span-1" onClick={openVoiceDictation}>
               <Mic className="size-4" aria-hidden="true" />
               Probar dictado
             </Button>

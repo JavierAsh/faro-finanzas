@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Settings,
   Smartphone,
+  UserPlus,
 } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -461,6 +462,7 @@ function Topbar({
   const [refreshing, setRefreshing] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
   const rateRef = useRef<HTMLDivElement>(null);
+  const mobileRateRef = useRef<HTMLDivElement>(null);
 
   const alerts = useMemo(() => (state ? alertsFor(state) : []), [state]);
 
@@ -489,18 +491,21 @@ function Topbar({
   }, [bellOpen]);
 
   useEffect(() => {
+    const isInsideRate = (target: Node | null) =>
+      Boolean(
+        target && (rateRef.current?.contains(target) || mobileRateRef.current?.contains(target)),
+      );
     const onDocClick = (e: MouseEvent) => {
-      if (rateRef.current && !rateRef.current.contains(e.target as Node)) setRateOpen(false);
+      if (!isInsideRate(e.target as Node)) setRateOpen(false);
     };
     if (!rateOpen) return;
     const onEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setRateOpen(false);
-        rateRef.current?.querySelector('button')?.focus();
       }
     };
     const onFocus = (event: FocusEvent) => {
-      if (!rateRef.current?.contains(event.target as Node)) setRateOpen(false);
+      if (!isInsideRate(event.target as Node)) setRateOpen(false);
     };
     document.addEventListener('focusin', onFocus);
     document.addEventListener('mousedown', onDocClick);
@@ -573,15 +578,15 @@ function Topbar({
 
   return (
     <header className="sticky top-0 z-30 border-b border-border/60 bg-bg pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex min-h-[68px] max-w-[1360px] items-center justify-between gap-2 px-4 py-2.5 sm:px-6 lg:min-h-24 lg:px-8">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <div className="mx-auto flex min-h-[60px] max-w-[1360px] items-center justify-between gap-2 px-3.5 py-2 sm:min-h-[68px] sm:px-6 sm:py-2.5 lg:min-h-24 lg:px-8">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
           <Logo className="lg:hidden" compact imgClassName="size-8 shrink-0 sm:size-9" />
-          <div className="min-w-0">
-            <h1 className="truncate text-xl leading-tight font-extrabold tracking-tight text-text lg:text-[28px]">
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[17px] leading-tight font-extrabold tracking-tight text-text sm:text-xl lg:text-[28px]">
               {isHome ? greeting : meta.title}
             </h1>
             {isHome ? (
-              <p className="mt-1 truncate text-xs font-medium text-muted first-letter:uppercase lg:text-sm">
+              <p className="mt-0.5 truncate text-[11.5px] font-medium text-muted first-letter:uppercase sm:mt-1 sm:text-xs lg:text-sm">
                 <span className="hidden min-[460px]:inline">
                   {today.toLocaleDateString('es-VE', { weekday: 'long' })},{' '}
                 </span>
@@ -610,13 +615,9 @@ function Topbar({
                 aria-expanded={rateOpen}
                 title="Elegir conversión visible o actualizar tasas"
                 aria-label={`Conversión visible: 1 ${rateFrom} equivale a ${formatRate(pairRate)} ${toCurrency.code}. Cambiar conversión`}
-                className={cn(
-                  'focus-ring h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-surface px-2.5 text-xs font-bold text-muted transition-colors hover:border-primary/40 hover:text-primary sm:gap-2 sm:px-3 sm:text-[13px]',
-                  isHome ? 'flex' : 'hidden sm:flex',
-                )}
+                className="focus-ring hidden h-10 cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-3 text-[13px] font-bold text-muted transition-colors hover:border-primary/40 hover:text-primary sm:flex"
               >
-                <span className="hidden sm:inline">1 {rateFrom} =</span>
-                <span className="sm:hidden">{rateFrom}</span>
+                <span>1 {rateFrom} =</span>
                 <span className="tabular-nums text-text">
                   {toCurrency.symbol} {formatRate(pairRate)}
                 </span>
@@ -627,7 +628,7 @@ function Topbar({
               </button>
 
               {rateOpen && (
-                <div className="animate-pop-in fixed inset-x-4 top-[calc(env(safe-area-inset-top)+68px)] z-50 overflow-hidden rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-pop)] sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-80">
+                <div className="animate-pop-in fixed inset-x-3 top-[calc(env(safe-area-inset-top)+98px)] z-50 overflow-hidden rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-pop)] sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-80">
                   <div className="flex items-center justify-between gap-2 pb-2">
                     <span className="text-[12.5px] font-extrabold text-text">
                       Conversión en fila superior
@@ -752,9 +753,9 @@ function Topbar({
             onClick={onOpenVoice}
             aria-label="Dictar movimiento por voz"
             title="Dictar por voz (tecla V)"
-            className="focus-ring flex size-10 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:border-primary/40 hover:text-primary lg:hidden"
+            className="focus-ring flex size-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:border-primary/40 hover:text-primary sm:size-10 lg:hidden"
           >
-            <Mic className="size-[18px]" aria-hidden="true" />
+            <Mic className="size-[17px] sm:size-[18px]" aria-hidden="true" />
           </button>
 
           <button
@@ -764,13 +765,13 @@ function Topbar({
             aria-pressed={guideActive}
             title="Ver recorrido paso a paso"
             className={cn(
-              'focus-ring flex size-10 cursor-pointer items-center justify-center rounded-xl border transition-colors',
+              'focus-ring flex size-9 cursor-pointer items-center justify-center rounded-xl border transition-colors sm:size-10',
               guideActive
                 ? 'border-primary/40 bg-primary-soft text-primary'
                 : 'border-border bg-surface text-muted hover:bg-surface-2 hover:text-text',
             )}
           >
-            <HelpCircle className="size-[18px]" aria-hidden="true" />
+            <HelpCircle className="size-[17px] sm:size-[18px]" aria-hidden="true" />
           </button>
 
           <div className="relative" ref={bellRef}>
@@ -782,7 +783,7 @@ function Topbar({
                 setRateOpen(false);
                 setBellOpen((v) => !v);
               }}
-              className="focus-ring relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              className="focus-ring relative flex size-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:bg-surface-2 hover:text-text sm:h-10 sm:w-10"
             >
               <Bell className="h-[18px] w-[18px]" />
               {alerts.length > 0 && (
@@ -840,6 +841,34 @@ function Topbar({
           </div>
         </div>
       </div>
+
+      {toCurrency && rateFrom && rateTo && pairRate !== null && (
+        <div
+          ref={mobileRateRef}
+          className="flex items-center justify-between gap-2 border-t border-border/50 bg-surface/65 px-3.5 py-1.5 sm:hidden"
+        >
+          <span className="text-[11px] font-bold text-muted">Tasa de referencia</span>
+          <button
+            type="button"
+            onClick={() => {
+              setBellOpen(false);
+              setRateOpen((v) => !v);
+            }}
+            aria-expanded={rateOpen}
+            aria-label={`Conversión visible: 1 ${rateFrom} equivale a ${formatRate(pairRate)} ${toCurrency.code}. Cambiar conversión`}
+            className="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-bold text-muted transition-colors hover:border-primary/40 hover:text-primary"
+          >
+            <span>1 {rateFrom} =</span>
+            <span className="tabular-nums text-text">
+              {toCurrency.symbol} {formatRate(pairRate)}
+            </span>
+            <ChevronDown
+              className={cn('size-3.5 transition-transform', rateOpen && 'rotate-180')}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      )}
 
       {cloudEnabled && state && syncStatus === 'error' && (
         <div className="border-t border-amber/20 bg-amber-soft px-4 py-2 text-center text-[12.5px] font-semibold text-amber sm:px-6">
@@ -971,7 +1000,7 @@ function MoreSheet({
             <span className="block text-sm font-extrabold text-text">
               Dictar movimiento por voz
             </span>
-            <span className="mt-0.5 block truncate text-xs font-medium text-muted">
+            <span className="mt-0.5 block text-xs leading-snug font-medium text-muted">
               Anota egresos o ingresos hablando en español.
             </span>
           </span>
@@ -1002,7 +1031,7 @@ function MoreSheet({
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-extrabold text-text">{item.label}</span>
-                      <span className="mt-0.5 block truncate text-xs font-medium text-muted">
+                      <span className="mt-0.5 block text-xs leading-snug font-medium text-muted">
                         {item.description}
                       </span>
                     </span>
@@ -1013,6 +1042,23 @@ function MoreSheet({
             </div>
           );
         })}
+
+        <NavLink
+          to="/settings#invitar"
+          onClick={onClose}
+          className="focus-ring flex items-center gap-3.5 rounded-2xl border border-border bg-surface-2/70 px-3 py-2.5 transition-colors hover:border-primary/40 hover:bg-primary-soft/40"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+            <UserPlus className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-extrabold text-text">Invitar amigos</span>
+            <span className="mt-0.5 block text-xs leading-snug font-medium text-muted">
+              Comparte Marea por enlace o WhatsApp en un toque.
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-faint" />
+        </NavLink>
       </div>
     </Modal>
   );

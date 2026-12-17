@@ -73,10 +73,11 @@ export function Select({
     const rect = btn.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
     const above = spaceBelow < 240 && rect.top > spaceBelow;
+    const width = Math.min(Math.max(rect.width, 168), window.innerWidth - 16);
     setCoords({
       top: above ? rect.top - 6 : rect.bottom + 6,
-      left: Math.max(8, Math.min(rect.left, window.innerWidth - Math.max(rect.width, 220) - 8)),
-      width: Math.max(rect.width, 180),
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+      width,
       above,
     });
   }, []);

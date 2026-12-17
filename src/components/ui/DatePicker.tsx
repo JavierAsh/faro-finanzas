@@ -48,7 +48,12 @@ export function DatePicker({
   const selected = useMemo(() => parseSafe(value), [value]);
   const [open, setOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState<Date>(() => startOfMonth(selected ?? new Date()));
-  const [coords, setCoords] = useState<{ top: number; left: number; above: boolean } | null>(null);
+  const [coords, setCoords] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    above: boolean;
+  } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
 
@@ -64,12 +69,13 @@ export function DatePicker({
     const btn = triggerRef.current;
     if (!btn) return;
     const rect = btn.getBoundingClientRect();
-    const popWidth = 296;
+    const popWidth = Math.min(296, window.innerWidth - 16);
     const spaceBelow = window.innerHeight - rect.bottom;
-    const above = spaceBelow < 320 && rect.top > spaceBelow;
+    const above = spaceBelow < 340 && rect.top > spaceBelow;
     setCoords({
       top: above ? rect.top - 6 : rect.bottom + 6,
       left: Math.max(8, Math.min(rect.left, window.innerWidth - popWidth - 8)),
+      width: popWidth,
       above,
     });
   }, []);
@@ -113,6 +119,20 @@ export function DatePicker({
 
   const today = new Date();
   const formatted = selected ? format(selected, 'd MMM yyyy', { locale: es }) : '';
+  const maxYear = today.getFullYear() + 10;
+  const yearOptions = useMemo(() => {
+    const arr: number[] = [];
+    for (let y = maxYear; y >= 1925; y--) arr.push(y);
+    return arr;
+  }, [maxYear]);
+  const monthOptions = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, m) => ({
+        value: m,
+        label: format(new Date(2026, m, 1), 'MMMM', { locale: es }),
+      })),
+    [],
+  );
 
   return (
     <>
@@ -165,7 +185,7 @@ export function DatePicker({
               position: 'fixed',
               top: coords.top,
               left: coords.left,
-              width: 296,
+              width: coords.width,
               transform: coords.above ? 'translateY(-100%)' : undefined,
             }}
             className="animate-pop-in z-[300] rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-pop)]"
@@ -175,18 +195,47 @@ export function DatePicker({
                 type="button"
                 aria-label="Mes anterior"
                 onClick={() => setViewMonth((m) => subMonths(m, 1))}
-                className="focus-ring flex size-8 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-surface-2 hover:text-text"
+                className="focus-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-surface-2 hover:text-text"
               >
                 <ChevronLeft className="size-4" />
               </button>
-              <span className="text-sm font-extrabold text-text capitalize">
-                {format(viewMonth, 'MMMM yyyy', { locale: es })}
-              </span>
+              <div className="flex min-w-0 items-center gap-1">
+                <select
+                  aria-label="Mes"
+                  value={viewMonth.getMonth()}
+                  onChange={(e) => {
+                    const nextMonth = Number(e.target.value);
+                    setViewMonth(new Date(viewMonth.getFullYear(), nextMonth, 1));
+                  }}
+                  className="focus-ring cursor-pointer rounded-lg border border-border bg-surface-2 px-1.5 py-1 text-xs font-extrabold capitalize text-text"
+                >
+                  {monthOptions.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Año"
+                  value={viewMonth.getFullYear()}
+                  onChange={(e) => {
+                    const nextYear = Number(e.target.value);
+                    setViewMonth(new Date(nextYear, viewMonth.getMonth(), 1));
+                  }}
+                  className="focus-ring cursor-pointer rounded-lg border border-border bg-surface-2 px-1.5 py-1 text-xs font-extrabold tabular-nums text-text"
+                >
+                  {yearOptions.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <button
                 type="button"
                 aria-label="Mes siguiente"
                 onClick={() => setViewMonth((m) => addMonths(m, 1))}
-                className="focus-ring flex size-8 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-surface-2 hover:text-text"
+                className="focus-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-surface-2 hover:text-text"
               >
                 <ChevronRight className="size-4" />
               </button>

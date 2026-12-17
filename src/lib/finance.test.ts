@@ -588,4 +588,77 @@ describe('egresos, tasas históricas en bolívares y garantías', () => {
     expect(alerts.some((a) => a.id === 'warranty-w-1' && a.to === '/warranties')).toBe(true);
     expect(alerts.some((a) => a.id === 'warranty-w-2')).toBe(false);
   });
+
+  it('mantiene paridad $1 = 1 USDT entre cuentas internacionales y adapta Bs. según tasa elegida', () => {
+    const customCurrencies: Currency[] = [
+      { code: 'USD', name: 'Dólar', symbol: '$', usdRate: 1, enabled: true, decimals: 2 },
+      { code: 'VES', name: 'Bolívar', symbol: 'Bs.', usdRate: 500, enabled: true, decimals: 2 },
+      {
+        code: 'USDT',
+        name: 'Tether',
+        symbol: 'USDT',
+        usdRate: 1,
+        vesRate: 600,
+        enabled: true,
+        decimals: 2,
+      },
+    ];
+    const state = makeState({
+      settings: {
+        baseCurrency: 'USD',
+        hideBalances: false,
+        autoUpdateRates: false,
+        lastRatesUpdate: null,
+        currencies: customCurrencies,
+      },
+      accounts: [
+        {
+          id: 'a-usd',
+          name: 'Zinli',
+          type: 'wallet',
+          currency: 'USD',
+          initialBalance: 100,
+          color: '#000',
+          icon: 'wallet',
+          includeInNetWorth: true,
+          archived: false,
+          createdAt: '',
+        },
+        {
+          id: 'a-usdt',
+          name: 'Binance USDT',
+          type: 'crypto',
+          currency: 'USDT',
+          initialBalance: 100,
+          color: '#000',
+          icon: 'bitcoin',
+          includeInNetWorth: true,
+          archived: false,
+          createdAt: '',
+        },
+        {
+          id: 'a-ves',
+          name: 'Banesco',
+          type: 'bank',
+          currency: 'VES',
+          initialBalance: 60000,
+          color: '#000',
+          icon: 'landmark',
+          includeInNetWorth: true,
+          archived: false,
+          createdAt: '',
+        },
+      ],
+    });
+
+    // En USD: $100 + $100 + (60000 / 500 = $120) = $320
+    expect(financialSummary(state, 'USD').net).toBe(320);
+    // En USDT: $100 + 100 USDT + (60000 / 600 = 100 USDT) = 300 USDT
+    expect(financialSummary(state, 'USDT').net).toBe(300);
+
+    // Rate snapshot también conserva tasa directa de USDT en bolívares para Analíticas
+    state.rateHistory = recordRateSnapshot([], customCurrencies, '2026-12-01');
+    expect(rateOnDate(state, 'USDT', '2026-12-01')).toBe(600);
+    expect(rateOnDate(state, 'USD', '2026-12-01')).toBe(500);
+  });
 });

@@ -21,6 +21,8 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'added',
         items: [
+          'Personalización de tarjetas en Inicio: Saldo total siempre visible y 2 tarjetas predeterminadas (Tus cuentas y Movimientos recientes), con selector inferior para elegir qué bloques mostrar.',
+          'Ajustes renovados con atajos rápidos, datos personales ampliados (correo visible/editable, número de teléfono y fecha de nacimiento con selector rápido de año y mes) y módulo Invita a tus amigos con enlace, WhatsApp y compartir.',
           'Módulo dedicado de Cashea (/cashea) con logotipo oficial adaptado, inicial desde 0 % (0 %, 40 %, 50 %, 60 % o libre), línea y nivel, cronograma cada 14 días, calendario de cuotas, recordatorios y visibilidad opcional en la barra lateral.',
           'Calculadora de conversión opcional en Inicio con perfiles de Pago Móvil, banco o billetera desde Ajustes para copiar o compartir el monto y tus datos al instante.',
           'Selector desplegable en la barra superior para elegir qué par de monedas/tasa mostrar en la fila principal.',
@@ -40,6 +42,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'changed',
         items: [
+          'En cuentas internacionales, USD y USDT mantienen paridad 1:1 ($1) y solo los bolívares se adaptan a la tasa oficial o paralelo elegida (vesRate).',
           'Se unifica el término «Egreso» en la creación, filtros, dictado por voz y resúmenes de salida de dinero.',
           'Barra lateral reorganizada por grupos claros (Principal, Control y metas, Configuración y Ayuda), insignia de cuotas próximas en Cashea y modo compacto contraíble en escritorio.',
           'Las cuentas internacionales usan USD por defecto (con opción de USDT o EUR) y las nacionales usan bolívares.',
@@ -50,6 +53,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'fixed',
         items: [
+          'Rediseño móvil de la barra superior y mejoras UI/UX en pantallas pequeñas: títulos completos sin recortes, barra dedicada para tasa visible en móvil, inputs legibles en Lista de compras, pestañas 2×2 uniformes en Movimientos, bandera tricolor VES, tooltips acotados en gráficos y cero desbordes horizontales incluso en 320 px.',
           'Los botones de porcentaje de inicial en Cashea (0 %, 40 %, 50 %, 60 %) ya responden aunque el monto total aún esté en blanco, y la barra lateral dejó de renderizar un botón deshabilitado en modo local.',
           'El botón (?) de la barra superior y «Iniciar recorrido» ahora abren el recorrido en tarjetas en cualquier ruta, incluido Inicio.',
           'Actualización automática inmediata cuando la tasa USDT seguía en 1,00 junto con respaldo dual en ve.dolarapi.com.',

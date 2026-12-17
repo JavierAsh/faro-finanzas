@@ -113,10 +113,18 @@ export function CashflowChart({ data, currency }: { data: CashflowPoint[]; curre
                       ? 'pointer-events-none absolute top-1 z-10 flex w-max max-w-full flex-col gap-1 rounded-xl border border-border bg-surface px-3 py-2 text-left text-xs font-semibold text-muted shadow-[var(--shadow-pop)]'
                       : 'sr-only'
                   }
-                  style={{
-                    left: `${((index + 0.5) / data.length) * 100}%`,
-                    transform: `translateX(-${((index + 0.5) / data.length) * 100}%)`,
-                  }}
+                  style={
+                    active === d.key
+                      ? index >= data.length - 2
+                        ? { right: 0 }
+                        : index <= 1
+                          ? { left: 0 }
+                          : {
+                              left: `${((index + 0.5) / data.length) * 100}%`,
+                              transform: 'translateX(-50%)',
+                            }
+                      : undefined
+                  }
                 >
                   <span className="font-extrabold text-text">{d.label}</span>
                   <span>

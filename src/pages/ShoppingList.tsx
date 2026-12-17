@@ -705,11 +705,12 @@ export default function ShoppingListPage() {
                     ? `${summary.checkedItems.length} producto${summary.checkedItems.length === 1 ? '' : 's'} listo${summary.checkedItems.length === 1 ? '' : 's'} para pagar.`
                     : 'Marca productos conforme los agregas al carrito.'}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                   {summary.checkedItems.length > 0 && (
                     <Button
                       variant="secondary"
                       size="sm"
+                      className="flex-1 sm:flex-none"
                       onClick={() => {
                         clearCheckedShoppingItems(activeList.id);
                         toast('Productos marcados eliminados.', 'info');
@@ -720,6 +721,7 @@ export default function ShoppingListPage() {
                   )}
                   <Button
                     size="sm"
+                    className="w-full sm:w-auto"
                     disabled={!(checkoutTargetAmount > 0)}
                     onClick={() => setCheckoutOpen(true)}
                   >
@@ -767,9 +769,10 @@ export default function ShoppingListPage() {
                   </button>
                 )}
               </div>
-              <div className="grid grid-cols-3 gap-2 sm:col-span-5">
+              <div className="grid grid-cols-2 gap-2 sm:col-span-5 sm:grid-cols-3">
                 <input
-                  className="field h-11 text-center"
+                  size={1}
+                  className="field h-11 min-w-0 text-center"
                   placeholder="Cant."
                   inputMode="decimal"
                   aria-label="Cantidad"
@@ -783,7 +786,8 @@ export default function ShoppingListPage() {
                   options={COMMON_UNITS.map((u) => ({ value: u, label: u }))}
                 />
                 <input
-                  className="field h-11"
+                  size={1}
+                  className="field col-span-2 h-11 min-w-0 sm:col-span-1"
                   placeholder={`Precio ${activeList.currency}`}
                   inputMode="decimal"
                   aria-label="Precio unitario"

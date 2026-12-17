@@ -268,14 +268,18 @@ export function accountTransactionsCount(accountId: string, data: AppData): numb
   ).length;
 }
 
-/** Saldo total + total de cuentas de crédito para el hero */
-export function financialSummary(data: AppData) {
-  const base = data.settings.baseCurrency;
+/** Saldo total + total de cuentas de crédito expresado en la moneda indicada */
+export function financialSummary(data: AppData, targetCurrency = data.settings.baseCurrency) {
   let liquid = 0;
   let debt = 0;
   for (const a of data.accounts) {
     if (a.archived || !a.includeInNetWorth) continue;
-    const bal = toBase(getAccountBalance(a.id, data), a.currency, data);
+    const bal = convert(
+      getAccountBalance(a.id, data),
+      a.currency,
+      targetCurrency,
+      data.settings.currencies,
+    );
     if (bal < 0) debt += bal;
     else liquid += bal;
   }
@@ -283,7 +287,7 @@ export function financialSummary(data: AppData) {
     liquid: roundTo(liquid, 2),
     debt: roundTo(debt, 2),
     net: roundTo(liquid + debt, 2),
-    currency: base,
+    currency: targetCurrency,
   };
 }
 
@@ -500,7 +504,9 @@ export function recordRateSnapshot(
 ): RateSnapshot[] {
   const rates: Record<string, number> = { USD: 1 };
   for (const c of currencies) {
-    if (c.enabled && c.usdRate > 0) rates[c.code] = roundTo(c.usdRate, 6);
+    if (!c.enabled) continue;
+    if (c.usdRate > 0) rates[c.code] = roundTo(c.usdRate, 6);
+    if (c.vesRate && c.vesRate > 0) rates[`${c.code}_VES`] = roundTo(c.vesRate, 4);
   }
   const map = new Map<string, Record<string, number>>();
   for (const item of history ?? []) {
@@ -525,6 +531,10 @@ export function rateOnDate(data: AppData, targetCode: string, dateISO: string): 
   }
 
   if (matched) {
+    const directVes = matched.rates[`${targetCode}_VES`];
+    if (directVes && directVes > 0) {
+      return roundTo(directVes, 4);
+    }
     const vesRate = matched.rates.VES;
     const targetRate = targetCode === 'USD' ? 1 : matched.rates[targetCode];
     if (vesRate && vesRate > 0 && targetRate && targetRate > 0) {

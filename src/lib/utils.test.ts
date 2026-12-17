@@ -22,6 +22,7 @@ const currencies: Currency[] = [
     name: 'Tether',
     symbol: 'USDT',
     usdRate: 1,
+    vesRate: 1061.31,
     enabled: true,
     suffix: true,
     decimals: 2,
@@ -63,10 +64,13 @@ describe('roundTo y formatos numéricos', () => {
 });
 
 describe('convert', () => {
-  it('convierte entre monedas usando tasas relativas al USD', () => {
+  it('convierte entre monedas usando tasas relativas al USD y vesRate para Bs.', () => {
     expect(convert(100, 'USD', 'VES', currencies)).toBeCloseTo(93955.81, 2);
     expect(convert(939.5581, 'VES', 'USD', currencies)).toBeCloseTo(1, 6);
     expect(convert(100, 'EUR', 'USD', currencies)).toBeCloseTo(107.8749, 3);
+    expect(convert(100, 'USDT', 'USD', currencies)).toBe(100);
+    expect(convert(1061.31, 'VES', 'USDT', currencies)).toBeCloseTo(1, 6);
+    expect(convert(10, 'USDT', 'VES', currencies)).toBeCloseTo(10613.1, 2);
   });
 
   it('devuelve el mismo monto si la moneda coincide', () => {

@@ -1,6 +1,7 @@
 import { ArrowLeftRight, Calculator, Check, Copy, EyeOff, Share2, WalletCards } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { HOME_CARD_DEFAULT } from '../lib/constants';
 import { convert, formatMoney, formatRate, getCurrency, parseAmount, roundTo } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 import type { PaymentProfile } from '../types';
@@ -141,11 +142,15 @@ export function ConversionCalculatorCard() {
           <button
             type="button"
             onClick={() => {
-              updateSettings({ showCalculatorOnHome: false });
-              toast('Calculadora ocultada. Puedes reactivarla en Ajustes.', 'info');
+              const currentCards = appState.settings.homeCards ?? HOME_CARD_DEFAULT;
+              updateSettings({
+                showCalculatorOnHome: false,
+                homeCards: currentCards.filter((id) => id !== 'calculator'),
+              });
+              toast('Calculadora ocultada. Puedes reactivarla en «Tarjetas en Inicio».', 'info');
             }}
             aria-label="Ocultar calculadora de Inicio"
-            title="Ocultar calculadora (reactivable en Ajustes)"
+            title="Ocultar calculadora de Inicio"
             className="focus-ring flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-text"
           >
             <EyeOff className="size-4" aria-hidden="true" />
@@ -220,8 +225,13 @@ export function ConversionCalculatorCard() {
             <span>
               Tasa: 1 {safeFrom} = {hidden ? '••••••' : `${formatRate(unitRate)} ${safeTo}`}
             </span>
-            <div className="flex items-center gap-2">
-              <Button variant="secondary" size="sm" onClick={() => void copyMessage()}>
+            <div className="flex w-full items-center gap-2 sm:w-auto">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="flex-1 sm:flex-none"
+                onClick={() => void copyMessage()}
+              >
                 {copied ? (
                   <Check className="size-3.5 text-positive" aria-hidden="true" />
                 ) : (
@@ -229,7 +239,7 @@ export function ConversionCalculatorCard() {
                 )}
                 {copied ? 'Copiado' : 'Copiar'}
               </Button>
-              <Button size="sm" onClick={() => void shareMessage()}>
+              <Button size="sm" className="flex-1 sm:flex-none" onClick={() => void shareMessage()}>
                 <Share2 className="size-3.5" aria-hidden="true" />
                 Compartir
               </Button>

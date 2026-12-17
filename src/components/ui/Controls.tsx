@@ -14,7 +14,7 @@ interface FieldProps {
 
 export function Field({ label, hint, error, className, children, htmlFor }: FieldProps) {
   return (
-    <label className={cn('block', className)} htmlFor={htmlFor}>
+    <label className={cn('block min-w-0', className)} htmlFor={htmlFor}>
       {label && <span className="mb-2 block text-sm font-bold text-text">{label}</span>}
       {children}
       {error ? (
@@ -43,6 +43,8 @@ interface SegmentedProps<T extends string> {
   onChange: (value: T) => void;
   className?: string;
   size?: 'sm' | 'md';
+  /** Muestra 2 columnas uniformes en pantallas pequeñas antes de pasar a fila única */
+  mobileGrid?: boolean;
 }
 
 export function Segmented<T extends string>({
@@ -53,10 +55,16 @@ export function Segmented<T extends string>({
   onChange,
   className,
   size = 'md',
+  mobileGrid = false,
 }: SegmentedProps<T>) {
   return (
     <div
-      className={cn('flex w-full rounded-2xl bg-surface-2 p-1', className)}
+      className={cn(
+        mobileGrid
+          ? 'grid w-full grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1 sm:flex sm:gap-0'
+          : 'flex w-full rounded-2xl bg-surface-2 p-1',
+        className,
+      )}
       role="tablist"
       aria-label={label}
     >
@@ -86,7 +94,7 @@ export function Segmented<T extends string>({
             }}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'focus-ring flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl font-bold transition duration-150',
+              'focus-ring flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl font-bold transition duration-150',
               size === 'sm' ? 'h-8 px-2 text-[12.5px]' : 'h-10 px-3 text-[13.5px]',
               active
                 ? 'bg-surface text-primary shadow-[0_1px_2px_rgba(16,24,40,0.08),0_4px_12px_-6px_rgba(16,24,40,0.18)]'

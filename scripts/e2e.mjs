@@ -534,6 +534,21 @@ await step('Navegación móvil y gráficos de doce meses', async () => {
       .evaluate((el) => el === document.activeElement),
     true,
   );
+
+  // Verificar barra superior móvil legible y sin desborde horizontal en Ajustes/Compras a 320px
+  await go('/');
+  const homeH1Width = await page
+    .locator('header h1')
+    .evaluate((el) => el.getBoundingClientRect().width);
+  assert.ok(homeH1Width > 70, `Título móvil comprimido: ${homeH1Width}px`);
+  for (const mobilePath of ['/settings', '/shopping', '/transactions']) {
+    await go(mobilePath);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      320,
+      `Desborde horizontal en ${mobilePath} a 320px`,
+    );
+  }
   await page.setViewportSize({ width: 1440, height: 950 });
 });
 
@@ -580,17 +595,44 @@ await step('Tasa desplegable, calculadora de cobro, garantías y analítica Bs.'
   assert.match(await page.locator('main').innerText(), /Valor en EUR/);
   await page.screenshot({ fullPage: true, path: `${outDir}/27b-analytics-ves.png` });
 
-  // Datos de pago en Ajustes + Calculadora en Inicio + Selector desplegable de tasa superior
+  // Datos personales, invitación y datos de pago en Ajustes + Calculadora/Tarjetas en Inicio + Tasa superior
   await go('/settings');
+  await page.getByLabel('Correo electrónico').fill('ana@ejemplo.com');
+  await page.getByLabel('Número de teléfono').fill('+58 414-7778899');
+  await page.getByRole('button', { name: 'Fecha de nacimiento' }).click();
+  await page.getByLabel('Año').selectOption('1995');
+  await page.getByRole('button', { name: '15', exact: true }).click();
+  await page.getByRole('button', { name: 'Guardar perfil' }).click();
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'Perfil actualizado' })
+    .waitFor({ timeout: 4000 });
+
+  await page.context().grantPermissions(['clipboard-write']);
+  await page.getByRole('button', { name: 'Copiar enlace' }).click();
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'Enlace de Marea copiado' })
+    .waitFor({ timeout: 4000 });
+
   await page.getByRole('button', { name: 'Agregar método' }).click();
   await page.getByPlaceholder('Ej. Pago Móvil Banesco').fill('Pago Móvil Prueba');
   await page.getByPlaceholder('Ej. Banesco, Zelle, Binance Pay').fill('Banesco');
   await page.getByPlaceholder('Ej. V-12345678').fill('V-12345678');
   await page.getByPlaceholder('Ej. 0414-0000000').fill('0414-0001122');
   await page.getByRole('button', { name: 'Guardar método' }).click();
-  assert.match(await toastText(), /Datos de pago guardados/);
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'Datos de pago guardados' })
+    .waitFor({ timeout: 4000 });
 
   await go('/');
+  assert.match(await page.locator('main').innerText(), /2 de 8 activas/);
+  await page.getByRole('button', { name: 'Elegir tarjetas' }).click();
+  await page.getByRole('switch', { name: /Calculadora de conversión/ }).click();
+  assert.match(await page.locator('main').innerText(), /3 de 8 activas/);
+  await page.getByRole('button', { name: 'Listo' }).click();
+
   const rateMenuBtn = page.getByRole('button', { name: /Conversión visible:/ });
   await rateMenuBtn.click();
   await page.getByRole('button', { name: /1 EUR → Bs\./ }).click();
@@ -599,9 +641,11 @@ await step('Tasa desplegable, calculadora de cobro, garantías y analítica Bs.'
   const calc = page.getByRole('region', { name: 'Calculadora de conversión y cobro rápido' });
   await calc.getByLabel(/Monto \(/).fill('10');
   assert.match(await calc.innerText(), /Pago Móvil Prueba/);
-  await page.context().grantPermissions(['clipboard-write']);
   await calc.getByRole('button', { name: 'Copiar', exact: true }).click();
-  assert.match(await toastText(), /Monto y datos de pago copiados/);
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'Monto y datos de pago copiados' })
+    .waitFor({ timeout: 4000 });
   await page.screenshot({ fullPage: true, path: `${outDir}/27c-dashboard-calculator.png` });
 });
 

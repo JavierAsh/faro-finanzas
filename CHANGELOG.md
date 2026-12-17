@@ -8,6 +8,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Añadido
 
+- **Tarjetas configurables en Inicio:** la tarjeta principal de **Saldo total** y balance del mes permanece fija y el usuario elige abajo qué tarjetas mostrar (2 predeterminadas: *Tus cuentas* y *Movimientos recientes*).
+- **Ajustes completos e Invita a tus amigos:** barra de atajos rápidos, datos personales ampliados (`correo`, `teléfono` y `fecha de nacimiento` con selector de año/mes en `DatePicker`) y sección para invitar amigos por enlace, WhatsApp o menú nativo de compartir.
 - **Control de pagos en Cashea (`/cashea`):** logotipo adaptado, gestión de línea y nivel, inicial desde **0 %** (`0 %`, `40 %`, `50 %`, `60 %` o monto libre), cuotas cada 14 días sin tiendas fijas sugeridas, calendario cronológico, alertas en Recordatorios, abono desde cuentas y opción de mostrar u ocultar Cashea en la barra lateral.
 - **Calculadora de conversión y datos de pago en Inicio:** tarjeta opcional en Inicio (activable desde Ajustes) con conversión instantánea, guardado de métodos de pago (Pago Móvil, banco, cédula, teléfono, Zelle/billetera) en `/settings#datos-pago` y botones **Copiar** y **Compartir** con el monto y tus datos listos.
 - **Selector de tasa en la fila superior:** menú desplegable en la barra superior para escoger qué conversión mostrar (`1 USD = Bs.`, `1 EUR = Bs.`, `1 USDT = Bs.` o cualquier par entre monedas activas).
@@ -32,6 +34,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Cambiado
 
+- **Paridad internacional y bolívares flexibles (`src/lib/utils.ts`, `src/lib/rates.ts`):** `USD` y `USDT` valen lo mismo (`$1`) entre cuentas internacionales (`1 USD = 1 USDT`), mientras los bolívares (`VES`) se adaptan a la tasa oficial (BCV) o paralelo (`USDT_VES`) elegida en Inicio, Analíticas y calculadora.
 - Se cambia la etiqueta **Gasto** / **Gastos** por **Egreso** / **Egresos** en formularios de movimientos, dictado por voz, resúmenes y vistas principales.
 - **Barra lateral y navegación (`AppShell`, `src/lib/nav.ts`):** agrupación clara en *Principal*, *Control y metas*, *Configuración* y *Ayuda*, logotipo de Cashea integrado, visibilidad opcional de Cashea en el menú, modo compacto contraíble en escritorio y menú móvil «Más» organizado por bloques.
 - El logotipo de Marea sobre los paneles azules de portada, acceso y bienvenida se integra directamente sin recuadro ni borde exterior.
@@ -45,6 +48,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Corregido
 
+- **UI/UX móvil (`320 px` – `375 px`):** títulos completos en `Topbar` con fila dedicada para elegir tasa en móviles, pestañas 2×2 uniformes en Movimientos, campos holgados en Lista de compras y categorías, bandera tricolor `VES`, descripciones completas en menú «Más», tooltips acotados en gráficos y cero desborde horizontal en Ajustes a `320 px`.
 - Los botones de porcentaje de inicial en Cashea (`0 %`, `40 %`, `50 %`, `60 %`) ya se pueden pulsar aunque el total esté vacío, y la caja de estado local en la barra lateral ya no usa un botón deshabilitado.
 - El botón `?` en la barra superior y «Iniciar recorrido» abren nuevamente el recorrido en tarjetas en cualquier vista (incluido Inicio).
 - El logotipo sobre fondo azul en la portada y en las pantallas de acceso/bienvenida ya no muestra huecos ni doble borde en las esquinas redondeadas.

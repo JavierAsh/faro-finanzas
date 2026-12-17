@@ -8,12 +8,24 @@ export type CategoryType = 'income' | 'expense';
 export type Frequency = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'yearly';
 export type DebtType = 'receivable' | 'payable';
 
+export type HomeCardId =
+  | 'accounts'
+  | 'recent'
+  | 'calculator'
+  | 'categories'
+  | 'cashflow'
+  | 'budgets'
+  | 'upcoming'
+  | 'alerts';
+
 export interface Currency {
   code: string;
   name: string;
   symbol: string;
-  /** Unidades de esta moneda por 1 USD. El USD siempre es 1. */
+  /** Unidades de esta moneda por 1 USD entre monedas internacionales. USD/USDT = 1. */
   usdRate: number;
+  /** Tasa directa en bolívares por 1 unidad de esta moneda (por ejemplo, paralelo en USDT). */
+  vesRate?: number;
   enabled: boolean;
   /** Si es true, el símbolo va después del número (ej. 12,50 USDT). */
   suffix?: boolean;
@@ -42,6 +54,7 @@ export interface Settings {
   topbarRateFrom?: string;
   topbarRateTo?: string;
   paymentProfiles?: PaymentProfile[];
+  homeCards?: HomeCardId[];
 }
 
 export type AccountScope = 'national' | 'international';
@@ -244,6 +257,8 @@ export interface AppData {
   profile: {
     name: string;
     email?: string;
+    phone?: string;
+    birthDate?: string; // YYYY-MM-DD
   };
   settings: Settings;
   accounts: Account[];

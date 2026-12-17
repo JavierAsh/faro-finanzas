@@ -246,7 +246,8 @@ export default function Transactions() {
               value={typeFilter}
               onChange={handleTypeChange}
               size="sm"
-              className="grid grid-cols-2 gap-1 sm:flex xl:max-w-lg xl:shrink-0 [&>button]:h-9 [&>button]:min-w-0"
+              mobileGrid
+              className="xl:max-w-lg xl:shrink-0"
               options={[
                 { value: 'all', label: 'Todos' },
                 { value: 'expense', label: 'Egresos' },

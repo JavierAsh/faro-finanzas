@@ -83,10 +83,37 @@ export function CurrencyFlag({ code, className }: { code: string; className?: st
     );
   }
 
+  if (code === 'VES') {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        className={cn('size-4 shrink-0 rounded-full ring-1 ring-white/25', className)}
+        aria-hidden="true"
+      >
+        <defs>
+          <clipPath id={clipId}>
+            <circle cx="12" cy="12" r="12" />
+          </clipPath>
+        </defs>
+        <g clipPath={`url(#${clipId})`}>
+          <rect width="24" height="8" y="0" fill="#FACC15" />
+          <rect width="24" height="8" y="8" fill="#00247D" />
+          <rect width="24" height="8" y="16" fill="#CF142B" />
+          <circle cx="7.5" cy="12.8" r="0.65" fill="#fff" />
+          <circle cx="9.3" cy="11.4" r="0.65" fill="#fff" />
+          <circle cx="11.2" cy="10.7" r="0.65" fill="#fff" />
+          <circle cx="12.8" cy="10.7" r="0.65" fill="#fff" />
+          <circle cx="14.7" cy="11.4" r="0.65" fill="#fff" />
+          <circle cx="16.5" cy="12.8" r="0.65" fill="#fff" />
+        </g>
+      </svg>
+    );
+  }
+
   return (
     <span
       className={cn(
-        'inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-white/20 text-[9px] font-extrabold',
+        'inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[9px] font-extrabold text-primary ring-1 ring-border',
         className,
       )}
       aria-hidden="true"

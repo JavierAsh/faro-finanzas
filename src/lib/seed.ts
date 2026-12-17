@@ -17,6 +17,7 @@ import type {
   Currency,
   Debt,
   Goal,
+  HomeCardId,
   PaymentProfile,
   RateSnapshot,
   Recurring,
@@ -31,6 +32,8 @@ import {
   DEFAULT_CATEGORIES,
   DEFAULT_CURRENCIES,
   EXTRA_CURRENCIES,
+  HOME_CARD_DEFAULT,
+  HOME_CARD_OPTIONS,
 } from './constants';
 import { advanceRecurringDate, recordRateSnapshot, todayISO, toISO } from './finance';
 import { resolveIconName } from './icons';
@@ -56,6 +59,7 @@ export function createEmptyState(name: string, baseCurrency = 'USD'): AppData {
       topbarRateFrom: 'USD',
       topbarRateTo: 'VES',
       paymentProfiles: [],
+      homeCards: [...HOME_CARD_DEFAULT],
     },
     accounts: [],
     categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
@@ -853,7 +857,7 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
   // Historial diario de tasas para la gráfica comparativa de bolívares en Analíticas
   const currentVes = currencies.find((c) => c.code === 'VES')?.usdRate ?? 939.5581;
   const currentEur = currencies.find((c) => c.code === 'EUR')?.usdRate ?? 0.927;
-  const currentUsdt = currencies.find((c) => c.code === 'USDT')?.usdRate ?? 0.8853;
+  const currentUsdtVes = currencies.find((c) => c.code === 'USDT')?.vesRate ?? 1061.3053;
   const rateHistory: RateSnapshot[] = [];
   for (let d = 30; d >= 0; d--) {
     const factor = 1 - d * 0.0022;
@@ -863,7 +867,8 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
         USD: 1,
         VES: roundTo(currentVes * factor, 4),
         EUR: roundTo(currentEur, 4),
-        USDT: roundTo(currentUsdt, 4),
+        USDT: 1,
+        USDT_VES: roundTo(currentUsdtVes * factor, 4),
       },
     });
   }
@@ -913,12 +918,25 @@ export function normalizeAppData(input: unknown): AppData | null {
       name: c.name ?? c.code,
       symbol: c.symbol ?? c.code,
       usdRate: Number(c.usdRate) > 0 ? Number(c.usdRate) : 1,
+      vesRate: Number(c.vesRate) > 0 ? Number(c.vesRate) : undefined,
       enabled: c.enabled !== false,
       suffix: !!c.suffix,
       decimals: typeof c.decimals === 'number' ? c.decimals : 2,
     }));
 
   const mergedCurrencies = currencies.length > 0 ? currencies : cloneDefaultCurrencies();
+  // Migra USDT heredado: en cuentas internacionales 1 USDT = $1 USD y su tasa paralelo vive en vesRate.
+  const vesInMerged = mergedCurrencies.find((c) => c.code === 'VES');
+  const usdtInMerged = mergedCurrencies.find((c) => c.code === 'USDT');
+  if (usdtInMerged) {
+    if (usdtInMerged.usdRate > 0 && usdtInMerged.usdRate < 0.99 && !usdtInMerged.vesRate) {
+      const vesRef = vesInMerged && vesInMerged.usdRate > 0 ? vesInMerged.usdRate : 939.5581;
+      usdtInMerged.vesRate = roundTo(vesRef / usdtInMerged.usdRate, 4);
+      usdtInMerged.usdRate = 1;
+    } else if (!usdtInMerged.vesRate && usdtInMerged.usdRate === 1) {
+      usdtInMerged.usdRate = 1;
+    }
+  }
   // Asegura que la moneda base exista y esté habilitada
   const baseCode = raw.settings.baseCurrency || 'USD';
   if (!mergedCurrencies.some((c) => c.code === baseCode)) {
@@ -1111,9 +1129,19 @@ export function normalizeAppData(input: unknown): AppData | null {
         }))
     : [];
 
+  const validHomeCardSet = new Set<HomeCardId>(HOME_CARD_OPTIONS.map((o) => o.id));
+  const homeCards: HomeCardId[] = Array.isArray(raw.settings.homeCards)
+    ? raw.settings.homeCards.filter((id): id is HomeCardId => validHomeCardSet.has(id))
+    : [...HOME_CARD_DEFAULT];
+
   return {
     schemaVersion: DATA_SCHEMA_VERSION,
-    profile: { name: raw.profile?.name ?? '', email: raw.profile?.email },
+    profile: {
+      name: raw.profile?.name ?? '',
+      email: raw.profile?.email || undefined,
+      phone: raw.profile?.phone || undefined,
+      birthDate: raw.profile?.birthDate || undefined,
+    },
     settings: {
       baseCurrency: baseCode,
       hideBalances: !!raw.settings.hideBalances,
@@ -1125,6 +1153,7 @@ export function normalizeAppData(input: unknown): AppData | null {
       topbarRateFrom: raw.settings.topbarRateFrom || 'USD',
       topbarRateTo: raw.settings.topbarRateTo || 'VES',
       paymentProfiles,
+      homeCards,
     },
     accounts,
     categories,

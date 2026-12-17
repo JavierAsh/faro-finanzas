@@ -1,4 +1,4 @@
-import type { AccountType, Category, Currency, Frequency } from '../types';
+import type { AccountType, Category, Currency, Frequency, HomeCardId } from '../types';
 
 export const APP_NAME = 'Marea';
 export const APP_TAGLINE = 'Tus finanzas, con rumbo.';
@@ -9,7 +9,44 @@ export const LEGACY_STORAGE_PREFIX = 'faro:';
 export const THEME_KEY = 'marea:theme';
 export const LEGACY_THEME_KEY = 'faro:theme';
 
-/** Tasas de respaldo (1 USD = X). Se actualizan desde ve.dolarapi.com. */
+export const HOME_CARD_DEFAULT: HomeCardId[] = ['accounts', 'recent'];
+
+export const HOME_CARD_OPTIONS: { id: HomeCardId; label: string; description: string }[] = [
+  { id: 'accounts', label: 'Tus cuentas', description: 'Saldos actuales y acceso rápido' },
+  {
+    id: 'recent',
+    label: 'Movimientos recientes',
+    description: 'Últimos ingresos, egresos y envíos',
+  },
+  {
+    id: 'calculator',
+    label: 'Calculadora de conversión',
+    description: 'Calcula tasas y comparte tus datos de pago',
+  },
+  {
+    id: 'categories',
+    label: 'Egresos por categoría',
+    description: 'Gráfica del mes por categoría',
+  },
+  {
+    id: 'cashflow',
+    label: 'Flujo de los últimos 6 meses',
+    description: 'Ingresos vs. egresos comparados',
+  },
+  { id: 'budgets', label: 'Presupuestos', description: 'Progreso de tus límites mensuales' },
+  {
+    id: 'upcoming',
+    label: 'Próximos vencimientos',
+    description: 'Pagos e ingresos recurrentes cercanos',
+  },
+  {
+    id: 'alerts',
+    label: 'Para no olvidar',
+    description: 'Recordatorios de deudas, Cashea y garantías',
+  },
+];
+
+/** Tasas de respaldo (1 USD = X; USDT equivale a 1 USD con vesRate paralelo). Se actualizan desde ve.dolarapi.com. */
 export const DEFAULT_CURRENCIES: Currency[] = [
   {
     code: 'USD',
@@ -32,7 +69,8 @@ export const DEFAULT_CURRENCIES: Currency[] = [
     code: 'USDT',
     name: 'Tether',
     symbol: 'USDT',
-    usdRate: 0.8853,
+    usdRate: 1,
+    vesRate: 1061.3053,
     enabled: true,
     suffix: true,
     decimals: 2,
