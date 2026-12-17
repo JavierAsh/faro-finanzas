@@ -4,7 +4,7 @@
 [![CI](https://github.com/JavierAsh/marea-finanzas/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JavierAsh/marea-finanzas/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-yellow.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-bienvenidos-brightgreen.svg)](CONTRIBUTING.md)
-[![Demo](https://img.shields.io/badge/demo-marea--finanzas--chi.vercel.app-000?logo=vercel)](https://marea-finanzas-chi.vercel.app)
+[![Demo](https://img.shields.io/badge/demo-mareafinanzas.vercel.app-000?logo=vercel)](https://mareafinanzas.vercel.app)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -13,7 +13,7 @@
 
 **Marea** es una aplicación web instalable (PWA) de finanzas personales pensada para Venezuela: reúne tus cuentas en bolívares, dólares, euros y cripto, tus gastos e ingresos, presupuestos, metas de ahorro, deudas y cobros, movimientos recurrentes y analíticas en un solo lugar.
 
-> **En desarrollo** · `v1.0.0-beta.3` · [Demo en vivo](https://marea-finanzas-chi.vercel.app) · [Releases](https://github.com/JavierAsh/marea-finanzas/releases)
+> **En desarrollo** · `v1.0.0-beta.3` · [Demo en vivo](https://mareafinanzas.vercel.app) · [Releases](https://github.com/JavierAsh/marea-finanzas/releases)
 
 ![Inicio de Marea con datos de ejemplo](docs/screenshot.png)
 
@@ -113,7 +113,7 @@ Supabase es **opcional**. Si quieres sincronización en la nube y acceso desde v
    | `VITE_SUPABASE_ANON_KEY` | No | Anon/publishable key del proyecto. Es pública por diseño; la seguridad depende de RLS. |
    | `VITE_FORCE_LOCAL` | No | Con `1` fuerza el modo local aunque existan credenciales de Supabase (útil para pruebas E2E). |
 
-5. En *Authentication → URL Configuration*, define **Site URL** con la URL de tu app (en producción, `https://marea-finanzas-chi.vercel.app`) y agrega en **Redirect URLs** `https://tu-app.vercel.app/**` y `http://localhost:5173/**`. La app envía `emailRedirectTo` con el origen actual al registrarse.
+5. En *Authentication → URL Configuration*, define **Site URL** con la URL de tu app (en producción, `https://mareafinanzas.vercel.app`) y agrega en **Redirect URLs** `https://tu-app.vercel.app/**` y `http://localhost:5173/**`. La app envía `emailRedirectTo` con el origen actual al registrarse.
 6. Reinicia `npm run dev` y verás la pantalla de inicio de sesión/registro.
    - Por defecto **Confirm email** está activo: al registrarte recibirás un correo de confirmación. Para desarrollo local puedes desactivarlo en *Authentication → Sign In / Providers*.
    - Si ya tenías datos en modo local, expórtalos desde *Ajustes → Exportar respaldo* e impórtalos con tu cuenta iniciada.
@@ -127,7 +127,7 @@ La app ya incluye el botón **Continuar con Google**; para activarlo necesitas c
 3. Agrega como **Authorized redirect URI**:
    `https://<ref>.supabase.co/auth/v1/callback`
    (por ejemplo, `https://kczuenvofhcdlqatmwam.supabase.co/auth/v1/callback`).
-   Como *Authorized JavaScript origin* agrega `https://marea-finanzas-chi.vercel.app` y, si pruebas en local, `http://localhost:5173`.
+   Como *Authorized JavaScript origin* agrega `https://mareafinanzas.vercel.app` y, si pruebas en local, `http://localhost:5173`.
 4. En Supabase, ve a *Authentication → Sign In / Providers → Google*, habilita el proveedor y pega el **Client ID** y **Client Secret**.
 5. Verifica que la URL de producción esté permitida en *Authentication → URL Configuration → Redirect URLs*.
 
@@ -221,7 +221,7 @@ gh release create "$tag" --prerelease --generate-notes
 
 ## Despliegue
 
-La app está desplegada en **https://marea-finanzas-chi.vercel.app** con despliegue automático:
+La app está desplegada en **https://mareafinanzas.vercel.app** con despliegue automático:
 
 - **Push a `main`** → build y despliegue a producción en Vercel.
 - **Ramas y pull requests** → deployments de preview.

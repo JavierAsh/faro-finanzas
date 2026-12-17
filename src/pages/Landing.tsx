@@ -310,7 +310,19 @@ export default function Landing() {
       <footer className="border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-8 sm:px-10 lg:px-16">
           <Logo />
-          <div className="flex gap-6 text-sm font-bold text-muted">
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold text-muted">
+            <Link
+              to="/privacidad"
+              className="focus-ring inline-flex min-h-11 items-center rounded-lg hover:text-primary"
+            >
+              Privacidad
+            </Link>
+            <Link
+              to="/terminos"
+              className="focus-ring inline-flex min-h-11 items-center rounded-lg hover:text-primary"
+            >
+              Términos
+            </Link>
             <Link
               to={accessPath}
               className="focus-ring inline-flex min-h-11 items-center rounded-lg hover:text-primary"

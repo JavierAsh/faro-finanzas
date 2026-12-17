@@ -6,7 +6,7 @@ Contexto persistente para cualquier agente que trabaje en este repositorio. Apli
 
 - **Marea** es una PWA de finanzas personales para Venezuela: cuentas multidivisa (VES, USD, EUR, USDT…), gastos, ingresos, transferencias, presupuestos, metas, deudas/cobros, recurrentes y analíticas.
 - **Stack:** React 19 · TypeScript 7 · Vite 8 · Tailwind CSS 4 · React Router 7 · gráficos SVG/HTML propios (sin librería de charts) · date-fns · Supabase (Auth + Postgres/RLS, Google OAuth opcional, Resend SMTP) · `vite-plugin-pwa` 2 · Biome + Vitest + Playwright.
-- **Despliegue:** Vercel (producción en https://marea-finanzas-chi.vercel.app), conectado a GitHub (`JavierAsh/marea-finanzas`). Cada push a `main` despliega producción; las ramas y PRs generan previews.
+- **Despliegue:** Vercel (producción en https://mareafinanzas.vercel.app), conectado a GitHub (`JavierAsh/marea-finanzas`). Cada push a `main` despliega producción; las ramas y PRs generan previews.
 - **Supabase:** proyecto `kczuenvofhcdlqatmwam`; tabla `public.marea_states` (un documento JSON por usuario con RLS). El esquema está en `supabase/schema.sql`.
 - **Versión:** definida en `package.json` (actualmente `1.0.0-beta.2`) y disponible en la app como `__APP_VERSION__` (`src/lib/version.ts`). Versionado SemVer con sufijo `-beta.N` durante la beta.
 - **Open source:** licencia MIT; guías en `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` y `SECURITY.md`; plantillas en `.github/`; CI único en `.github/workflows/ci.yml` (build + auditoría de producción + E2E + CodeQL) y Dependabot semanal. Los PRs se integran con squash merge y CI en verde.

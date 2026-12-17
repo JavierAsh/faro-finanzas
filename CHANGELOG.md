@@ -9,6 +9,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ### Añadido
 
 - Portada pública con una demostración interactiva y preguntas frecuentes. Las rutas `/acceso` y `/registro` llevan directamente a los formularios. En modo local, `/empezar` abre la configuración inicial. Quienes ya tienen sesión o datos locales entran directamente a Inicio.
+- Páginas públicas de política de privacidad (`/privacidad`) y términos de servicio (`/terminos`).
 - Resumen diario de ingresos menos gastos en Movimientos, según los filtros activos y sin contar transferencias entre cuentas.
 - Control para ocultar montos desde Ajustes y confirmación antes de eliminar una moneda.
 - Pruebas de privacidad en listas, gráficos y recordatorios, de navegación móvil y de acceso a los gráficos con teclado.

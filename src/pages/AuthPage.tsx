@@ -1,6 +1,6 @@
 import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { useMatch, useNavigate } from 'react-router-dom';
+import { Link, useMatch, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { Field } from '../components/ui/Controls';
 import { authCallbackError } from '../lib/supabase';
@@ -262,7 +262,16 @@ export default function AuthPage() {
             <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
             Solo tú puedes ver tus datos financieros.
           </p>
-          <p className="mt-3 text-center text-xs text-muted">
+          <p className="mt-2 flex items-center justify-center gap-3 text-xs text-muted">
+            <Link to="/privacidad" className="focus-ring rounded px-1 py-0.5 hover:text-primary">
+              Privacidad
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/terminos" className="focus-ring rounded px-1 py-0.5 hover:text-primary">
+              Términos
+            </Link>
+          </p>
+          <p className="mt-2 text-center text-xs text-muted">
             Marea {APP_VERSION_LABEL} · {APP_CHANNEL_LABEL}
           </p>
         </div>

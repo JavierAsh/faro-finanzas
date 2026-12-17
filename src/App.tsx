@@ -7,6 +7,7 @@ import { SplashScreen, ToastViewport } from './components/ui/Feedback';
 import { authCallbackError } from './lib/supabase';
 import AuthPage from './pages/AuthPage';
 import Landing from './pages/Landing';
+import LegalPage from './pages/Legal';
 import Onboarding from './pages/Onboarding';
 import { AppProvider, useApp } from './store/AppProvider';
 
@@ -83,6 +84,13 @@ function AppRoutes() {
     if (section) section.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [waiting, visitor, pathname, hash]);
+
+  if (pathname === '/privacidad') {
+    return <LegalPage key="privacy" kind="privacy" />;
+  }
+  if (pathname === '/terminos') {
+    return <LegalPage key="terms" kind="terms" />;
+  }
 
   if (waiting) {
     return <SplashScreen />;
