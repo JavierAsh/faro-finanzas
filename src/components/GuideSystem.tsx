@@ -1,147 +1,358 @@
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Sparkles } from 'lucide-react';
-import { useState } from 'react';
-import type { TourCard } from '../lib/guide';
+import { X } from 'lucide-react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { TourStep } from '../lib/guide';
 import { cn } from '../lib/utils';
-import { Button } from './ui/Button';
-import { Modal } from './ui/Modal';
 
-export function GuideCardsModal({
+interface CutoutRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  right: number;
+  bottom: number;
+  radius: number;
+}
+
+function findVisibleTarget(target?: string): HTMLElement | null {
+  if (!target || typeof document === 'undefined') return null;
+  const candidates = document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`);
+  for (const el of candidates) {
+    const rect = el.getBoundingClientRect();
+    if (rect.width > 1 && rect.height > 1) return el;
+  }
+  return null;
+}
+
+function resolveCutout(el: HTMLElement, step: TourStep): CutoutRect {
+  const rect = el.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const pad = step.padding ?? 8;
+  const left = Math.max(4, rect.left - pad);
+  const top = rect.top - pad;
+  const width = Math.min(vw - 8, rect.width + pad * 2);
+  const height = rect.height + pad * 2;
+  const radius = Math.min(step.radius ?? 18, width / 2, height / 2);
+  return {
+    left,
+    top,
+    width,
+    height,
+    right: left + width,
+    bottom: top + height,
+    radius,
+  };
+}
+
+export function SpotlightTour({
   open,
-  title,
-  cards,
+  steps,
   onClose,
-  onNavigate,
-  onOpenVoice,
 }: {
   open: boolean;
-  title: string;
-  cards: TourCard[];
+  steps: TourStep[];
   onClose: () => void;
-  onNavigate: (to: string) => void;
-  onOpenVoice: () => void;
 }) {
+  const maskId = useId();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
   const [stepIndex, setStepIndex] = useState(0);
+  const [availableSteps, setAvailableSteps] = useState<TourStep[]>(steps);
+  const [cutout, setCutout] = useState<CutoutRect | null>(null);
+  const [cardHeight, setCardHeight] = useState(168);
 
-  if (!open || cards.length === 0) return null;
+  const syncAvailableSteps = useCallback(() => {
+    const resolved = steps.filter((s) => !s.target || findVisibleTarget(s.target) !== null);
+    setAvailableSteps(resolved.length > 0 ? resolved : steps.slice(0, 1));
+  }, [steps]);
 
-  const safeIndex = Math.min(stepIndex, cards.length - 1);
-  const card = cards[safeIndex];
-  const isFirst = safeIndex === 0;
-  const isLast = safeIndex === cards.length - 1;
+  useEffect(() => {
+    if (!open) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    setStepIndex(0);
+    syncAvailableSteps();
+    const t1 = setTimeout(syncAvailableSteps, 60);
+    const t2 = setTimeout(syncAvailableSteps, 240);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      const prev = previousFocusRef.current;
+      if (prev?.isConnected) {
+        requestAnimationFrame(() => prev.focus({ preventScroll: true }));
+      }
+    };
+  }, [open, syncAvailableSteps]);
 
-  const handleAction = () => {
-    if (card.actionType === 'voice') {
-      onClose();
-      onOpenVoice();
+  const safeIndex = Math.min(stepIndex, Math.max(0, availableSteps.length - 1));
+  const activeStep = open ? availableSteps[safeIndex] : undefined;
+
+  // Mantiene el foco dentro del popover sin alterar el scroll ni mostrar aro inicial de teclado
+  useEffect(() => {
+    if (!open) return;
+    const raf = requestAnimationFrame(() => {
+      cardRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [open]);
+
+  // Recalcula el área iluminada y desplaza suavemente al elemento objetivo
+  useEffect(() => {
+    if (!open || !activeStep) {
+      setCutout(null);
       return;
     }
-    if (card.to) {
-      onClose();
-      onNavigate(card.to);
-    }
-  };
 
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      title={title}
-      subtitle={`Tarjeta ${safeIndex + 1} de ${cards.length}`}
-      size="sm"
-      footer={
-        <div className="flex w-full items-center justify-between gap-2">
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            Omitir
-          </Button>
-          <div className="flex items-center gap-2">
-            {!isFirst && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-              >
-                <ArrowLeft className="size-3.5" aria-hidden="true" />
-                Atrás
-              </Button>
-            )}
-            <Button
-              size="sm"
-              onClick={() => {
-                if (isLast) onClose();
-                else setStepIndex((i) => Math.min(cards.length - 1, i + 1));
-              }}
-            >
-              {isLast ? 'Entendido' : 'Siguiente'}
-              {!isLast && <ArrowRight className="size-3.5" aria-hidden="true" />}
-            </Button>
-          </div>
-        </div>
+    const updateRect = () => {
+      const targetEl = findVisibleTarget(activeStep.target);
+      if (!targetEl) {
+        setCutout(null);
+        return;
       }
+      setCutout(resolveCutout(targetEl, activeStep));
+      if (cardRef.current) {
+        setCardHeight(cardRef.current.offsetHeight);
+      }
+    };
+
+    const el = findVisibleTarget(activeStep.target);
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const isMobile = vw < 640;
+      const safeTop = isMobile ? 68 : 96;
+      const safeBottom = isMobile ? vh - 76 : vh - 20;
+      const pad = activeStep.padding ?? 8;
+      const elTop = rect.top - pad;
+      const elBottom = rect.bottom + pad;
+      const spaceBelow = safeBottom - elBottom;
+      const spaceAbove = elTop - safeTop;
+      const needsScroll =
+        elTop < safeTop || elBottom > safeBottom || (spaceBelow < 175 && spaceAbove < 175);
+
+      if (needsScroll) {
+        const absTop = window.scrollY + rect.top;
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+        const preferredTop =
+          el.getBoundingClientRect().height + 190 <= safeBottom - safeTop
+            ? absTop - safeTop - 14
+            : absTop - vh * 0.28;
+        const targetScroll = Math.max(0, Math.min(maxScroll, preferredTop));
+        window.scrollTo({ top: targetScroll, behavior: 'smooth' });
+      }
+    }
+
+    updateRect();
+
+    let rafId = 0;
+    const startTime = performance.now();
+    const tick = () => {
+      updateRect();
+      if (performance.now() - startTime < 520) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+
+    window.addEventListener('scroll', updateRect, { passive: true });
+    window.addEventListener('resize', updateRect);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', updateRect);
+      window.removeEventListener('resize', updateRect);
+    };
+  }, [open, activeStep]);
+
+  const isFirst = safeIndex === 0;
+  const isLast = safeIndex >= availableSteps.length - 1;
+
+  const goNext = useCallback(() => {
+    if (isLast) onClose();
+    else setStepIndex((i) => Math.min(availableSteps.length - 1, i + 1));
+  }, [isLast, availableSteps.length, onClose]);
+
+  const goPrev = useCallback(() => {
+    setStepIndex((i) => Math.max(0, i - 1));
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goNext();
+      } else if (e.key === 'ArrowLeft' && safeIndex > 0) {
+        e.preventDefault();
+        goPrev();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose, goNext, goPrev, safeIndex]);
+
+  const popoverStyle = useMemo(() => {
+    if (typeof window === 'undefined') return {};
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const cardW = Math.min(320, vw - 24);
+    const isMobile = vw < 640;
+    const safeTop = isMobile ? 64 : 16;
+    const safeBottom = isMobile ? vh - 76 : vh - 16;
+    const gap = 12;
+
+    if (!cutout) {
+      return {
+        width: cardW,
+        left: Math.round((vw - cardW) / 2),
+        top: Math.round(Math.max(16, (vh - cardHeight) / 2)),
+      };
+    }
+
+    const spaceBelow = safeBottom - cutout.bottom;
+    const spaceAbove = cutout.top - safeTop;
+    const placeBelow = spaceBelow >= cardHeight + gap || spaceBelow >= spaceAbove;
+    const rawTop = placeBelow ? cutout.bottom + gap : cutout.top - gap - cardHeight;
+    const top = Math.max(12, Math.min(safeBottom - cardHeight, rawTop));
+
+    const idealLeft =
+      cutout.width >= cardW ? cutout.left : cutout.left + (cutout.width - cardW) / 2;
+    const left = Math.max(12, Math.min(vw - cardW - 12, idealLeft));
+
+    return {
+      width: cardW,
+      left: Math.round(left),
+      top: Math.round(top),
+    };
+  }, [cutout, cardHeight]);
+
+  if (!open || !activeStep || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      data-spotlight-tour="1"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="spotlight-tour-title"
+      aria-describedby="spotlight-tour-desc"
+      className="fixed inset-0 z-50"
     >
-      <div className="space-y-4">
-        {/* Indicador interactivo de tarjetas */}
-        <div className="flex gap-1.5" aria-hidden="true">
-          {cards.map((item, idx) => (
-            <button
-              key={item.id}
-              type="button"
-              tabIndex={-1}
-              onClick={() => setStepIndex(idx)}
-              className={cn(
-                'h-1.5 flex-1 cursor-pointer rounded-full transition-colors',
-                idx <= safeIndex ? 'bg-primary' : 'bg-surface-3',
-              )}
-            />
-          ))}
+      {/* Fondo oscurecido con ventana iluminada sobre el elemento real */}
+      <svg className="fixed inset-0 size-full" aria-hidden="true">
+        <defs>
+          <mask id={maskId}>
+            <rect width="100%" height="100%" fill="white" />
+            {cutout && (
+              <rect
+                x={cutout.left}
+                y={cutout.top}
+                width={cutout.width}
+                height={cutout.height}
+                rx={cutout.radius}
+                ry={cutout.radius}
+                fill="black"
+              />
+            )}
+          </mask>
+        </defs>
+        <rect width="100%" height="100%" fill="rgba(7, 11, 22, 0.76)" mask={`url(#${maskId})`} />
+      </svg>
+
+      {/* Halo sutil sobre el recorte activo */}
+      {cutout && (
+        <div
+          aria-hidden="true"
+          style={{
+            left: cutout.left,
+            top: cutout.top,
+            width: cutout.width,
+            height: cutout.height,
+            borderRadius: cutout.radius,
+          }}
+          className="pointer-events-none fixed shadow-[0_0_0_2px_rgba(255,255,255,0.22),0_0_28px_rgba(37,99,235,0.28)] transition-[left,top,width,height,border-radius] duration-200 ease-out"
+        />
+      )}
+
+      {/* Tarjeta flotante estilo Rial */}
+      <div
+        ref={cardRef}
+        tabIndex={-1}
+        style={popoverStyle}
+        className="fixed z-10 rounded-[22px] border border-border bg-surface p-4 text-text shadow-[0_24px_60px_-14px_rgba(0,0,0,0.55)] outline-none transition-[left,top] duration-200 ease-out dark:border-white/12 dark:bg-surface-2"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <h3
+            id="spotlight-tour-title"
+            className="text-[15px] leading-snug font-extrabold text-text"
+          >
+            {activeStep.title}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar recorrido"
+            className="focus-ring -mt-0.5 -mr-1 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
         </div>
 
-        {/* Tarjeta actual */}
-        <article className="rounded-2xl border border-primary/20 bg-surface-2 p-4 sm:p-5">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-fg">
-              {card.actionLabel ? (
-                <Sparkles className="size-4.5" aria-hidden="true" />
-              ) : (
-                <BookOpen className="size-4.5" aria-hidden="true" />
-              )}
-            </span>
-            <div className="min-w-0">
-              <div className="text-[11px] font-extrabold text-primary">{card.badge}</div>
-              <h3 className="text-base font-extrabold text-text">{card.title}</h3>
-            </div>
-          </div>
+        <p
+          id="spotlight-tour-desc"
+          className="mt-1.5 text-[13px] leading-relaxed font-medium text-muted"
+        >
+          {activeStep.description}
+        </p>
 
-          <p className="mt-3 text-xs leading-relaxed font-medium text-muted sm:text-[13px]">
-            {card.description}
-          </p>
-
-          <ul className="mt-3 space-y-2">
-            {card.bullets.map((bullet) => (
-              <li
-                key={bullet}
-                className="flex items-start gap-2 rounded-xl border border-border/70 bg-surface px-3 py-2 text-xs font-semibold text-text"
-              >
-                <CheckCircle2
-                  className="mt-0.5 size-3.5 shrink-0 text-positive"
-                  aria-hidden="true"
-                />
-                <span className="min-w-0 wrap-anywhere">{bullet}</span>
-              </li>
-            ))}
-          </ul>
-
-          {card.actionLabel && (
+        <div className="mt-4 flex items-center justify-between gap-2">
+          {isFirst ? (
             <button
               type="button"
-              onClick={handleAction}
-              className="focus-ring mt-3.5 inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-primary-soft px-3 py-2 text-xs font-extrabold text-primary transition-colors hover:bg-primary hover:text-primary-fg"
+              onClick={onClose}
+              className="focus-ring cursor-pointer rounded-full px-2.5 py-1.5 text-xs font-bold text-muted transition-colors hover:bg-surface-2 hover:text-text"
             >
-              {card.actionLabel}
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              Omitir
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={goPrev}
+              className="focus-ring cursor-pointer rounded-full border border-border bg-surface-2 px-3.5 py-1.5 text-xs font-extrabold text-text transition-colors hover:bg-surface-3 dark:border-white/12 dark:bg-surface-3"
+            >
+              Atrás
             </button>
           )}
-        </article>
+
+          {availableSteps.length > 1 && (
+            <div className="flex items-center gap-1" aria-hidden="true">
+              {availableSteps.map((step, idx) => (
+                <button
+                  key={step.id}
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setStepIndex(idx)}
+                  className={cn(
+                    'h-1.5 cursor-pointer rounded-full transition-all',
+                    idx === safeIndex ? 'w-4 bg-primary' : 'w-1.5 bg-muted/35 hover:bg-muted/65',
+                  )}
+                />
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={goNext}
+            className="focus-ring cursor-pointer rounded-full bg-primary px-4 py-1.5 text-xs font-extrabold text-primary-fg shadow-xs transition-colors hover:bg-primary/90"
+          >
+            {isLast ? 'Listo' : 'Siguiente'}
+          </button>
+        </div>
       </div>
-    </Modal>
+    </div>,
+    document.body,
   );
 }

@@ -154,6 +154,7 @@ export default function Transactions() {
   return (
     <div className="animate-fade-up space-y-5">
       <dl
+        data-tour="tour-tx-summary"
         aria-label="Resumen de movimientos"
         className="card grid grid-cols-3 divide-x divide-border py-4 sm:py-5"
       >
@@ -182,7 +183,7 @@ export default function Transactions() {
       </dl>
 
       <section aria-labelledby="history-title" className="card overflow-hidden">
-        <div className="space-y-4 p-4 sm:p-5">
+        <div data-tour="tour-tx-controls" className="space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <h2 id="history-title" className="text-lg font-extrabold tracking-tight text-text">

@@ -9,96 +9,335 @@ export interface SectionGuide {
   autoTour?: boolean;
 }
 
-export interface TourCard {
+export interface TourStep {
   id: string;
-  badge: string;
+  target?: string;
   title: string;
   description: string;
-  bullets: string[];
-  actionLabel?: string;
-  to?: string;
-  actionType?: 'navigate' | 'voice' | 'transaction';
+  radius?: number;
+  padding?: number;
 }
 
 export const WELCOME_SEEN_KEY = 'marea:guide:welcome-seen';
 export const SEEN_SECTIONS_KEY = 'marea:guide:seen-sections';
 
-export const WELCOME_TOUR_STEPS: TourCard[] = [
-  {
-    id: 'welcome-overview',
-    badge: 'Inicio',
-    title: 'Tu dinero en un solo lugar',
-    description:
-      'Marea reúne tus cuentas en bolívares, dólares, euros y cripto con conversión automática y tasas al día.',
-    actionLabel: 'Ir a Cuentas',
-    to: '/accounts?new=1',
-    actionType: 'navigate',
-    bullets: [
-      'En Inicio ves tu Saldo total y puedes alternar entre USD, EUR y USDT al instante.',
-      'En la fila superior puedes desplegar y elegir qué conversión de tasa quieres ver siempre.',
-      'Cada cuenta conserva su moneda real; las tasas solo convierten los totales.',
-    ],
-  },
-  {
-    id: 'welcome-calculator',
-    badge: 'Cobros y tasas',
-    title: 'Calculadora y datos de pago al instante',
-    description:
-      'Convierte cualquier monto desde Inicio y envíalo junto a tu Pago Móvil o billetera en un toque.',
-    actionLabel: 'Configurar datos de pago',
-    to: '/settings#datos-pago',
-    actionType: 'navigate',
-    bullets: [
-      'Toca el botón Calculadora junto a la tasa o ábrelo desde la fila superior.',
-      'Guarda tu Pago Móvil, banco, cédula, teléfono o Zelle en Ajustes.',
-      'Convierte solo entre monedas internacionales y bolívares y pulsa Copiar o Compartir.',
-    ],
-  },
-  {
-    id: 'welcome-voice',
-    badge: 'Dictado por voz',
-    title: 'Registra movimientos hablando',
-    description:
-      'Usa el botón Dictar en la barra superior (o la tecla V) para anotar egresos, ingresos o transferencias.',
-    actionLabel: 'Probar dictado por voz',
-    actionType: 'voice',
-    bullets: [
-      'Di frases naturales como «Gasté 15 dólares en café con Banesco».',
-      'Si dictas en dólares sobre una cuenta en bolívares, Marea convierte el monto automáticamente.',
-      'Al crear un egreso también puedes activar garantía del producto y adjuntar captura local.',
-    ],
-  },
-  {
-    id: 'welcome-cashea',
-    badge: 'Cashea y garantías',
-    title: 'Controla cuotas de Cashea y garantías',
-    description:
-      'Lleva tu línea disponible, inicial (desde 0%), cuotas cada 14 días y vencimientos de garantías.',
-    actionLabel: 'Abrir Cashea',
-    to: '/cashea',
-    actionType: 'navigate',
-    bullets: [
-      'En Cashea ves tu calendario quincenal y puedes ocultar o mostrar el acceso en la barra lateral.',
-      'En Garantías llevas la fecha límite, tienda y factura de tus compras protegidas.',
-      'Los vencimientos próximos aparecen en la campana de recordatorios.',
-    ],
-  },
-  {
-    id: 'welcome-manual',
-    badge: 'Ayuda siempre a mano',
-    title: 'Recorrido en cada sección y Manual',
-    description:
-      'La primera vez que entras a una sección verás su recorrido rápido en tarjetas, y puedes repetirlo cuando quieras.',
-    actionLabel: 'Abrir Manual completo',
-    to: '/guide',
-    actionType: 'navigate',
-    bullets: [
-      'Toca el botón (?) en la barra superior en cualquier pantalla para volver a ver sus tarjetas.',
-      'En Analíticas tienes la gráfica diaria de tus bolívares frente a la tasa que elijas.',
-      'Los comprobantes adjuntos se comprimen y guardan solo en tu dispositivo (coste cero).',
-    ],
-  },
-];
+export const SECTION_TOUR_STEPS: Record<string, TourStep[]> = {
+  '/': [
+    {
+      id: 'home-rate',
+      target: 'tour-rate-control',
+      title: 'Tasa de referencia',
+      description:
+        'Elige aquí qué tasa entre divisas y bolívares ver arriba, o actualiza BCV y paralelo al instante.',
+      radius: 12,
+      padding: 6,
+    },
+    {
+      id: 'home-balance',
+      target: 'tour-hero-balance',
+      title: 'Tu saldo total',
+      description:
+        'Suma todas tus cuentas. Cambia entre USD, EUR y USDT arriba para adaptar tus bolívares a la tasa elegida.',
+      radius: 22,
+      padding: 4,
+    },
+    {
+      id: 'home-calc',
+      target: 'tour-calculator-btn',
+      title: 'Calculadora y cobros',
+      description:
+        'Toca aquí para convertir entre divisas internacionales y bolívares y compartir tus datos de pago.',
+      radius: 999,
+      padding: 6,
+    },
+    {
+      id: 'home-accounts',
+      target: 'tour-home-accounts',
+      title: 'Mis cuentas',
+      description:
+        'Aquí ves el saldo actual de tus bancos, efectivo y billeteras. Toca cualquiera para editarla.',
+      radius: 22,
+      padding: 4,
+    },
+    {
+      id: 'home-recent',
+      target: 'tour-home-recent',
+      title: 'Movimientos recientes',
+      description:
+        'Tus últimos ingresos, egresos y transferencias. Toca uno para modificarlo o ver su comprobante.',
+      radius: 22,
+      padding: 4,
+    },
+    {
+      id: 'home-customize',
+      target: 'tour-home-customize',
+      title: 'Arma tu Inicio',
+      description:
+        'Activa o quita presupuestos, gráficas, próximos pagos o avisos cuando quieras sin recargar esta pantalla.',
+      radius: 999,
+      padding: 6,
+    },
+  ],
+  '/transactions': [
+    {
+      id: 'tx-summary',
+      target: 'tour-tx-summary',
+      title: 'Resumen del período',
+      description:
+        'Muestra cuánto entró, cuánto salió y el balance neto según los filtros que tengas activos.',
+      radius: 22,
+      padding: 4,
+    },
+    {
+      id: 'tx-controls',
+      target: 'tour-tx-controls',
+      title: 'Busca y filtra',
+      description:
+        'Filtra por egresos, ingresos o transferencias, cuenta, categoría o rango de fechas.',
+      radius: 22,
+      padding: 4,
+    },
+    {
+      id: 'tx-new',
+      target: 'tour-new-tx',
+      title: 'Registra en segundos',
+      description:
+        'Crea un movimiento con garantía y captura local, o dicta hablando con el botón de voz.',
+      radius: 18,
+      padding: 6,
+    },
+  ],
+  '/accounts': [
+    {
+      id: 'acc-summary',
+      target: 'tour-accounts-summary',
+      title: 'Total por moneda',
+      description:
+        'Consulta tu saldo consolidado y cuánto tienes separado en bolívares, dólares, euros o USDT.',
+      radius: 22,
+      padding: 4,
+    },
+    {
+      id: 'acc-list',
+      target: 'tour-accounts-list',
+      title: 'Tus cuentas',
+      description:
+        'Crea bancos nacionales o plataformas internacionales con su logo, color y saldo inicial.',
+      radius: 20,
+      padding: 6,
+    },
+  ],
+  '/cashea': [
+    {
+      id: 'cashea-tabs',
+      target: 'tour-cashea-tabs',
+      title: 'Compras y calendario',
+      description:
+        'Alterna entre compras activas, el calendario quincenal de cuotas o tu historial pagado.',
+      radius: 18,
+      padding: 6,
+    },
+    {
+      id: 'cashea-summary',
+      target: 'tour-cashea-summary',
+      title: 'Línea y cuotas',
+      description:
+        'Revisa lo que debes, tu próxima cuota cada 14 días y cuánto cupo disponible te queda en Cashea.',
+      radius: 22,
+      padding: 4,
+    },
+  ],
+  '/warranties': [
+    {
+      id: 'warr-tabs',
+      target: 'tour-warranties-tabs',
+      title: 'Control de garantías',
+      description:
+        'Separa las vigentes, las que vencen en 30 días y las ya expiradas, o registra una nueva.',
+      radius: 18,
+      padding: 6,
+    },
+    {
+      id: 'warr-summary',
+      target: 'tour-warranties-summary',
+      title: 'Recordatorios automáticos',
+      description:
+        'Marea guarda la tienda, factura o serial y te avisa 15 días antes de que expire cada cobertura.',
+      radius: 22,
+      padding: 4,
+    },
+  ],
+  '/budgets': [
+    {
+      id: 'bud-controls',
+      target: 'tour-budgets-controls',
+      title: 'Presupuestos por mes',
+      description:
+        'Cambia de mes para revisar el historial o define un límite mensual por categoría de egreso.',
+      radius: 18,
+      padding: 6,
+    },
+    {
+      id: 'bud-summary',
+      target: 'tour-budgets-summary',
+      title: 'Ritmo de gasto',
+      description:
+        'Las barras cambian a ámbar al llegar al 85 % y a rojo si superas el tope mensual.',
+      radius: 22,
+      padding: 4,
+    },
+  ],
+  '/goals': [
+    {
+      id: 'goals-summary',
+      target: 'tour-goals-summary',
+      title: 'Metas de ahorro',
+      description:
+        'Crea un objetivo con su monto meta y registra abonos o retiros sin afectar el historial diario.',
+      radius: 22,
+      padding: 4,
+    },
+  ],
+  '/debts': [
+    {
+      id: 'debts-tabs',
+      target: 'tour-debts-tabs',
+      title: 'Cobros y deudas',
+      description:
+        'Cambia entre «Me deben» y «Debo» para llevar todo lo que no corresponde a Cashea.',
+      radius: 18,
+      padding: 6,
+    },
+    {
+      id: 'debts-summary',
+      target: 'tour-debts-summary',
+      title: 'Abonos conectados',
+      description:
+        'Cada abono o cobro parcial puede descontarse o sumarse directo a la cuenta que elijas.',
+      radius: 22,
+      padding: 4,
+    },
+  ],
+  '/analytics': [
+    {
+      id: 'ana-periods',
+      target: 'tour-analytics-periods',
+      title: 'Período de análisis',
+      description: 'Cambia rápido entre este mes, el mes pasado o los últimos 3, 6 o 12 meses.',
+      radius: 18,
+      padding: 6,
+    },
+    {
+      id: 'ana-kpis',
+      target: 'tour-analytics-kpis',
+      title: 'Resumen comparativo',
+      description:
+        'Revisa tus ingresos, egresos, tasa de ahorro y promedio diario frente al período anterior.',
+      radius: 22,
+      padding: 4,
+    },
+    {
+      id: 'ana-ves',
+      target: 'tour-analytics-ves',
+      title: 'Bolívares vs. tasa',
+      description: 'Sigue día a día cuánto rinde tu dinero en Bs. comparado con USD, EUR o USDT.',
+      radius: 22,
+      padding: 4,
+    },
+  ],
+  '/recurring': [
+    {
+      id: 'rec-summary',
+      target: 'tour-recurring-summary',
+      title: 'Pagos recurrentes',
+      description:
+        'Programa alquiler, servicios o suscripciones; agrega su dominio web para ver el logo y automatiza el registro.',
+      radius: 22,
+      padding: 4,
+    },
+  ],
+  '/shopping': [
+    {
+      id: 'shop-lists',
+      target: 'tour-shopping-lists',
+      title: 'Listas de compras',
+      description:
+        'Organiza distintas listas con su moneda y un presupuesto opcional antes de ir al supermercado.',
+      radius: 18,
+      padding: 6,
+    },
+    {
+      id: 'shop-items',
+      target: 'tour-shopping-items',
+      title: 'Carrito en tiempo real',
+      description:
+        'Escribe o dicta productos con precio; al marcar lo que llevas podrás registrarlo todo como un egreso.',
+      radius: 22,
+      padding: 4,
+    },
+  ],
+  '/categories': [
+    {
+      id: 'cat-header',
+      target: 'tour-categories-header',
+      title: 'Categorías personalizadas',
+      description:
+        'Crea o edita categorías de egresos e ingresos con iconos vectoriales y colores propios.',
+      radius: 18,
+      padding: 6,
+    },
+  ],
+  '/settings': [
+    {
+      id: 'set-nav',
+      target: 'tour-settings-nav',
+      title: 'Atajos de Ajustes',
+      description:
+        'Salta directo a tu perfil, tasas, datos de pago, invitación a amigos o respaldos.',
+      radius: 999,
+      padding: 6,
+    },
+    {
+      id: 'set-profile',
+      target: 'tour-settings-profile',
+      title: 'Datos personales',
+      description:
+        'Guarda tu nombre, correo, teléfono y fecha de nacimiento en este dispositivo y la nube.',
+      radius: 22,
+      padding: 4,
+    },
+    {
+      id: 'set-rates',
+      target: 'tour-settings-rates',
+      title: 'Monedas y tasas',
+      description:
+        'Actualiza BCV y USDT paralelo en un toque o ajusta manualmente la tasa que necesites.',
+      radius: 22,
+      padding: 4,
+    },
+    {
+      id: 'set-payment',
+      target: 'tour-settings-payment',
+      title: 'Tus datos de pago',
+      description:
+        'Guarda tu Pago Móvil, cédula o billeteras para copiarlos con el monto desde la Calculadora.',
+      radius: 22,
+      padding: 4,
+    },
+    {
+      id: 'set-invite',
+      target: 'tour-settings-invite',
+      title: 'Invita a tus amigos',
+      description: 'Comparte Marea con tu familia o amigos por WhatsApp o enlace directo.',
+      radius: 22,
+      padding: 4,
+    },
+  ],
+};
+
+export function getSectionTourSteps(pathname: string): TourStep[] {
+  return SECTION_TOUR_STEPS[pathname] ?? [];
+}
 
 export const SECTION_GUIDES: SectionGuide[] = [
   {
@@ -356,35 +595,6 @@ export const SECTION_GUIDES: SectionGuide[] = [
     autoTour: false,
   },
 ];
-
-export function buildSectionCards(guide: SectionGuide): TourCard[] {
-  return [
-    {
-      id: `${guide.id}-1`,
-      badge: `${guide.title} · Tarjeta 1 de 3`,
-      title: `Qué haces en ${guide.title}`,
-      description: guide.summary,
-      bullets: guide.steps.slice(0, 1),
-    },
-    {
-      id: `${guide.id}-2`,
-      badge: `${guide.title} · Tarjeta 2 de 3`,
-      title: 'Cómo usarlo paso a paso',
-      description: 'Sigue estos puntos para aprovechar esta sección al máximo:',
-      bullets: guide.steps,
-    },
-    {
-      id: `${guide.id}-3`,
-      badge: `${guide.title} · Tarjeta 3 de 3`,
-      title: 'Consejo clave',
-      description: guide.tip,
-      bullets: ['Puedes volver a abrir estas tarjetas cuando quieras tocando el botón (?) arriba.'],
-      actionLabel: 'Ver Manual completo',
-      to: `/guide#${guide.id}`,
-      actionType: 'navigate',
-    },
-  ];
-}
 
 export function findSectionGuide(pathname: string): SectionGuide | undefined {
   return SECTION_GUIDES.slice()

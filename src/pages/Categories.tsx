@@ -46,7 +46,10 @@ export default function Categories() {
 
   return (
     <div className="animate-fade-up space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        data-tour="tour-categories-header"
+        className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+      >
         <Segmented<CategoryType>
           value={tab}
           onChange={setTab}

@@ -57,7 +57,10 @@ export default function Accounts() {
   return (
     <div className="animate-fade-up space-y-5">
       {/* Resumen */}
-      <section className="hero-pattern card flex min-h-48 flex-col justify-center border-0 p-5 text-white sm:p-7">
+      <section
+        data-tour="tour-accounts-summary"
+        className="hero-pattern card flex min-h-48 flex-col justify-center border-0 p-5 text-white sm:p-7"
+      >
         <div className="min-w-0 wrap-anywhere">
           <h2 className="text-sm font-bold">Saldo total · {base}</h2>
           <Money
@@ -102,7 +105,10 @@ export default function Accounts() {
       ) : (
         <>
           <section className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div
+              data-tour="tour-accounts-list"
+              className="flex flex-wrap items-center justify-between gap-2"
+            >
               <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-text">
                 Cuentas activas
                 <span className="rounded-lg bg-primary-soft px-2 py-1 text-xs font-bold text-primary">

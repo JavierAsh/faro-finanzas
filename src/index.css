@@ -31,6 +31,7 @@
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
@@ -57,6 +58,7 @@
   --surface-2: #f0f4fa;
   --surface-3: #e2eaf6;
   --border: #dee6f1;
+  --border-strong: #c2d0e4;
   --text: #102044;
   --muted: #4e6080;
   --faint: #5d6d88;
@@ -84,6 +86,7 @@
   --surface-2: #192c48;
   --surface-3: #263b58;
   --border: #263953;
+  --border-strong: #3d5478;
   --text: #f3f7ff;
   --muted: #b2c3dc;
   --faint: #a1b3cf;

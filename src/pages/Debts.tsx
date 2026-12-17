@@ -113,7 +113,10 @@ export default function Debts() {
 
   return (
     <div className="@container animate-fade-up space-y-5">
-      <div className="flex flex-col gap-3 @xl:flex-row @xl:items-center @xl:justify-between">
+      <div
+        data-tour="tour-debts-tabs"
+        className="flex flex-col gap-3 @xl:flex-row @xl:items-center @xl:justify-between"
+      >
         <Segmented<DebtType>
           value={tab}
           onChange={setTab}
@@ -138,6 +141,7 @@ export default function Debts() {
       </div>
 
       <dl
+        data-tour="tour-debts-summary"
         aria-label={isReceivable ? 'Resumen de cobros' : 'Resumen de deudas'}
         className="card grid grid-cols-2 gap-y-4 py-4 @lg:grid-cols-3 @lg:py-5"
       >

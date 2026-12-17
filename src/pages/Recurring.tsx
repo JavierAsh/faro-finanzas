@@ -116,7 +116,11 @@ export default function RecurringPage() {
 
   return (
     <div className="@container animate-fade-up space-y-5">
-      <section aria-labelledby="recurring-summary" className="card">
+      <section
+        data-tour="tour-recurring-summary"
+        aria-labelledby="recurring-summary"
+        className="card"
+      >
         <div className="flex flex-col gap-3 border-b border-border p-4 sm:p-5 @xl:flex-row @xl:items-center @xl:justify-between">
           <div>
             <h2 id="recurring-summary" className="text-lg font-extrabold tracking-tight text-text">

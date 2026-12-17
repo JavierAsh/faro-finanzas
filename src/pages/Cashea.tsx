@@ -122,7 +122,10 @@ export default function Cashea() {
 
   return (
     <div className="@container animate-fade-up space-y-5">
-      <div className="flex flex-col gap-3 @xl:flex-row @xl:items-center @xl:justify-between">
+      <div
+        data-tour="tour-cashea-tabs"
+        className="flex flex-col gap-3 @xl:flex-row @xl:items-center @xl:justify-between"
+      >
         <Segmented<CasheaTab>
           value={tab}
           onChange={setTab}
@@ -147,6 +150,7 @@ export default function Cashea() {
 
       {/* Resumen */}
       <dl
+        data-tour="tour-cashea-summary"
         aria-label="Resumen de Cashea"
         className="card grid grid-cols-1 divide-y divide-border py-4 @lg:grid-cols-3 @lg:divide-x @lg:divide-y-0 @lg:py-5"
       >

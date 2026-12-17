@@ -30,7 +30,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Gestión de garantías de productos (/warranties) vinculable al crear un egreso, con alertas de vencimiento 15 días antes.',
           'Comprobantes de pago locales (capturas o fotos comprimidas en el navegador con IndexedDB, $0 de costo en nube) al crear o editar movimientos.',
           'Dictado por voz en español para anotar egresos, ingresos y transferencias desde la barra superior (tecla V), el formulario de movimientos o la Lista de compras, con conversión automática cuando hablas en dólares sobre una cuenta en bolívares.',
-          'Recorrido interactivo en tarjetas estilo Rial al entrar por primera vez a Inicio y a cada sección, repetible en cualquier momento desde el botón (?) y el Manual completo (/guide).',
+          'Guía interactiva estilo Rial que ilumina y explica los elementos reales al entrar por primera vez a cada sección (repetible con el botón ?), junto al Manual completo (/guide).',
           'Cuentas nacionales e internacionales con logos adaptados para 30 bancos y billeteras de Venezuela, 12 plataformas internacionales, efectivo y color personalizable.',
           'Listas de compras estilo Rial con cantidades, unidades, precios, presupuesto opcional, totales en Bs./USD y registro directo del carrito como egreso.',
           'Logotipo por dominio web en pagos recurrentes (por ejemplo netflix.com, spotify.com o cantv.com.ve) con respaldo del icono de categoría.',

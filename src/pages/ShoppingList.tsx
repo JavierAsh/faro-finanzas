@@ -556,7 +556,10 @@ export default function ShoppingListPage() {
   return (
     <div className="space-y-6">
       {/* Cabecera y selector de listas */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        data-tour="tour-shopping-lists"
+        className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+      >
         <div className="flex flex-wrap items-center gap-2">
           {lists.map((list) => {
             const selected = list.id === activeList?.id;
@@ -735,7 +738,7 @@ export default function ShoppingListPage() {
           </section>
 
           {/* Agregar producto rápido */}
-          <section className="card p-4 sm:p-5">
+          <section data-tour="tour-shopping-items" className="card p-4 sm:p-5">
             <form onSubmit={handleQuickAdd} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
               <div className="flex items-center gap-2 sm:col-span-5">
                 <input

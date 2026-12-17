@@ -483,6 +483,7 @@ export default function Settings() {
     <div className="animate-fade-up mx-auto max-w-5xl space-y-5 wrap-anywhere">
       {/* Atajos rápidos de navegación en Ajustes */}
       <nav
+        data-tour="tour-settings-nav"
         aria-label="Secciones de Ajustes"
         className="no-scrollbar -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 py-0.5"
       >
@@ -507,6 +508,7 @@ export default function Settings() {
       <div className="grid gap-5 lg:grid-cols-12">
         <section
           id="perfil"
+          data-tour="tour-settings-profile"
           className="card flex min-w-0 scroll-mt-28 flex-col gap-5 p-4 sm:p-6 lg:col-span-7"
         >
           <div className="flex items-center gap-3.5">
@@ -687,7 +689,7 @@ export default function Settings() {
       </div>
 
       {/* Monedas y tasas */}
-      <section id="tasas" className="card scroll-mt-28 p-4 sm:p-6">
+      <section id="tasas" data-tour="tour-settings-rates" className="card scroll-mt-28 p-4 sm:p-6">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-extrabold tracking-tight text-text">
@@ -842,7 +844,11 @@ export default function Settings() {
       </section>
 
       {/* Datos de pago para compartir */}
-      <section id="datos-pago" className="card scroll-mt-28 p-5 sm:p-6">
+      <section
+        id="datos-pago"
+        data-tour="tour-settings-payment"
+        className="card scroll-mt-28 p-5 sm:p-6"
+      >
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
@@ -999,7 +1005,11 @@ export default function Settings() {
       </section>
 
       {/* Invitar amigos */}
-      <section id="invitar" className="card scroll-mt-28 p-4 sm:p-6">
+      <section
+        id="invitar"
+        data-tour="tour-settings-invite"
+        className="card scroll-mt-28 p-4 sm:p-6"
+      >
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-start gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">

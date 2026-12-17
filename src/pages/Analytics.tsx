@@ -328,7 +328,10 @@ export default function Analytics() {
   return (
     <div className="@container animate-fade-up space-y-5">
       {/* Selector de período */}
-      <fieldset className="grid min-w-0 grid-cols-2 gap-1 rounded-2xl border border-border bg-surface p-1 @md:grid-cols-3 @3xl:flex @3xl:w-fit">
+      <fieldset
+        data-tour="tour-analytics-periods"
+        className="grid min-w-0 grid-cols-2 gap-1 rounded-2xl border border-border bg-surface p-1 @md:grid-cols-3 @3xl:flex @3xl:w-fit"
+      >
         <legend className="sr-only">Período</legend>
         {PERIOD_OPTIONS.map((opt) => (
           <Button
@@ -344,7 +347,10 @@ export default function Analytics() {
       </fieldset>
 
       {/* Resumen del período */}
-      <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @md:gap-4 @4xl:grid-cols-4">
+      <div
+        data-tour="tour-analytics-kpis"
+        className="grid grid-cols-1 gap-3 @md:grid-cols-2 @md:gap-4 @4xl:grid-cols-4"
+      >
         {metrics.map(({ label, icon: Icon, tone, value, signed, detail }) => (
           <div
             key={label}
@@ -472,7 +478,7 @@ export default function Analytics() {
       )}
 
       {/* Comparativa diaria de bolívares según la tasa elegida */}
-      <section className="card p-4 sm:p-5">
+      <section data-tour="tour-analytics-ves" className="card p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold tracking-tight text-text">

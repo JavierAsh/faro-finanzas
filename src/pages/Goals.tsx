@@ -67,6 +67,7 @@ export default function Goals() {
     <div className="@container animate-fade-up space-y-5">
       {/* Resumen */}
       <section
+        data-tour="tour-goals-summary"
         aria-labelledby="goals-summary"
         className="card flex flex-col gap-5 p-5 @xl:flex-row @xl:items-center @xl:p-6"
       >

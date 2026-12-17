@@ -239,6 +239,7 @@ export default function Dashboard() {
     <div className="space-y-5">
       <div className={cn('grid gap-5', showAccountsCard && 'min-[1180px]:grid-cols-5')}>
         <section
+          data-tour="tour-hero-balance"
           className={cn(
             'card flex min-w-0 flex-col overflow-hidden',
             showAccountsCard && 'min-[1180px]:col-span-3',
@@ -326,6 +327,7 @@ export default function Dashboard() {
               {showCalculatorButton && (
                 <button
                   type="button"
+                  data-tour="tour-calculator-btn"
                   onClick={openCalculator}
                   title="Abrir calculadora de conversión y cobro rápido"
                   className="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-navy/55 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/15 backdrop-blur-xs transition-colors hover:bg-navy/70"
@@ -388,7 +390,10 @@ export default function Dashboard() {
         </section>
 
         {showAccountsCard && (
-          <section className="card min-w-0 p-4 sm:p-5 min-[1180px]:col-span-2">
+          <section
+            data-tour="tour-home-accounts"
+            className="card min-w-0 p-4 sm:p-5 min-[1180px]:col-span-2"
+          >
             <div className="mb-2 flex items-center justify-between">
               <h2 className="text-base font-extrabold tracking-tight">Mis cuentas</h2>
               <Link
@@ -518,6 +523,7 @@ export default function Dashboard() {
         >
           {showRecentCard && (
             <section
+              data-tour="tour-home-recent"
               className={cn(
                 'card min-w-0 p-4 sm:p-5',
                 showCategoriesCard && 'min-[1180px]:col-span-3',
@@ -892,6 +898,7 @@ export default function Dashboard() {
       <div className="flex items-center justify-center pt-1">
         <button
           type="button"
+          data-tour="tour-home-customize"
           onClick={() => setCustomizerOpen(true)}
           className="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-border-strong/75 px-3.5 py-1.5 text-xs font-bold text-muted transition-colors hover:border-primary/45 hover:bg-surface hover:text-primary"
         >

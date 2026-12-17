@@ -32,14 +32,13 @@ import {
 import { casheaSummary } from '../../lib/cashea';
 import { type AlertItem, alertsFor } from '../../lib/finance';
 import {
-  buildSectionCards,
   findSectionGuide,
+  getSectionTourSteps,
   isWelcomeTourSeen,
   loadSeenSectionGuides,
   markWelcomeTourSeen,
   saveSeenSectionGuides,
-  type TourCard,
-  WELCOME_TOUR_STEPS,
+  type TourStep,
 } from '../../lib/guide';
 import {
   findNavMeta,
@@ -57,7 +56,7 @@ import { type TransactionInput, useApp } from '../../store/AppProvider';
 import type { Transaction } from '../../types';
 import { CasheaLogo } from '../CasheaLogo';
 import { ConversionCalculatorModal } from '../ConversionCalculatorModal';
-import { GuideCardsModal } from '../GuideSystem';
+import { SpotlightTour } from '../GuideSystem';
 import { Logo } from '../Logo';
 import { TransactionModal } from '../TransactionModal';
 import { Button } from '../ui/Button';
@@ -316,6 +315,7 @@ function Sidebar({
         {cloudEnabled ? (
           <button
             type="button"
+            data-tour="tour-rate-control"
             onClick={() => {
               void syncNow();
             }}
@@ -621,6 +621,7 @@ function Topbar({
           </span>
           <button
             type="button"
+            data-tour="tour-rate-control"
             onClick={() => {
               void handleRefresh();
             }}
@@ -731,6 +732,7 @@ function Topbar({
         <div className="mt-2 space-y-0.5 border-t border-border pt-2">
           <button
             type="button"
+            data-tour="tour-rate-control"
             onClick={() => {
               setRateOpen(false);
               onOpenCalculator();
@@ -742,6 +744,7 @@ function Topbar({
           </button>
           <button
             type="button"
+            data-tour="tour-rate-control"
             onClick={() => {
               setRateOpen(false);
               navigate('/settings#tasas');
@@ -788,6 +791,7 @@ function Topbar({
               <div className="relative" ref={rateRef}>
                 <button
                   type="button"
+                  data-tour="tour-rate-control"
                   onClick={() => {
                     setBellOpen(false);
                     setRateOpen((v) => !v);
@@ -897,7 +901,7 @@ function Topbar({
                 <Mic className="size-4 text-primary" aria-hidden="true" />
                 Dictar
               </Button>
-              <Button onClick={onNewTransaction}>
+              <Button data-tour="tour-new-tx" onClick={onNewTransaction}>
                 <Plus className="h-4 w-4" strokeWidth={2.6} />
                 Nuevo movimiento
               </Button>
@@ -928,6 +932,7 @@ function Topbar({
           <span className="text-[11px] font-bold text-muted">Tasa de referencia</span>
           <button
             type="button"
+            data-tour="tour-rate-control"
             onClick={() => {
               setBellOpen(false);
               setRateOpen((v) => !v);
@@ -1000,6 +1005,7 @@ function MobileNav({
         <div className="flex h-full items-center justify-center">
           <button
             type="button"
+            data-tour="tour-new-tx"
             onClick={onNewTransaction}
             aria-label="Nuevo movimiento"
             className="focus-ring -mt-7 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-fg shadow-[0_12px_26px_-8px_var(--primary)] ring-4 ring-bg transition-transform active:scale-95"
@@ -1141,21 +1147,21 @@ export function AppShell() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(loadSidebarCollapsed);
   const tourSeqRef = useRef(0);
+  const pendingHomeTourRef = useRef(false);
   const seenSectionsRef = useRef<Set<string>>(new Set(loadSeenSectionGuides()));
   const [activeTour, setActiveTour] = useState<{
     key: number;
-    title: string;
-    cards: TourCard[];
+    steps: TourStep[];
   } | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
   const currentGuide = useMemo(() => findSectionGuide(location.pathname), [location.pathname]);
 
-  const openTour = useCallback((title: string, cards: TourCard[]) => {
-    if (cards.length === 0) return;
+  const openTour = useCallback((steps: TourStep[]) => {
+    if (steps.length === 0) return;
     tourSeqRef.current += 1;
-    setActiveTour({ key: tourSeqRef.current, title, cards });
+    setActiveTour({ key: tourSeqRef.current, steps });
   }, []);
 
   const closeTour = useCallback(() => {
@@ -1165,6 +1171,7 @@ export function AppShell() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: cerrar menú y hacer scroll al inicio en cada navegación
   useEffect(() => {
     setMoreOpen(false);
+    setActiveTour(null);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
 
@@ -1174,12 +1181,27 @@ export function AppShell() {
     if (location.search.includes('new=1')) return;
     if (document.querySelector('dialog[open]')) return;
 
+    const launchSteps = (steps: TourStep[], onLaunch: () => void) => {
+      if (steps.length === 0) return undefined;
+      return setTimeout(() => {
+        if (!document.querySelector('dialog[open]')) {
+          onLaunch();
+          openTour(steps);
+        }
+      }, 180);
+    };
+
     if (location.pathname === '/') {
-      if (!isWelcomeTourSeen()) {
-        markWelcomeTourSeen(true);
-        seenSectionsRef.current.add('home');
-        saveSeenSectionGuides(Array.from(seenSectionsRef.current));
-        openTour('Recorrido de bienvenida', WELCOME_TOUR_STEPS);
+      if (pendingHomeTourRef.current || !isWelcomeTourSeen()) {
+        const timer = launchSteps(getSectionTourSteps('/'), () => {
+          pendingHomeTourRef.current = false;
+          markWelcomeTourSeen(true);
+          seenSectionsRef.current.add('home');
+          saveSeenSectionGuides(Array.from(seenSectionsRef.current));
+        });
+        return () => {
+          if (timer) clearTimeout(timer);
+        };
       }
       return;
     }
@@ -1188,9 +1210,16 @@ export function AppShell() {
     if (!guide || guide.autoTour === false) return;
     if (seenSectionsRef.current.has(guide.id)) return;
 
-    seenSectionsRef.current.add(guide.id);
-    saveSeenSectionGuides(Array.from(seenSectionsRef.current));
-    openTour(`Recorrido · ${guide.title}`, buildSectionCards(guide));
+    const sectionSteps = getSectionTourSteps(location.pathname);
+    if (sectionSteps.length === 0) return;
+
+    const timer = launchSteps(sectionSteps, () => {
+      seenSectionsRef.current.add(guide.id);
+      saveSeenSectionGuides(Array.from(seenSectionsRef.current));
+    });
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
   }, [hasLoadedState, location.pathname, location.search, openTour]);
 
   const toggleSidebarCollapse = () => {
@@ -1227,21 +1256,29 @@ export function AppShell() {
 
   const openWelcomeTour = useCallback(() => {
     markWelcomeTourSeen(true);
-    openTour('Recorrido de bienvenida', WELCOME_TOUR_STEPS);
-  }, [openTour]);
+    if (location.pathname !== '/') {
+      pendingHomeTourRef.current = true;
+      navigate('/');
+      return;
+    }
+    openTour(getSectionTourSteps('/'));
+  }, [location.pathname, navigate, openTour]);
 
   const toggleCurrentGuide = () => {
     if (activeTour) {
       closeTour();
       return;
     }
-    if (location.pathname === '/' || !currentGuide || currentGuide.path === '/guide') {
+    const sectionSteps = getSectionTourSteps(location.pathname);
+    if (sectionSteps.length === 0) {
       openWelcomeTour();
       return;
     }
-    seenSectionsRef.current.add(currentGuide.id);
-    saveSeenSectionGuides(Array.from(seenSectionsRef.current));
-    openTour(`Recorrido · ${currentGuide.title}`, buildSectionCards(currentGuide));
+    if (currentGuide) {
+      seenSectionsRef.current.add(currentGuide.id);
+      saveSeenSectionGuides(Array.from(seenSectionsRef.current));
+    }
+    openTour(sectionSteps);
   };
 
   const resetSectionGuides = useCallback(() => {
@@ -1260,7 +1297,7 @@ export function AppShell() {
       const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable)
         return;
-      if (document.querySelector('dialog[open]')) return;
+      if (document.querySelector('dialog[open], [data-spotlight-tour="1"]')) return;
       e.preventDefault();
       if (key === 'v') {
         setVoiceOpen(true);
@@ -1332,14 +1369,11 @@ export function AppShell() {
         onOpenVoice={openVoiceDictation}
         showCashea={state.settings.showCasheaInSidebar !== false}
       />
-      <GuideCardsModal
+      <SpotlightTour
         key={activeTour?.key ?? 0}
         open={Boolean(activeTour)}
-        title={activeTour?.title ?? 'Recorrido'}
-        cards={activeTour?.cards ?? []}
+        steps={activeTour?.steps ?? []}
         onClose={closeTour}
-        onNavigate={(to) => navigate(to)}
-        onOpenVoice={openVoiceDictation}
       />
       <VoiceTransactionModal
         open={voiceOpen}

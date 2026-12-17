@@ -67,7 +67,13 @@ const toastText = async () => {
 };
 
 const dismissTourIfOpen = async () => {
-  await page.waitForTimeout(180);
+  const spotlight = page.locator('[data-spotlight-tour="1"]');
+  await spotlight.waitFor({ timeout: 650 }).catch(() => {});
+  if ((await spotlight.count()) > 0 && (await spotlight.isVisible().catch(() => false))) {
+    await spotlight.getByRole('button', { name: 'Cerrar recorrido' }).click();
+    await spotlight.waitFor({ state: 'hidden' });
+    return true;
+  }
   const dialog = page.locator('dialog[open]');
   if ((await dialog.count()) === 0) return false;
   const omit = dialog.getByRole('button', { name: 'Omitir', exact: true });
@@ -121,13 +127,13 @@ await step('Onboarding desde cero', async () => {
   await page.getByPlaceholder('Tu nombre (opcional)').fill('Ana');
   await page.getByRole('button', { name: 'Empezar desde cero' }).click();
   await page.waitForURL(`${BASE_URL}/`);
-  // Primera visita a Inicio abre automáticamente el recorrido en tarjetas estilo Rial
-  const welcomeModal = page.locator('dialog[open]');
+  // Primera visita a Inicio abre automáticamente la guía interactiva estilo Rial
+  const welcomeModal = page.locator('[data-spotlight-tour="1"]');
   await welcomeModal.waitFor();
-  assert.match(await welcomeModal.innerText(), /Tarjeta 1 de 5/);
-  await welcomeModal.getByRole('button', { name: 'Siguiente' }).click();
-  assert.match(await welcomeModal.innerText(), /Tarjeta 2 de 5/);
-  await welcomeModal.getByRole('button', { name: 'Omitir', exact: true }).click();
+  assert.match(await welcomeModal.innerText(), /Tasa de referencia/);
+  await welcomeModal.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  assert.match(await welcomeModal.innerText(), /Tu saldo total/);
+  await welcomeModal.getByRole('button', { name: 'Cerrar recorrido' }).click();
   await welcomeModal.waitFor({ state: 'hidden' });
 
   await page.reload({ waitUntil: 'networkidle' });
@@ -692,38 +698,42 @@ await step('Tasa desplegable, calculadora de cobro, garantías y analítica Bs.'
   await calc.waitFor({ state: 'hidden' });
 });
 
-await step('Barra lateral colapsable y recorrido en tarjetas (? y cambio de sección)', async () => {
+await step('Barra lateral colapsable y guía interactiva (? y cambio de sección)', async () => {
   await go('/guide');
   await page.getByRole('button', { name: 'Restaurar recorridos' }).click();
   assert.match(await toastText(), /Recorridos reactivados/);
 
-  // Al entrar al inicio por primera vez tras restaurar, abre tarjetas de bienvenida
+  // Al entrar al inicio por primera vez tras restaurar, ilumina elementos reales estilo Rial
   await go('/', { dismissTour: false });
-  let tourModal = page.locator('dialog[open]');
-  await tourModal.waitFor();
-  assert.match(await tourModal.innerText(), /Recorrido de bienvenida/);
-  await tourModal.getByRole('button', { name: 'Siguiente' }).click();
-  assert.match(await tourModal.innerText(), /Tarjeta 2 de 5/);
-  await tourModal.getByRole('button', { name: 'Omitir', exact: true }).click();
-  await tourModal.waitFor({ state: 'hidden' });
+  let spotlight = page.locator('[data-spotlight-tour="1"]');
+  await spotlight.waitFor();
+  assert.match(await spotlight.innerText(), /Tasa de referencia/);
+  await spotlight.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  assert.match(await spotlight.innerText(), /Tu saldo total/);
+  await spotlight.getByRole('button', { name: 'Atrás', exact: true }).click();
+  assert.match(await spotlight.innerText(), /Tasa de referencia/);
+  await spotlight.getByRole('button', { name: 'Omitir', exact: true }).click();
+  await spotlight.waitFor({ state: 'hidden' });
 
-  // Al entrar a una sección nueva, abre su recorrido de tarjetas automáticamente
+  // Al entrar a una sección nueva, ilumina sus áreas clave automáticamente
   await go('/analytics', { dismissTour: false });
-  tourModal = page.locator('dialog[open]');
-  await tourModal.waitFor();
-  assert.match(await tourModal.innerText(), /Recorrido · Analíticas/);
+  spotlight = page.locator('[data-spotlight-tour="1"]');
+  await spotlight.waitFor();
+  assert.match(await spotlight.innerText(), /Período de análisis/);
   await page.screenshot({ fullPage: false, path: `${outDir}/29b-tour-cards.png` });
-  await tourModal.getByRole('button', { name: 'Siguiente' }).click();
-  await tourModal.getByRole('button', { name: 'Siguiente' }).click();
-  await tourModal.getByRole('button', { name: 'Entendido', exact: true }).click();
-  await tourModal.waitFor({ state: 'hidden' });
+  await spotlight.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  assert.match(await spotlight.innerText(), /Resumen comparativo/);
+  await spotlight.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  assert.match(await spotlight.innerText(), /Bolívares vs\. tasa/);
+  await spotlight.getByRole('button', { name: 'Listo', exact: true }).click();
+  await spotlight.waitFor({ state: 'hidden' });
 
-  // Al tocar (?) en la barra superior vuelve a lanzar el recorrido
+  // Al tocar (?) en la barra superior vuelve a lanzar la guía sobre la pantalla
   await page.getByRole('button', { name: 'Abrir recorrido de esta sección' }).click();
-  await tourModal.waitFor();
-  assert.match(await tourModal.innerText(), /Recorrido · Analíticas/);
-  await tourModal.getByRole('button', { name: 'Omitir', exact: true }).click();
-  await tourModal.waitFor({ state: 'hidden' });
+  await spotlight.waitFor();
+  assert.match(await spotlight.innerText(), /Período de análisis/);
+  await spotlight.getByRole('button', { name: 'Cerrar recorrido' }).click();
+  await spotlight.waitFor({ state: 'hidden' });
 
   const collapseBtn = page.getByRole('button', { name: 'Contraer barra lateral' });
   await collapseBtn.click();
@@ -833,10 +843,11 @@ await step('Manual de uso (/guide): búsqueda y recorrido', async () => {
   await page.getByRole('button', { name: 'Limpiar búsqueda' }).click();
   await page.screenshot({ fullPage: true, path: `${outDir}/29-guide.png` });
   await page.getByRole('button', { name: 'Iniciar recorrido' }).click();
-  const welcomeGuide = page.locator('dialog[open]');
-  await welcomeGuide.waitFor();
-  assert.match(await welcomeGuide.innerText(), /Recorrido de bienvenida/);
-  await welcomeGuide.getByRole('button', { name: 'Omitir', exact: true }).click();
+  const homeTour = page.locator('[data-spotlight-tour="1"]');
+  await homeTour.waitFor();
+  assert.match(await homeTour.innerText(), /Tasa de referencia/);
+  await homeTour.getByRole('button', { name: 'Omitir', exact: true }).click();
+  await homeTour.waitFor({ state: 'hidden' });
 });
 
 await step('Importar respaldo tras borrar todo', async () => {

@@ -111,7 +111,10 @@ export default function Budgets() {
 
   return (
     <div className="@container animate-fade-up space-y-5">
-      <div className="flex flex-col gap-3 @xl:flex-row @xl:items-center @xl:justify-between">
+      <div
+        data-tour="tour-budgets-controls"
+        className="flex flex-col gap-3 @xl:flex-row @xl:items-center @xl:justify-between"
+      >
         <div className="flex items-center gap-2">
           <Button
             variant="secondary"
@@ -175,7 +178,7 @@ export default function Budgets() {
         </div>
       ) : (
         <>
-          <div className="card py-4 @lg:py-5">
+          <div data-tour="tour-budgets-summary" className="card py-4 @lg:py-5">
             <dl
               aria-label="Resumen de presupuestos"
               className="grid grid-cols-2 gap-y-4 @lg:grid-cols-3"
