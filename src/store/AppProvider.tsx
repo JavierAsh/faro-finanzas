@@ -15,9 +15,11 @@ import {
   accountTransactionsCount,
   advanceRecurringDate,
   processRecurring,
+  recordRateSnapshot,
   todayISO,
 } from '../lib/finance';
 import { fetchLiveRates } from '../lib/rates';
+import { clearAllReceipts, deleteReceipt } from '../lib/receipts';
 import { createDemoState, createEmptyState, normalizeAppData } from '../lib/seed';
 import {
   clearCachedState,
@@ -37,11 +39,13 @@ import type {
   CategoryType,
   DebtType,
   Frequency,
+  PaymentProfile,
   Settings,
   SyncStatus,
   ThemeMode,
   Transaction,
   TxType,
+  Warranty,
 } from '../types';
 
 /* ------------------------------- Tipos de entrada ------------------------------- */
@@ -69,6 +73,30 @@ export interface TransactionInput {
   categoryId?: string;
   date: string;
   note?: string;
+  hasReceipt?: boolean;
+  warranty?: WarrantyInput | null;
+}
+
+export interface WarrantyInput {
+  product: string;
+  store?: string;
+  purchaseDate: string;
+  months: number;
+  expiresAt: string;
+  serialOrInvoice?: string;
+  amount?: number;
+  currency?: string;
+  notes?: string;
+  transactionId?: string;
+}
+
+export interface PaymentProfileInput {
+  label: string;
+  bank?: string;
+  documentId?: string;
+  phone?: string;
+  accountNumber?: string;
+  extraNote?: string;
 }
 
 export interface CategoryInput {
@@ -240,8 +268,15 @@ interface AppContextValue {
   setAccountArchived: (id: string, archived: boolean) => void;
 
   // Transacciones
-  saveTransaction: (input: TransactionInput, id?: string) => void;
+  saveTransaction: (input: TransactionInput, id?: string) => string;
   deleteTransaction: (id: string) => void;
+  setTransactionHasReceipt: (id: string, hasReceipt: boolean) => void;
+
+  // Garantías y datos de pago
+  saveWarranty: (input: WarrantyInput, id?: string) => string;
+  deleteWarranty: (id: string) => void;
+  savePaymentProfile: (input: PaymentProfileInput, id?: string) => string;
+  deletePaymentProfile: (id: string) => void;
 
   // Categorías
   saveCategory: (input: CategoryInput, id?: string) => void;
@@ -746,6 +781,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     pendingPushRef.current = null;
     pushErrorToastShownRef.current = false;
     clearCachedState(userId);
+    void clearAllReceipts();
     stateRef.current = null;
     setState(null);
     setSyncStatus(cloudEnabled ? 'idle' : 'disabled');
@@ -839,6 +875,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               c.usdRate = roundTo(rates.USDT, 6);
             }
           }
+          d.rateHistory = recordRateSnapshot(d.rateHistory, d.settings.currencies);
         });
         if (!opts?.silent) toast('Tasas actualizadas desde ve.dolarapi.com.', 'success');
         return true;
@@ -943,6 +980,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!c) return;
         Object.assign(c, patch);
         if (c.code === 'USD') c.usdRate = 1;
+        d.rateHistory = recordRateSnapshot(d.rateHistory, d.settings.currencies);
       });
       return true;
     },
@@ -1046,8 +1084,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   /* ------------------------------- Transacciones ------------------------------- */
 
   const saveTransaction = useCallback(
-    (input: TransactionInput, id?: string) => {
+    (input: TransactionInput, id?: string): string => {
+      const targetId = id ?? uid();
+      const now = new Date().toISOString();
       mutate((d) => {
+        if (!Array.isArray(d.warranties)) d.warranties = [];
         const base: Omit<Transaction, 'id' | 'createdAt'> = {
           type: input.type,
           amount: roundTo(input.amount, 2),
@@ -1061,25 +1102,100 @@ export function AppProvider({ children }: { children: ReactNode }) {
             input.type === 'transfer' ? roundTo(input.toAmount ?? input.amount, 2) : undefined,
           toCurrency: input.type === 'transfer' ? input.toCurrency : undefined,
         };
+
+        let warrantyId: string | undefined;
         if (id) {
           const existing = d.transactions.find((t) => t.id === id);
           if (existing) {
+            warrantyId = existing.warrantyId;
+            if (input.type === 'expense' && input.warranty) {
+              const existingWar = warrantyId
+                ? d.warranties.find((w) => w.id === warrantyId)
+                : undefined;
+              if (existingWar) {
+                Object.assign(existingWar, {
+                  product: input.warranty.product.trim(),
+                  store: input.warranty.store?.trim() || undefined,
+                  purchaseDate: input.warranty.purchaseDate,
+                  months: input.warranty.months,
+                  expiresAt: input.warranty.expiresAt,
+                  serialOrInvoice: input.warranty.serialOrInvoice?.trim() || undefined,
+                  amount: roundTo(input.amount, 2),
+                  currency: input.currency,
+                  notes: input.warranty.notes?.trim() || undefined,
+                  transactionId: existing.id,
+                });
+              } else {
+                warrantyId = uid();
+                d.warranties.push({
+                  id: warrantyId,
+                  product: input.warranty.product.trim(),
+                  store: input.warranty.store?.trim() || undefined,
+                  purchaseDate: input.warranty.purchaseDate,
+                  months: input.warranty.months,
+                  expiresAt: input.warranty.expiresAt,
+                  serialOrInvoice: input.warranty.serialOrInvoice?.trim() || undefined,
+                  amount: roundTo(input.amount, 2),
+                  currency: input.currency,
+                  notes: input.warranty.notes?.trim() || undefined,
+                  transactionId: existing.id,
+                  createdAt: now,
+                });
+              }
+            } else if (input.warranty === null && warrantyId) {
+              d.warranties = d.warranties.filter((w) => w.id !== warrantyId);
+              warrantyId = undefined;
+            }
+
             const preserved = {
               id: existing.id,
               createdAt: existing.createdAt,
               recurringId: existing.recurringId,
               debtId: existing.debtId,
               goalId: existing.goalId,
+              casheaPurchaseId: existing.casheaPurchaseId,
+              warrantyId,
+              hasReceipt: input.hasReceipt !== undefined ? input.hasReceipt : existing.hasReceipt,
             };
             Object.assign(existing, base, preserved);
           }
         } else {
+          if (input.type === 'expense' && input.warranty) {
+            warrantyId = uid();
+            d.warranties.push({
+              id: warrantyId,
+              product: input.warranty.product.trim(),
+              store: input.warranty.store?.trim() || undefined,
+              purchaseDate: input.warranty.purchaseDate,
+              months: input.warranty.months,
+              expiresAt: input.warranty.expiresAt,
+              serialOrInvoice: input.warranty.serialOrInvoice?.trim() || undefined,
+              amount: roundTo(input.amount, 2),
+              currency: input.currency,
+              notes: input.warranty.notes?.trim() || undefined,
+              transactionId: targetId,
+              createdAt: now,
+            });
+          }
           d.transactions.push({
             ...base,
-            id: uid(),
-            createdAt: new Date().toISOString(),
+            id: targetId,
+            createdAt: now,
+            warrantyId,
+            hasReceipt: input.hasReceipt,
           });
         }
+      });
+      return targetId;
+    },
+    [mutate],
+  );
+
+  const setTransactionHasReceipt = useCallback(
+    (id: string, hasReceipt: boolean) => {
+      mutate((d) => {
+        const tx = d.transactions.find((t) => t.id === id);
+        if (tx) tx.hasReceipt = hasReceipt;
       });
     },
     [mutate],
@@ -1087,8 +1203,97 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const deleteTransaction = useCallback(
     (id: string) => {
+      void deleteReceipt(id);
       mutate((d) => {
+        const target = d.transactions.find((t) => t.id === id);
+        if (target?.warrantyId && Array.isArray(d.warranties)) {
+          const w = d.warranties.find((item) => item.id === target.warrantyId);
+          if (w && w.transactionId === id) w.transactionId = undefined;
+        }
         d.transactions = d.transactions.filter((t) => t.id !== id);
+      });
+    },
+    [mutate],
+  );
+
+  /* ------------------------------- Garantías y datos de pago ------------------------------- */
+
+  const saveWarranty = useCallback(
+    (input: WarrantyInput, id?: string): string => {
+      const targetId = id ?? uid();
+      const now = new Date().toISOString();
+      mutate((d) => {
+        if (!Array.isArray(d.warranties)) d.warranties = [];
+        const clean: Omit<Warranty, 'id' | 'createdAt'> = {
+          product: input.product.trim(),
+          store: input.store?.trim() || undefined,
+          purchaseDate: input.purchaseDate,
+          months: input.months,
+          expiresAt: input.expiresAt,
+          serialOrInvoice: input.serialOrInvoice?.trim() || undefined,
+          amount: input.amount && input.amount > 0 ? roundTo(input.amount, 2) : undefined,
+          currency: input.currency || undefined,
+          notes: input.notes?.trim() || undefined,
+          transactionId: input.transactionId || undefined,
+        };
+        if (id) {
+          const existing = d.warranties.find((w) => w.id === id);
+          if (existing) Object.assign(existing, clean);
+        } else {
+          d.warranties.push({
+            ...clean,
+            id: targetId,
+            createdAt: now,
+          });
+        }
+      });
+      return targetId;
+    },
+    [mutate],
+  );
+
+  const deleteWarranty = useCallback(
+    (id: string) => {
+      mutate((d) => {
+        d.warranties = (d.warranties ?? []).filter((w) => w.id !== id);
+        for (const t of d.transactions) {
+          if (t.warrantyId === id) t.warrantyId = undefined;
+        }
+      });
+    },
+    [mutate],
+  );
+
+  const savePaymentProfile = useCallback(
+    (input: PaymentProfileInput, id?: string): string => {
+      const targetId = id ?? uid();
+      mutate((d) => {
+        if (!Array.isArray(d.settings.paymentProfiles)) d.settings.paymentProfiles = [];
+        const clean: PaymentProfile = {
+          id: targetId,
+          label: input.label.trim(),
+          bank: input.bank?.trim() || undefined,
+          documentId: input.documentId?.trim() || undefined,
+          phone: input.phone?.trim() || undefined,
+          accountNumber: input.accountNumber?.trim() || undefined,
+          extraNote: input.extraNote?.trim() || undefined,
+        };
+        if (id) {
+          const existing = d.settings.paymentProfiles.find((p) => p.id === id);
+          if (existing) Object.assign(existing, clean, { id: existing.id });
+        } else {
+          d.settings.paymentProfiles.push(clean);
+        }
+      });
+      return targetId;
+    },
+    [mutate],
+  );
+
+  const deletePaymentProfile = useCallback(
+    (id: string) => {
+      mutate((d) => {
+        d.settings.paymentProfiles = (d.settings.paymentProfiles ?? []).filter((p) => p.id !== id);
       });
     },
     [mutate],
@@ -1574,7 +1779,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const list = (current.shoppingLists ?? []).find((l) => l.id === listId);
       const acc = current.accounts.find((a) => a.id === accountId && !a.archived);
       if (!list || !acc) {
-        toast('Selecciona una cuenta válida para registrar el gasto.', 'error');
+        toast('Selecciona una cuenta válida para registrar el egreso.', 'error');
         return false;
       }
       const checkedItems = list.items.filter((i) => i.checked);
@@ -1584,7 +1789,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         2,
       );
       if (!(rawTotal > 0)) {
-        toast('Agrega precios mayores a cero para registrar el gasto.', 'error');
+        toast('Agrega precios mayores a cero para registrar el egreso.', 'error');
         return false;
       }
       const fromRate =
@@ -1610,7 +1815,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         });
       });
       toast(
-        `Gasto registrado (${formatMoney(converted > 0 ? converted : rawTotal, acc.currency, current.settings.currencies)}).`,
+        `Egreso registrado (${formatMoney(converted > 0 ? converted : rawTotal, acc.currency, current.settings.currencies)}).`,
         'success',
       );
       return true;
@@ -1872,6 +2077,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAccountArchived,
       saveTransaction,
       deleteTransaction,
+      setTransactionHasReceipt,
+      saveWarranty,
+      deleteWarranty,
+      savePaymentProfile,
+      deletePaymentProfile,
       saveCategory,
       deleteCategory,
       saveBudget,
@@ -1936,6 +2146,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAccountArchived,
       saveTransaction,
       deleteTransaction,
+      setTransactionHasReceipt,
+      saveWarranty,
+      deleteWarranty,
+      savePaymentProfile,
+      deletePaymentProfile,
       saveCategory,
       deleteCategory,
       saveBudget,

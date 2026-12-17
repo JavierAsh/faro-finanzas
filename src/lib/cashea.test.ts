@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CasheaData, Currency } from '../types';
 import {
   buildCasheaSchedule,
+  CASHEA_INITIAL_PERCENTS,
   casheaNextInstallment,
   casheaPurchaseFinanced,
   casheaPurchasePaidInstallments,
@@ -17,7 +18,8 @@ const currencies: Currency[] = [
 ];
 
 describe('cashea', () => {
-  it('genera cronograma quincenal exacto al centavo cada 14 días', () => {
+  it('incluye inicial 0% y genera cronograma quincenal exacto al centavo cada 14 días', () => {
+    expect([...CASHEA_INITIAL_PERCENTS]).toEqual([0, 40, 50, 60]);
     const schedule = buildCasheaSchedule(100, 40, 3, '2026-12-01');
     expect(schedule).toHaveLength(3);
     expect(schedule.map((i) => i.dueDate)).toEqual(['2026-12-15', '2026-12-29', '2027-01-12']);

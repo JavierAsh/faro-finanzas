@@ -100,7 +100,7 @@ export default function RecurringPage() {
       tone: 'bg-positive-soft text-positive',
     },
     {
-      label: 'Gastos',
+      label: 'Egresos',
       amount: summary.expense,
       icon: ArrowUpRight,
       tone: 'bg-danger-soft text-danger',
@@ -241,7 +241,7 @@ export default function RecurringPage() {
                         isIncome ? 'bg-positive-soft text-positive' : 'bg-danger-soft text-danger',
                       )}
                     >
-                      {isIncome ? 'Ingreso' : 'Gasto'}
+                      {isIncome ? 'Ingreso' : 'Egreso'}
                     </span>
                   </div>
                   <p className="mt-1 text-xs font-semibold text-muted">

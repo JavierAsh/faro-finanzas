@@ -137,7 +137,7 @@ export default function Transactions() {
       tone: 'bg-positive-soft text-positive',
     },
     {
-      label: 'Gastos',
+      label: 'Egresos',
       amount: totals.expense,
       icon: ArrowUpRight,
       tone: 'bg-danger-soft text-danger',
@@ -249,7 +249,7 @@ export default function Transactions() {
               className="grid grid-cols-2 gap-1 sm:flex xl:max-w-lg xl:shrink-0 [&>button]:h-9 [&>button]:min-w-0"
               options={[
                 { value: 'all', label: 'Todos' },
-                { value: 'expense', label: 'Gastos' },
+                { value: 'expense', label: 'Egresos' },
                 { value: 'income', label: 'Ingresos' },
                 { value: 'transfer', label: 'Transferencias' },
               ]}
@@ -333,7 +333,7 @@ export default function Transactions() {
           <EmptyState
             icon={<ReceiptText className="h-6 w-6" />}
             title="Aún no tienes movimientos"
-            description="Registra tu primer gasto, ingreso o transferencia para ver tu historial por día."
+            description="Registra tu primer egreso, ingreso o transferencia para ver tu historial por día."
           />
         ) : filtered.length === 0 ? (
           <EmptyState

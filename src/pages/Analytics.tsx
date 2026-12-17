@@ -12,12 +12,18 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { CategoryIcon } from '../components/AccountIcon';
-import { CashflowChart, CategoryDonut, NetWorthChart } from '../components/charts';
+import {
+  CashflowChart,
+  CategoryDonut,
+  NetWorthChart,
+  VesRateLineChart,
+} from '../components/charts';
 import { useShell } from '../components/layout/AppShell';
 import { Money } from '../components/Money';
 import { TransactionRow } from '../components/TransactionRow';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/Feedback';
+import { Select } from '../components/ui/Select';
 import {
   type CashflowPoint,
   type CategorySlice,
@@ -32,6 +38,7 @@ import {
   PERIOD_OPTIONS,
   type PeriodPreset,
   toBase,
+  vesEvolutionSeries,
 } from '../lib/finance';
 import { cn, formatPercent } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
@@ -172,6 +179,27 @@ export default function Analytics() {
   const nwCount = Math.max(6, Math.min(12, period.monthCount));
   const netWorthData = useMemo(() => netWorthSeries(state0, nwCount, now), [state0, nwCount, now]);
 
+  const rateCompareOptions = useMemo(
+    () => currencies.filter((c) => c.enabled && c.code !== 'VES'),
+    [currencies],
+  );
+  const [vesCompareCode, setVesCompareCode] = useState(() =>
+    rateCompareOptions.some((c) => c.code === 'USD')
+      ? 'USD'
+      : (rateCompareOptions[0]?.code ?? 'USD'),
+  );
+  const safeVesCompare = rateCompareOptions.some((c) => c.code === vesCompareCode)
+    ? vesCompareCode
+    : (rateCompareOptions[0]?.code ?? 'USD');
+  const hasVesAccounts = useMemo(
+    () => state0.accounts.some((a) => !a.archived && a.currency === 'VES'),
+    [state0.accounts],
+  );
+  const vesSeries = useMemo(
+    () => vesEvolutionSeries(state0, safeVesCompare, period.from, period.to, now),
+    [state0, safeVesCompare, period, now],
+  );
+
   const topExpenses = useMemo(
     () =>
       periodTransactions
@@ -191,7 +219,7 @@ export default function Analytics() {
         id: 'expenses',
         emoji: up ? 'trending-up' : 'trending-down',
         tone: up ? 'warn' : 'good',
-        text: `Tus gastos ${up ? 'subieron' : 'bajaron'} un ${formatPercent(Math.abs(expenseChange))} respecto al período anterior.`,
+        text: `Tus egresos ${up ? 'subieron' : 'bajaron'} un ${formatPercent(Math.abs(expenseChange))} respecto al período anterior.`,
       });
     }
     if (breakdown.length > 0) {
@@ -202,7 +230,7 @@ export default function Analytics() {
         tone: 'info',
         text: (
           <>
-            <strong>{top.category.name}</strong> fue tu mayor categoría de gasto con un{' '}
+            <strong>{top.category.name}</strong> fue tu mayor categoría de egreso con un{' '}
             {formatPercent(top.pct)} del total (<Money value={top.amount} currency={base} />
             ).
           </>
@@ -245,7 +273,7 @@ export default function Analytics() {
         tone: 'info',
         text: (
           <>
-            Tu mayor gasto individual fue en{' '}
+            Tu mayor egreso individual fue en{' '}
             <strong>«{describeTransaction(first.t, state0).title}»</strong> por{' '}
             <Money value={first.baseAmount} currency={base} /> el {formatDateShort(first.t.date)}.
           </>
@@ -267,7 +295,7 @@ export default function Analytics() {
       detail: <DeltaBadge value={incomeChange} upIsGood />,
     },
     {
-      label: 'Gastos',
+      label: 'Egresos',
       icon: TrendingDown,
       tone: 'bg-danger-soft text-danger',
       value: current.expense,
@@ -289,7 +317,7 @@ export default function Analytics() {
         ),
     },
     {
-      label: 'Gasto promedio diario',
+      label: 'Egreso promedio diario',
       icon: CalendarDays,
       tone: 'bg-surface-2 text-muted',
       value: avgDaily,
@@ -369,8 +397,8 @@ export default function Analytics() {
               <div>
                 <h2 className="text-base font-extrabold tracking-tight text-text">
                   {period.monthCount === 1
-                    ? 'Ingresos vs. gastos por semana'
-                    : 'Ingresos vs. gastos por mes'}
+                    ? 'Ingresos vs. egresos por semana'
+                    : 'Ingresos vs. egresos por mes'}
                 </h2>
                 <p className="mt-0.5 text-xs font-medium text-muted">
                   {period.label} · {formatDateShort(period.from)} – {formatDateShort(period.to)} ·{' '}
@@ -382,7 +410,7 @@ export default function Analytics() {
                   <span className="h-2.5 w-2.5 rounded-full bg-primary" /> Ingresos
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-outflow" /> Gastos
+                  <span className="h-2.5 w-2.5 rounded-full bg-outflow" /> Egresos
                 </span>
               </div>
             </div>
@@ -394,10 +422,10 @@ export default function Analytics() {
           <section className="card p-4 sm:p-5 xl:col-span-2">
             <div className="mb-1">
               <h2 className="text-base font-extrabold tracking-tight text-text">
-                Gastos por categoría
+                Egresos por categoría
               </h2>
               <p className="mt-0.5 text-xs font-medium text-muted">
-                {breakdown.length} categoría{breakdown.length === 1 ? '' : 's'} con gastos
+                {breakdown.length} categoría{breakdown.length === 1 ? '' : 's'} con egresos
               </p>
             </div>
             {breakdown.length > 0 ? (
@@ -434,7 +462,7 @@ export default function Analytics() {
             ) : (
               <EmptyState
                 icon={<PieChartIcon className="h-6 w-6" />}
-                title="Sin gastos"
+                title="Sin egresos"
                 description="En este período solo hay ingresos o transferencias."
                 className="py-10"
               />
@@ -443,7 +471,61 @@ export default function Analytics() {
         </div>
       )}
 
-      {/* Saldo total + mayores gastos */}
+      {/* Comparativa diaria de bolívares según la tasa elegida */}
+      <section className="card p-4 sm:p-5">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-extrabold tracking-tight text-text">
+              Evolución de tus bolívares vs. tasa
+            </h2>
+            <p className="mt-0.5 text-xs font-medium text-muted">
+              Compara cómo cambia tu dinero en Bs. frente a su valor en {safeVesCompare} a lo largo
+              de los días.
+            </p>
+          </div>
+          {rateCompareOptions.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-3 text-xs font-bold text-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-primary" /> Valor en {safeVesCompare}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber" /> Saldo en Bs.
+                </span>
+              </div>
+              <div className="w-32">
+                <Select
+                  aria-label="Tasa de comparación"
+                  value={safeVesCompare}
+                  onChange={setVesCompareCode}
+                  options={rateCompareOptions.map((c) => ({ value: c.code, label: c.code }))}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {hasVesAccounts && vesSeries.length > 0 ? (
+          <>
+            <VesRateLineChart
+              data={vesSeries}
+              targetCurrency={safeVesCompare}
+              currencies={currencies}
+            />
+            <p className="mt-2 text-[11.5px] font-medium text-faint">
+              Toca o pasa el cursor sobre los puntos para ver el saldo en Bs., el equivalente en{' '}
+              {safeVesCompare} y la tasa registrada de cada día.
+            </p>
+          </>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-border px-4 py-7 text-center text-xs font-semibold text-muted">
+            Agrega o activa una cuenta en bolívares (VES) para comparar su valor diario frente a{' '}
+            {safeVesCompare}.
+          </div>
+        )}
+      </section>
+
+      {/* Saldo total + mayores egresos */}
       <div className={cn('grid grid-cols-1 gap-5', hasTransactions && 'xl:grid-cols-5')}>
         <section
           className={cn('card flex flex-col gap-4 p-4 sm:p-5', hasTransactions && 'xl:col-span-3')}
@@ -465,10 +547,10 @@ export default function Analytics() {
           <section className="card p-4 sm:p-5 xl:col-span-2">
             <div className="mb-2">
               <h2 className="text-base font-extrabold tracking-tight text-text">
-                Mayores gastos del período
+                Mayores egresos del período
               </h2>
               <p className="mt-0.5 text-xs font-medium text-muted">
-                Selecciona un gasto para ver o editar el detalle
+                Selecciona un egreso para ver o editar el detalle
               </p>
             </div>
             {topExpenses.length > 0 ? (
@@ -479,7 +561,7 @@ export default function Analytics() {
               </div>
             ) : (
               <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-[12.5px] font-semibold text-muted">
-                No hay gastos registrados en este período.
+                No hay egresos registrados en este período.
               </p>
             )}
           </section>

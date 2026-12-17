@@ -20,12 +20,15 @@ import type {
   AppData,
   Budget,
   Category,
+  Currency,
   Debt,
   Frequency,
   Goal,
+  RateSnapshot,
   Recurring,
   Transaction,
   TxType,
+  Warranty,
 } from '../types';
 import { convert, formatMoney, getCurrency, roundTo, uid } from './utils';
 
@@ -330,7 +333,7 @@ export function describeTransaction(
   }
   const cat = data.categories.find((c) => c.id === t.categoryId);
   return {
-    title: t.note?.trim() || cat?.name || (t.type === 'income' ? 'Ingreso' : 'Gasto'),
+    title: t.note?.trim() || cat?.name || (t.type === 'income' ? 'Ingreso' : 'Egreso'),
     emoji: cat?.emoji ?? (t.type === 'income' ? 'plus-circle' : 'package'),
     color: cat?.color ?? '#94A3B8',
   };
@@ -488,6 +491,121 @@ export function netWorthSeries(data: AppData, count = 6, now = new Date()): NetW
   return points;
 }
 
+/* ------------------------------- Tasas históricas y Bs. ------------------------------- */
+
+export function recordRateSnapshot(
+  history: RateSnapshot[] | undefined,
+  currencies: Currency[],
+  dateISO = todayISO(),
+): RateSnapshot[] {
+  const rates: Record<string, number> = { USD: 1 };
+  for (const c of currencies) {
+    if (c.enabled && c.usdRate > 0) rates[c.code] = roundTo(c.usdRate, 6);
+  }
+  const map = new Map<string, Record<string, number>>();
+  for (const item of history ?? []) {
+    if (item?.date && item.rates) map.set(item.date, { ...item.rates });
+  }
+  map.set(dateISO, rates);
+  return Array.from(map.entries())
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .slice(-365)
+    .map(([date, snapRates]) => ({ date, rates: snapRates }));
+}
+
+export function rateOnDate(data: AppData, targetCode: string, dateISO: string): number {
+  const history = (data.rateHistory ?? [])
+    .slice()
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+
+  let matched: RateSnapshot | undefined;
+  for (const snap of history) {
+    if (snap.date <= dateISO) matched = snap;
+    else break;
+  }
+
+  if (matched) {
+    const vesRate = matched.rates.VES;
+    const targetRate = targetCode === 'USD' ? 1 : matched.rates[targetCode];
+    if (vesRate && vesRate > 0 && targetRate && targetRate > 0) {
+      return roundTo(vesRate / targetRate, 4);
+    }
+  }
+
+  return roundTo(convert(1, targetCode, 'VES', data.settings.currencies), 4);
+}
+
+export interface VesEvolutionPoint {
+  date: string;
+  label: string;
+  vesBalance: number;
+  convertedValue: number;
+  rate: number;
+}
+
+export function vesEvolutionSeries(
+  data: AppData,
+  targetCurrencyCode: string,
+  fromISO: string,
+  toISOStr: string,
+  now = new Date(),
+): VesEvolutionPoint[] {
+  const todayStr = toISO(now);
+  const effectiveTo = toISOStr < todayStr ? toISOStr : todayStr;
+  const start = parseDateSafe(fromISO) ?? now;
+  const end = parseDateSafe(effectiveTo) ?? now;
+  if (end < start) return [];
+
+  const totalDays = Math.max(0, differenceInCalendarDays(end, start));
+  const maxPoints = 32;
+  const dates: string[] = [];
+
+  if (totalDays <= maxPoints) {
+    for (let i = 0; i <= totalDays; i++) {
+      dates.push(toISO(addDays(start, i)));
+    }
+  } else {
+    for (let i = 0; i < maxPoints - 1; i++) {
+      const offset = Math.round((i / (maxPoints - 1)) * totalDays);
+      const iso = toISO(addDays(start, offset));
+      if (dates[dates.length - 1] !== iso) dates.push(iso);
+    }
+    if (dates[dates.length - 1] !== effectiveTo) dates.push(effectiveTo);
+  }
+
+  const vesAccounts = data.accounts.filter((a) => !a.archived && a.currency === 'VES');
+
+  return dates.map((date) => {
+    let vesBalance = 0;
+    for (const acc of vesAccounts) {
+      vesBalance += balanceAtDate(acc, data.transactions, date);
+    }
+    vesBalance = roundTo(vesBalance, 2);
+    const rate = rateOnDate(data, targetCurrencyCode, date);
+    const convertedValue = rate > 0 ? roundTo(vesBalance / rate, 2) : 0;
+    const d = parseDateSafe(date);
+    const label = d ? format(d, 'd MMM', { locale: es }).replace('.', '') : date;
+    return {
+      date,
+      label,
+      vesBalance,
+      convertedValue,
+      rate: roundTo(rate, 2),
+    };
+  });
+}
+
+/* ------------------------------- Garantías ------------------------------- */
+
+export function computeWarrantyExpiry(purchaseDate: string, months: number): string {
+  const d = parseDateSafe(purchaseDate) ?? new Date();
+  return toISO(addMonths(d, Math.max(1, Math.round(months))));
+}
+
+export function warrantyDaysRemaining(warranty: Warranty, now = new Date()): number {
+  return daysUntil(warranty.expiresAt, now);
+}
+
 /* ------------------------------- Recurrentes ------------------------------- */
 
 export function processRecurring(
@@ -605,6 +723,24 @@ export function alertsFor(data: AppData, now = new Date()): AlertItem[] {
     });
   }
 
+  // Garantías por vencer o recién vencidas
+  for (const w of data.warranties ?? []) {
+    const diff = daysUntil(w.expiresAt, now);
+    if (diff > 15 || diff < -7) continue;
+    alerts.push({
+      id: `warranty-${w.id}`,
+      tone: diff < 0 ? 'danger' : 'warning',
+      title: diff < 0 ? `Garantía vencida: ${w.product}` : `Garantía por vencer: ${w.product}`,
+      subtitle:
+        diff < 0
+          ? `Venció hace ${Math.abs(diff)} día${Math.abs(diff) === 1 ? '' : 's'}${w.store ? ` · ${w.store}` : ''}`
+          : diff === 0
+            ? `Vence hoy${w.store ? ` · ${w.store}` : ''}`
+            : `Vence en ${diff} día${diff === 1 ? '' : 's'}${w.store ? ` · ${w.store}` : ''}`,
+      to: '/warranties',
+    });
+  }
+
   // Presupuestos al límite
   for (const b of data.budgets) {
     const cat = data.categories.find((c) => c.id === b.categoryId);
@@ -635,7 +771,7 @@ export function alertsFor(data: AppData, now = new Date()): AlertItem[] {
 
 export function txLabel(type: TxType): string {
   if (type === 'income') return 'Ingreso';
-  if (type === 'expense') return 'Gasto';
+  if (type === 'expense') return 'Egreso';
   return 'Transferencia';
 }
 

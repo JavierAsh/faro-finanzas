@@ -21,11 +21,16 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'added',
         items: [
-          'Módulo dedicado de Cashea (/cashea) con línea de compra y nivel, cálculo automático de inicial (40 %, 50 %, 60 % o libre), cronograma quincenal cada 14 días, calendario de cuotas, recordatorios y pago desde cuentas con conversión.',
-          'Dictado por voz en español para anotar gastos, ingresos y transferencias desde la barra superior (tecla V), el formulario de movimientos o la Lista de compras, con conversión automática cuando hablas en dólares sobre una cuenta en bolívares.',
-          'Guía rápida de bienvenida al entrar a Marea, consejos rápidos en cada sección (botón ?) y Manual completo con buscador (/guide).',
+          'Módulo dedicado de Cashea (/cashea) con logotipo oficial adaptado, inicial desde 0 % (0 %, 40 %, 50 %, 60 % o libre), línea y nivel, cronograma cada 14 días, calendario de cuotas, recordatorios y visibilidad opcional en la barra lateral.',
+          'Calculadora de conversión opcional en Inicio con perfiles de Pago Móvil, banco o billetera desde Ajustes para copiar o compartir el monto y tus datos al instante.',
+          'Selector desplegable en la barra superior para elegir qué par de monedas/tasa mostrar en la fila principal.',
+          'Gráfica de líneas en Analíticas que compara diariamente tu saldo en bolívares frente a la tasa elegida (USD, EUR, USDT) según el historial de tasas.',
+          'Gestión de garantías de productos (/warranties) vinculable al crear un egreso, con alertas de vencimiento 15 días antes.',
+          'Comprobantes de pago locales (capturas o fotos comprimidas en el navegador con IndexedDB, $0 de costo en nube) al crear o editar movimientos.',
+          'Dictado por voz en español para anotar egresos, ingresos y transferencias desde la barra superior (tecla V), el formulario de movimientos o la Lista de compras, con conversión automática cuando hablas en dólares sobre una cuenta en bolívares.',
+          'Recorrido interactivo en tarjetas estilo Rial al entrar por primera vez a Inicio y a cada sección, repetible en cualquier momento desde el botón (?) y el Manual completo (/guide).',
           'Cuentas nacionales e internacionales con logos adaptados para 30 bancos y billeteras de Venezuela, 12 plataformas internacionales, efectivo y color personalizable.',
-          'Listas de compras estilo Rial con cantidades, unidades, precios, presupuesto opcional, totales en Bs./USD y registro directo del carrito como gasto.',
+          'Listas de compras estilo Rial con cantidades, unidades, precios, presupuesto opcional, totales en Bs./USD y registro directo del carrito como egreso.',
           'Logotipo por dominio web en pagos recurrentes (por ejemplo netflix.com, spotify.com o cantv.com.ve) con respaldo del icono de categoría.',
           'Más de 130 iconos vectoriales categorizados y 10 nuevas categorías predeterminadas (mascotas, gym, farmacia, educación, viajes, regalos, café, streaming, intereses y reembolsos).',
           'Selector desplegable y calendario personalizados integrados al tema claro y oscuro de Marea.',
@@ -35,6 +40,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'changed',
         items: [
+          'Se unifica el término «Egreso» en la creación, filtros, dictado por voz y resúmenes de salida de dinero.',
           'Barra lateral reorganizada por grupos claros (Principal, Control y metas, Configuración y Ayuda), insignia de cuotas próximas en Cashea y modo compacto contraíble en escritorio.',
           'Las cuentas internacionales usan USD por defecto (con opción de USDT o EUR) y las nacionales usan bolívares.',
           'El logotipo de Marea sobre paneles azules ahora se integra sin caja ni borde exterior.',
@@ -44,6 +50,8 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'fixed',
         items: [
+          'Los botones de porcentaje de inicial en Cashea (0 %, 40 %, 50 %, 60 %) ya responden aunque el monto total aún esté en blanco, y la barra lateral dejó de renderizar un botón deshabilitado en modo local.',
+          'El botón (?) de la barra superior y «Iniciar recorrido» ahora abren el recorrido en tarjetas en cualquier ruta, incluido Inicio.',
           'Actualización automática inmediata cuando la tasa USDT seguía en 1,00 junto con respaldo dual en ve.dolarapi.com.',
           'Barra superior e inferior opacas sin difuminado bajo la barra de estado en iPhone/iOS PWA.',
           'Cierre automático de la hoja "Más" al navegar entre rutas y mejor ajuste de filtros en pantallas pequeñas.',

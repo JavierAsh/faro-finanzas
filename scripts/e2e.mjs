@@ -66,9 +66,23 @@ const toastText = async () => {
   return (await el.innerText()).trim();
 };
 
-const go = async (path) => {
+const dismissTourIfOpen = async () => {
+  await page.waitForTimeout(180);
+  const dialog = page.locator('dialog[open]');
+  if ((await dialog.count()) === 0) return false;
+  const omit = dialog.getByRole('button', { name: 'Omitir', exact: true });
+  if (await omit.isVisible().catch(() => false)) {
+    await omit.click();
+    await dialog.waitFor({ state: 'hidden' });
+    return true;
+  }
+  return false;
+};
+
+const go = async (path, { dismissTour = true } = {}) => {
   await page.goto(`${BASE_URL}${path}`, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(350);
+  if (dismissTour) await dismissTourIfOpen();
 };
 
 const pickOption = async (container, label, optionText) => {
@@ -107,6 +121,15 @@ await step('Onboarding desde cero', async () => {
   await page.getByPlaceholder('Tu nombre (opcional)').fill('Ana');
   await page.getByRole('button', { name: 'Empezar desde cero' }).click();
   await page.waitForURL(`${BASE_URL}/`);
+  // Primera visita a Inicio abre automáticamente el recorrido en tarjetas estilo Rial
+  const welcomeModal = page.locator('dialog[open]');
+  await welcomeModal.waitFor();
+  assert.match(await welcomeModal.innerText(), /Tarjeta 1 de 5/);
+  await welcomeModal.getByRole('button', { name: 'Siguiente' }).click();
+  assert.match(await welcomeModal.innerText(), /Tarjeta 2 de 5/);
+  await welcomeModal.getByRole('button', { name: 'Omitir', exact: true }).click();
+  await welcomeModal.waitFor({ state: 'hidden' });
+
   await page.reload({ waitUntil: 'networkidle' });
   await page.getByText('Empieza en 3 pasos').waitFor();
   await page.screenshot({ fullPage: true, path: `${outDir}/20-empty-dashboard.png` });
@@ -169,15 +192,18 @@ await step('Crear cuentas', async () => {
   await page.screenshot({ fullPage: true, path: `${outDir}/21-accounts-new.png` });
 });
 
-await step('Crear gasto, ingreso y transferencia', async () => {
-  // Gasto
+await step('Crear egreso, garantía, ingreso y transferencia', async () => {
+  // Egreso (con opción de garantía de producto)
   await page.getByRole('button', { name: 'Nuevo movimiento' }).click();
   const txDialog1 = page.getByRole('dialog');
+  assert.match(await txDialog1.innerText(), /Egreso/);
   await page.getByLabel('Monto', { exact: true }).fill('12,50');
   await pickOption(txDialog1, /^Cuenta$/, /Banesco/);
   await page.getByRole('button', { name: /Alimentación/ }).click();
   await page.getByPlaceholder('Ej. Mercado semanal').fill('Almuerzo');
-  await page.getByRole('button', { name: 'Guardar movimiento' }).click();
+  await txDialog1.getByRole('switch', { name: /Gestionar garantía de producto/ }).click();
+  await txDialog1.getByPlaceholder('Nombre de la tienda').fill('Bodegón Central');
+  await txDialog1.getByRole('button', { name: 'Guardar movimiento' }).click();
   assert.match(await toastText(), /Movimiento registrado/);
   await page.waitForTimeout(350);
 
@@ -220,7 +246,7 @@ await step('Verificar saldos y movimientos', async () => {
 });
 
 await step('Filtros y edición de movimiento', async () => {
-  await page.getByRole('tab', { name: 'Gastos' }).click();
+  await page.getByRole('tab', { name: 'Egresos' }).click();
   assert.match(await page.locator('main').innerText(), /Almuerzo/);
   assert.doesNotMatch(await page.locator('main').innerText(), /Sueldo mensual/);
   await page.getByPlaceholder('Buscar por nota, categoría o cuenta…').fill('almuerzo');
@@ -373,7 +399,8 @@ await step('Categorías: crear y eliminar con reasignación', async () => {
 
 await step('Ajustes: tasa, moneda base y tema oscuro', async () => {
   await page.getByRole('link', { name: 'Ajustes' }).click();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(350);
+  await dismissTourIfOpen();
 
   // Actualizar tasas BCV (requiere red)
   const rateResp = page
@@ -445,6 +472,7 @@ await step('Ocultar saldos en listas, resúmenes, gráficos y avisos', async () 
     '/analytics',
     '/accounts',
     '/cashea',
+    '/warranties',
     '/budgets',
     '/goals',
     '/debts',
@@ -475,8 +503,9 @@ await step('Navegación móvil y gráficos de doce meses', async () => {
     .getByRole('dialog')
     .getByRole('link', { name: /Analíticas/ })
     .click();
+  await dismissTourIfOpen();
   await page.getByRole('button', { name: 'Últimos 12 meses' }).click();
-  const chart = page.getByRole('group', { name: 'Ingresos y gastos' });
+  const chart = page.getByRole('group', { name: 'Ingresos y egresos' });
   const bars = chart.getByRole('button');
   await bars.last().focus();
   assert.equal(await bars.count(), 12);
@@ -490,7 +519,7 @@ await step('Navegación móvil y gráficos de doce meses', async () => {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
   await page.getByRole('button', { name: 'Nuevo movimiento' }).click();
   const dialog = page.getByRole('dialog');
-  const expense = dialog.getByRole('tab', { name: 'Gasto' });
+  const expense = dialog.getByRole('tab', { name: 'Egreso' });
   await expense.focus();
   await page.keyboard.press('ArrowRight');
   assert.equal(
@@ -524,8 +553,8 @@ await step('Lista de compras (Rial), Novedades y Soporte', async () => {
   await page.screenshot({ fullPage: true, path: `${outDir}/27-shopping-list.png` });
 
   await page.getByRole('button', { name: /Registrar compra/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Registrar gasto' }).click();
-  assert.match(await toastText(), /Gasto registrado/);
+  await page.getByRole('dialog').getByRole('button', { name: 'Registrar egreso' }).click();
+  assert.match(await toastText(), /Egreso registrado/);
 
   await go('/changelog');
   assert.match(await page.locator('main').innerText(), /Historial de novedades/);
@@ -537,21 +566,77 @@ await step('Lista de compras (Rial), Novedades y Soporte', async () => {
   assert.match(await page.locator('main').innerText(), /Resumen técnico/);
 });
 
-await step('Barra lateral colapsable y guías por sección', async () => {
-  await go('/');
-  const welcomeGuide = page.getByRole('region', { name: 'Guía rápida de bienvenida' });
-  await welcomeGuide.waitFor();
-  await welcomeGuide.getByRole('button', { name: 'Siguiente' }).click();
-  assert.match(await welcomeGuide.innerText(), /Paso 2 de 5/i);
-  await welcomeGuide.getByRole('button', { name: 'Cerrar guía de bienvenida' }).click();
-  await welcomeGuide.waitFor({ state: 'hidden' });
+await step('Tasa desplegable, calculadora de cobro, garantías y analítica Bs.', async () => {
+  // Garantías creadas desde egreso
+  await go('/warranties');
+  const warrantiesBody = await page.locator('main').innerText();
+  assert.match(warrantiesBody, /Almuerzo/);
+  assert.match(warrantiesBody, /Bodegón Central/);
 
-  const sectionGuide = page.getByRole('complementary', { name: 'Cómo usar Inicio' });
-  await sectionGuide.waitFor();
-  await sectionGuide.getByRole('button', { name: 'Ocultar Cómo usar Inicio' }).click();
-  await sectionGuide.waitFor({ state: 'hidden' });
-  await page.getByRole('button', { name: 'Guía de esta sección' }).click();
-  await sectionGuide.waitFor();
+  // Analíticas: gráfica comparativa de bolívares según la tasa elegida
+  await go('/analytics');
+  assert.match(await page.locator('main').innerText(), /Evolución de tus bolívares vs\. tasa/);
+  await pickOption(page.locator('main'), 'Tasa de comparación', 'EUR');
+  assert.match(await page.locator('main').innerText(), /Valor en EUR/);
+  await page.screenshot({ fullPage: true, path: `${outDir}/27b-analytics-ves.png` });
+
+  // Datos de pago en Ajustes + Calculadora en Inicio + Selector desplegable de tasa superior
+  await go('/settings');
+  await page.getByRole('button', { name: 'Agregar método' }).click();
+  await page.getByPlaceholder('Ej. Pago Móvil Banesco').fill('Pago Móvil Prueba');
+  await page.getByPlaceholder('Ej. Banesco, Zelle, Binance Pay').fill('Banesco');
+  await page.getByPlaceholder('Ej. V-12345678').fill('V-12345678');
+  await page.getByPlaceholder('Ej. 0414-0000000').fill('0414-0001122');
+  await page.getByRole('button', { name: 'Guardar método' }).click();
+  assert.match(await toastText(), /Datos de pago guardados/);
+
+  await go('/');
+  const rateMenuBtn = page.getByRole('button', { name: /Conversión visible:/ });
+  await rateMenuBtn.click();
+  await page.getByRole('button', { name: /1 EUR → Bs\./ }).click();
+  assert.match(await page.locator('header').innerText(), /1 EUR =/);
+
+  const calc = page.getByRole('region', { name: 'Calculadora de conversión y cobro rápido' });
+  await calc.getByLabel(/Monto \(/).fill('10');
+  assert.match(await calc.innerText(), /Pago Móvil Prueba/);
+  await page.context().grantPermissions(['clipboard-write']);
+  await calc.getByRole('button', { name: 'Copiar', exact: true }).click();
+  assert.match(await toastText(), /Monto y datos de pago copiados/);
+  await page.screenshot({ fullPage: true, path: `${outDir}/27c-dashboard-calculator.png` });
+});
+
+await step('Barra lateral colapsable y recorrido en tarjetas (? y cambio de sección)', async () => {
+  await go('/guide');
+  await page.getByRole('button', { name: 'Restaurar recorridos' }).click();
+  assert.match(await toastText(), /Recorridos reactivados/);
+
+  // Al entrar al inicio por primera vez tras restaurar, abre tarjetas de bienvenida
+  await go('/', { dismissTour: false });
+  let tourModal = page.locator('dialog[open]');
+  await tourModal.waitFor();
+  assert.match(await tourModal.innerText(), /Recorrido de bienvenida/);
+  await tourModal.getByRole('button', { name: 'Siguiente' }).click();
+  assert.match(await tourModal.innerText(), /Tarjeta 2 de 5/);
+  await tourModal.getByRole('button', { name: 'Omitir', exact: true }).click();
+  await tourModal.waitFor({ state: 'hidden' });
+
+  // Al entrar a una sección nueva, abre su recorrido de tarjetas automáticamente
+  await go('/analytics', { dismissTour: false });
+  tourModal = page.locator('dialog[open]');
+  await tourModal.waitFor();
+  assert.match(await tourModal.innerText(), /Recorrido · Analíticas/);
+  await page.screenshot({ fullPage: false, path: `${outDir}/29b-tour-cards.png` });
+  await tourModal.getByRole('button', { name: 'Siguiente' }).click();
+  await tourModal.getByRole('button', { name: 'Siguiente' }).click();
+  await tourModal.getByRole('button', { name: 'Entendido', exact: true }).click();
+  await tourModal.waitFor({ state: 'hidden' });
+
+  // Al tocar (?) en la barra superior vuelve a lanzar el recorrido
+  await page.getByRole('button', { name: 'Abrir recorrido de esta sección' }).click();
+  await tourModal.waitFor();
+  assert.match(await tourModal.innerText(), /Recorrido · Analíticas/);
+  await tourModal.getByRole('button', { name: 'Omitir', exact: true }).click();
+  await tourModal.waitFor({ state: 'hidden' });
 
   const collapseBtn = page.getByRole('button', { name: 'Contraer barra lateral' });
   await collapseBtn.click();
@@ -570,7 +655,7 @@ await step('Barra lateral colapsable y guías por sección', async () => {
   );
 });
 
-await step('Dictado por voz: interpretar frase y guardar gasto', async () => {
+await step('Dictado por voz: interpretar frase y guardar egreso', async () => {
   await page.getByRole('button', { name: 'Dictar', exact: true }).click();
   const voiceDialog = page.getByRole('dialog');
   await voiceDialog.getByLabel('Frase detectada').fill('Gasté 10 dólares en taxi con Banesco');
@@ -582,21 +667,50 @@ await step('Dictado por voz: interpretar frase y guardar gasto', async () => {
   assert.match(await page.locator('main').innerText(), /Taxi/);
 });
 
-await step('Cashea: línea, compra, calendario y pago de cuota', async () => {
+await step('Cashea: logo, 0%, opcional en barra lateral, compra y pago de cuota', async () => {
   await go('/cashea');
   await page.getByRole('button', { name: 'Configurar línea' }).click();
   const settingsDialog = page.getByRole('dialog');
   await settingsDialog.getByRole('button', { name: 'Nivel 3' }).click();
   await settingsDialog.getByLabel('Línea total asignada').fill('300');
+  // Verificar opción de mostrar u ocultar Cashea en barra lateral
+  const sidebarSwitch = settingsDialog.getByRole('switch', {
+    name: /Mostrar Cashea en la barra lateral/,
+  });
+  await sidebarSwitch.click();
   await settingsDialog.getByRole('button', { name: 'Guardar línea' }).click();
   assert.match(await toastText(), /Configuración de Cashea guardada/);
+  assert.equal(
+    await page
+      .locator('aside')
+      .getByRole('link', { name: /Cashea/ })
+      .count(),
+    0,
+  );
+
+  await page.getByRole('button', { name: 'Ajustar línea' }).click();
+  const settingsDialog2 = page.getByRole('dialog');
+  await settingsDialog2.getByRole('switch', { name: /Mostrar Cashea en la barra lateral/ }).click();
+  await settingsDialog2.getByRole('button', { name: 'Guardar línea' }).click();
+  await page.waitForTimeout(250);
+  assert.equal(
+    await page
+      .locator('aside')
+      .getByRole('link', { name: /Cashea/ })
+      .count(),
+    1,
+  );
 
   await page.getByRole('button', { name: 'Nueva compra' }).click();
   const purchaseDialog = page.getByRole('dialog');
-  await purchaseDialog.getByRole('button', { name: 'Farmatodo' }).click();
+  // Sin tiendas sugeridas; admite escribir tienda libre y usar botón 0% inicial
+  assert.equal(await purchaseDialog.getByRole('button', { name: 'Farmatodo' }).count(), 0);
+  await purchaseDialog.getByRole('button', { name: '0%', exact: true }).click();
+  await purchaseDialog.getByPlaceholder('Ej. Nombre de la tienda').fill('Farmatodo');
   await purchaseDialog.getByPlaceholder('Ej. Zapatos, mercado, audífonos…').fill('Vitaminas');
   await purchaseDialog.getByLabel('Monto total de la compra').fill('100');
-  await purchaseDialog.getByRole('button', { name: '40%' }).click();
+  assert.match(await purchaseDialog.innerText(), /\$100,00/);
+  await purchaseDialog.getByRole('button', { name: '40%', exact: true }).click();
   await purchaseDialog.getByRole('button', { name: 'Registrar compra' }).click();
   assert.match(await toastText(), /Compra de Cashea registrada/);
   await page.waitForTimeout(400);
@@ -627,19 +741,20 @@ await step('Manual de uso (/guide): búsqueda y recorrido', async () => {
   assert.match(await page.locator('main').innerText(), /Manual de uso de Marea/);
   await page.getByLabel('Buscar en el manual').fill('cashea');
   const filtered = await page.locator('main').innerText();
-  assert.match(filtered, /Cómo controlar tus pagos en Cashea/);
-  assert.doesNotMatch(filtered, /Cómo usar Metas/);
+  assert.match(filtered, /Registra tus compras a cuotas cada 14 días/);
+  assert.doesNotMatch(filtered, /Ir a Metas/);
   await page.getByRole('button', { name: 'Limpiar búsqueda' }).click();
   await page.screenshot({ fullPage: true, path: `${outDir}/29-guide.png` });
   await page.getByRole('button', { name: 'Iniciar recorrido' }).click();
-  const welcomeGuide = page.getByRole('region', { name: 'Guía rápida de bienvenida' });
+  const welcomeGuide = page.locator('dialog[open]');
   await welcomeGuide.waitFor();
-  await welcomeGuide.getByRole('button', { name: 'Cerrar guía de bienvenida' }).click();
+  assert.match(await welcomeGuide.innerText(), /Recorrido de bienvenida/);
+  await welcomeGuide.getByRole('button', { name: 'Omitir', exact: true }).click();
 });
 
 await step('Importar respaldo tras borrar todo', async () => {
   await page.getByRole('link', { name: 'Ajustes', exact: true }).click();
-  await page.waitForTimeout(300);
+  await dismissTourIfOpen();
   await page.getByRole('button', { name: /Borrar todos mis datos/ }).click();
   await page.getByRole('button', { name: 'Sí, borrar todo' }).click();
   await page.waitForTimeout(700);
@@ -648,7 +763,9 @@ await step('Importar respaldo tras borrar todo', async () => {
   // Volver a crear un estado mínimo para poder importar desde Ajustes
   await page.getByRole('button', { name: 'Empezar desde cero' }).click();
   await page.waitForTimeout(500);
+  await dismissTourIfOpen();
   await page.getByRole('link', { name: 'Ajustes' }).click();
+  await dismissTourIfOpen();
   await page.waitForTimeout(300);
   const chooserPromise = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: /Importar respaldo/ }).click();

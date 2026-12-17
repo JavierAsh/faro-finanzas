@@ -340,7 +340,7 @@ function CheckoutShoppingModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Registrar compra como gasto"
+      title="Registrar compra como egreso"
       subtitle={`${onlyChecked ? 'Productos en el carrito' : 'Todos los productos'} (${itemCount})`}
       size="sm"
       footer={
@@ -361,7 +361,7 @@ function CheckoutShoppingModal({
               Cancelar
             </Button>
             <Button className="h-11 flex-1" onClick={confirm}>
-              Registrar gasto
+              Registrar egreso
             </Button>
           </div>
         )
@@ -369,7 +369,7 @@ function CheckoutShoppingModal({
     >
       {activeAccounts.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-border bg-surface-2 p-5 text-center text-sm font-medium text-muted">
-          Necesitas al menos una cuenta activa para registrar el gasto.
+          Necesitas al menos una cuenta activa para registrar el egreso.
         </p>
       ) : (
         <div className="space-y-4">
@@ -603,7 +603,7 @@ export default function ShoppingListPage() {
           <EmptyState
             icon={<ShoppingCart className="size-7" />}
             title="Sin listas de compras"
-            description="Arma tu lista del mercado estilo Rial, controla el monto en vivo en divisas o bolívares y registra el gasto con un toque."
+            description="Arma tu lista del mercado estilo Rial, controla el monto en vivo en divisas o bolívares y registra el egreso con un toque."
             action={
               <Button onClick={openNewList}>
                 <Plus className="h-4 w-4" aria-hidden="true" /> Crear primera lista

@@ -52,7 +52,7 @@ export default function Categories() {
           onChange={setTab}
           className="sm:max-w-xs"
           options={[
-            { value: 'expense', label: 'Gastos' },
+            { value: 'expense', label: 'Egresos' },
             { value: 'income', label: 'Ingresos' },
           ]}
         />
@@ -63,7 +63,7 @@ export default function Categories() {
       </div>
 
       <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-text">
-        Categorías de {tab === 'expense' ? 'gastos' : 'ingresos'}
+        Categorías de {tab === 'expense' ? 'egresos' : 'ingresos'}
         <span className="rounded-lg bg-primary-soft px-2 py-1 text-xs font-bold text-primary">
           {list.length}
         </span>

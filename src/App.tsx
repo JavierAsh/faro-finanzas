@@ -18,6 +18,7 @@ const Budgets = lazy(() => import('./pages/Budgets'));
 const Goals = lazy(() => import('./pages/Goals'));
 const Debts = lazy(() => import('./pages/Debts'));
 const CasheaPage = lazy(() => import('./pages/Cashea'));
+const WarrantiesPage = lazy(() => import('./pages/Warranties'));
 const Analytics = lazy(() => import('./pages/Analytics'));
 const RecurringPage = lazy(() => import('./pages/Recurring'));
 const ShoppingListPage = lazy(() => import('./pages/ShoppingList'));
@@ -151,6 +152,7 @@ function AppRoutes() {
           <Route path="goals" element={<Goals />} />
           <Route path="debts" element={<Debts />} />
           <Route path="cashea" element={<CasheaPage />} />
+          <Route path="warranties" element={<WarrantiesPage />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="recurring" element={<RecurringPage />} />
           <Route path="shopping" element={<ShoppingListPage />} />

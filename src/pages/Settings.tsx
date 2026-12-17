@@ -5,11 +5,13 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Pencil,
   Plus,
   RefreshCw,
   Sun,
   Trash2,
   Upload,
+  WalletCards,
 } from 'lucide-react';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -32,7 +34,7 @@ import {
 } from '../lib/utils';
 import { APP_CHANNEL_LABEL, APP_VERSION } from '../lib/version';
 import { useApp } from '../store/AppProvider';
-import type { Currency, ThemeMode } from '../types';
+import type { Currency, PaymentProfile, ThemeMode } from '../types';
 
 /* ------------------------------- Fila de moneda ------------------------------- */
 
@@ -194,6 +196,8 @@ export default function Settings() {
     importState,
     loadDemo,
     resetAll,
+    savePaymentProfile,
+    deletePaymentProfile,
     toast,
   } = useApp();
 
@@ -212,6 +216,14 @@ export default function Settings() {
   const [pendingImport, setPendingImport] = useState<{ data: unknown; fileName: string } | null>(
     null,
   );
+  const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
+  const [showPaymentForm, setShowPaymentForm] = useState(false);
+  const [payLabel, setPayLabel] = useState('');
+  const [payBank, setPayBank] = useState('');
+  const [payDoc, setPayDoc] = useState('');
+  const [payPhone, setPayPhone] = useState('');
+  const [payAccount, setPayAccount] = useState('');
+  const [payNote, setPayNote] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -221,6 +233,39 @@ export default function Settings() {
   const base = state0.settings.baseCurrency;
   const currencies = state0.settings.currencies;
   const enabledCurrencies = currencies.filter((c) => c.enabled);
+  const paymentProfiles = state0.settings.paymentProfiles ?? [];
+
+  const openPaymentForm = (profile?: PaymentProfile) => {
+    setEditingPaymentId(profile?.id ?? null);
+    setPayLabel(profile?.label ?? '');
+    setPayBank(profile?.bank ?? '');
+    setPayDoc(profile?.documentId ?? '');
+    setPayPhone(profile?.phone ?? '');
+    setPayAccount(profile?.accountNumber ?? '');
+    setPayNote(profile?.extraNote ?? '');
+    setShowPaymentForm(true);
+  };
+
+  const handleSavePaymentProfile = () => {
+    if (!payLabel.trim()) {
+      toast('Escribe un nombre para este método de pago (ej. Pago Móvil Banesco).', 'error');
+      return;
+    }
+    savePaymentProfile(
+      {
+        label: payLabel,
+        bank: payBank,
+        documentId: payDoc,
+        phone: payPhone,
+        accountNumber: payAccount,
+        extraNote: payNote,
+      },
+      editingPaymentId ?? undefined,
+    );
+    toast(editingPaymentId ? 'Datos de pago actualizados.' : 'Datos de pago guardados.', 'success');
+    setShowPaymentForm(false);
+    setEditingPaymentId(null);
+  };
 
   const handleSaveProfile = () => {
     const trimmed = name.trim();
@@ -374,12 +419,24 @@ export default function Settings() {
               Guardar
             </Button>
           </form>
-          <div className="mt-auto border-t border-border pt-4">
+          <div className="mt-auto space-y-3 border-t border-border pt-4">
             <Toggle
               checked={state0.settings.hideBalances}
               onChange={setHideBalances}
               label="Ocultar montos"
               description="Oculta las cifras en los resúmenes y las listas. Los formularios siguen mostrando los importes."
+            />
+            <Toggle
+              checked={state0.settings.showCalculatorOnHome !== false}
+              onChange={(checked) => updateSettings({ showCalculatorOnHome: checked })}
+              label="Mostrar calculadora en Inicio"
+              description="Permite calcular conversiones y compartir tus datos de pago desde la vista principal."
+            />
+            <Toggle
+              checked={state0.settings.showCasheaInSidebar !== false}
+              onChange={(checked) => updateSettings({ showCasheaInSidebar: checked })}
+              label="Mostrar Cashea en la barra lateral"
+              description="Controla si el acceso directo de Cashea aparece en el menú lateral."
             />
           </div>
         </section>
@@ -569,6 +626,163 @@ export default function Settings() {
             <Plus className="h-4 w-4" />
             Agregar otra moneda
           </button>
+        )}
+      </section>
+
+      {/* Datos de pago para compartir */}
+      <section id="datos-pago" className="card scroll-mt-28 p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <WalletCards className="size-4.5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-lg font-extrabold tracking-tight text-text">
+                Datos de pago para compartir
+              </h2>
+              <p className="mt-0.5 text-sm font-medium text-muted">
+                Guarda tu Pago Móvil, cuentas o billeteras para enviarlos junto al monto desde la
+                calculadora de Inicio.
+              </p>
+            </div>
+          </div>
+          {!showPaymentForm && (
+            <Button size="sm" variant="secondary" onClick={() => openPaymentForm()}>
+              <Plus className="size-4" aria-hidden="true" />
+              Agregar método
+            </Button>
+          )}
+        </div>
+
+        {showPaymentForm && (
+          <div className="mb-4 space-y-3 rounded-2xl border border-border bg-surface-2 p-4">
+            <div className="text-[13px] font-extrabold text-text">
+              {editingPaymentId ? 'Editar datos de pago' : 'Nuevo método de pago'}
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label="Nombre visible">
+                <input
+                  className="field h-10"
+                  placeholder="Ej. Pago Móvil Banesco"
+                  value={payLabel}
+                  onChange={(e) => setPayLabel(e.target.value)}
+                  maxLength={50}
+                />
+              </Field>
+              <Field label="Banco o plataforma (opcional)">
+                <input
+                  className="field h-10"
+                  placeholder="Ej. Banesco, Zelle, Binance Pay"
+                  value={payBank}
+                  onChange={(e) => setPayBank(e.target.value)}
+                  maxLength={50}
+                />
+              </Field>
+              <Field label="Cédula o RIF (opcional)">
+                <input
+                  className="field h-10"
+                  placeholder="Ej. V-12345678"
+                  value={payDoc}
+                  onChange={(e) => setPayDoc(e.target.value)}
+                  maxLength={30}
+                />
+              </Field>
+              <Field label="Teléfono (opcional)">
+                <input
+                  className="field h-10"
+                  placeholder="Ej. 0414-0000000"
+                  value={payPhone}
+                  onChange={(e) => setPayPhone(e.target.value)}
+                  maxLength={30}
+                />
+              </Field>
+              <Field label="Cuenta, correo o ID (opcional)">
+                <input
+                  className="field h-10"
+                  placeholder="Ej. 0134-… / correo@ejemplo.com"
+                  value={payAccount}
+                  onChange={(e) => setPayAccount(e.target.value)}
+                  maxLength={80}
+                />
+              </Field>
+              <Field label="Nota adicional (opcional)">
+                <input
+                  className="field h-10"
+                  placeholder="Ej. Enviar captura al WhatsApp"
+                  value={payNote}
+                  onChange={(e) => setPayNote(e.target.value)}
+                  maxLength={80}
+                />
+              </Field>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setShowPaymentForm(false);
+                  setEditingPaymentId(null);
+                }}
+              >
+                Cancelar
+              </Button>
+              <Button size="sm" onClick={handleSavePaymentProfile}>
+                {editingPaymentId ? 'Guardar cambios' : 'Guardar método'}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {paymentProfiles.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border bg-surface-2/60 px-4 py-5 text-center text-xs font-semibold text-muted">
+            Aún no has guardado datos de pago. Agrega tu Pago Móvil o cuenta para copiarlo y
+            compartirlo directo desde Inicio.
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {paymentProfiles.map((p) => (
+              <div
+                key={p.id}
+                className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-surface-2 px-4 py-3"
+              >
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="truncate text-sm font-extrabold text-text">{p.label}</div>
+                  {p.bank && <div className="text-xs font-semibold text-muted">{p.bank}</div>}
+                  {p.documentId && (
+                    <div className="text-xs font-medium text-muted">C.I./RIF: {p.documentId}</div>
+                  )}
+                  {p.phone && <div className="text-xs font-medium text-muted">Tel: {p.phone}</div>}
+                  {p.accountNumber && (
+                    <div className="truncate text-xs font-medium text-muted">{p.accountNumber}</div>
+                  )}
+                  {p.extraNote && (
+                    <div className="text-[11px] font-medium text-faint">{p.extraNote}</div>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Editar ${p.label}`}
+                    onClick={() => openPaymentForm(p)}
+                  >
+                    <Pencil className="size-3.5" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="danger-soft"
+                    size="icon-sm"
+                    aria-label={`Eliminar ${p.label}`}
+                    onClick={() => {
+                      deletePaymentProfile(p.id);
+                      toast('Método de pago eliminado.', 'info');
+                    }}
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </section>
 

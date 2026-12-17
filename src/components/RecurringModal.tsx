@@ -198,7 +198,7 @@ function RecurringForm({
               value={type}
               onChange={handleTypeChange}
               options={[
-                { value: 'expense', label: 'Gasto recurrente' },
+                { value: 'expense', label: 'Egreso recurrente' },
                 { value: 'income', label: 'Ingreso recurrente' },
               ]}
             />

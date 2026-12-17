@@ -8,9 +8,9 @@ import {
   Plus,
   RotateCcw,
   SlidersHorizontal,
-  Store,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { CasheaLogo } from '../components/CasheaLogo';
 import {
   CasheaPaymentModal,
   CasheaPurchaseModal,
@@ -152,9 +152,7 @@ export default function Cashea() {
       >
         <div className="px-5 py-2 @lg:py-0">
           <dt className="flex items-center gap-2 text-xs font-bold text-muted">
-            <span className="flex size-8 items-center justify-center rounded-xl bg-primary-soft text-primary">
-              <CalendarClock className="size-4" aria-hidden="true" />
-            </span>
+            <CasheaLogo size="sm" />
             Por pagar en Cashea
           </dt>
           <dd className="mt-1.5 text-2xl font-extrabold tracking-tight text-text tabular-nums">
@@ -208,9 +206,7 @@ export default function Cashea() {
         <div className="px-5 py-3 @lg:py-0">
           <dt className="flex items-center justify-between gap-2 text-xs font-bold text-muted">
             <span className="flex items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-amber-soft text-amber">
-                <Store className="size-4" aria-hidden="true" />
-              </span>
+              <CasheaLogo size="sm" />
               Línea disponible
             </span>
             {summary.level && (
@@ -414,33 +410,36 @@ export default function Cashea() {
                   <article key={p.id} className="card flex flex-col justify-between p-4 sm:p-5">
                     <div>
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="truncate text-base font-extrabold text-text">
-                              {p.store}
-                            </h3>
-                            <span
-                              className={cn(
-                                'rounded-full px-2 py-0.5 text-[10.5px] font-extrabold',
-                                completed
-                                  ? 'bg-positive-soft text-positive'
-                                  : 'bg-primary-soft text-primary',
-                              )}
-                            >
-                              {completed ? 'Pagada' : `${paidCount}/${p.installmentCount} cuotas`}
-                            </span>
-                          </div>
-                          {p.description && (
-                            <p className="mt-0.5 truncate text-xs font-medium text-muted">
-                              {p.description}
+                        <div className="flex min-w-0 flex-1 items-start gap-3">
+                          <CasheaLogo size="sm" className="mt-0.5" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="truncate text-base font-extrabold text-text">
+                                {p.store}
+                              </h3>
+                              <span
+                                className={cn(
+                                  'rounded-full px-2 py-0.5 text-[10.5px] font-extrabold',
+                                  completed
+                                    ? 'bg-positive-soft text-positive'
+                                    : 'bg-primary-soft text-primary',
+                                )}
+                              >
+                                {completed ? 'Pagada' : `${paidCount}/${p.installmentCount} cuotas`}
+                              </span>
+                            </div>
+                            {p.description && (
+                              <p className="mt-0.5 truncate text-xs font-medium text-muted">
+                                {p.description}
+                              </p>
+                            )}
+                            <p className="mt-1 text-[11.5px] font-semibold text-faint">
+                              Compra el {formatDateShort(p.purchaseDate)} · Inicial{' '}
+                              {hidden
+                                ? '••••••'
+                                : formatMoney(p.initialAmount, p.currency, currencies)}
                             </p>
-                          )}
-                          <p className="mt-1 text-[11.5px] font-semibold text-faint">
-                            Compra el {formatDateShort(p.purchaseDate)} · Inicial{' '}
-                            {hidden
-                              ? '••••••'
-                              : formatMoney(p.initialAmount, p.currency, currencies)}
-                          </p>
+                          </div>
                         </div>
                         <div className="text-right">
                           <div className="text-[11px] font-bold text-muted">

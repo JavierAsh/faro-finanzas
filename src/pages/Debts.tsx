@@ -2,7 +2,6 @@ import {
   ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
-  CalendarClock,
   CalendarDays,
   CircleAlert,
   CircleCheck,
@@ -13,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CasheaLogo } from '../components/CasheaLogo';
 import { DebtModal, DebtPaymentModal } from '../components/DebtModals';
 import { Money } from '../components/Money';
 import { Button } from '../components/ui/Button';
@@ -171,9 +171,7 @@ export default function Debts() {
           className="focus-ring flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary-soft/50 px-4 py-3 text-xs font-bold text-text transition-colors hover:bg-primary-soft"
         >
           <span className="flex items-center gap-2.5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-fg">
-              <CalendarClock className="size-4" aria-hidden="true" />
-            </span>
+            <CasheaLogo size="sm" />
             <span>
               ¿Compras por cuotas en Cashea? Controla inicial, fechas cada 14 días y línea
               disponible en <span className="font-extrabold text-primary">Cashea</span>.

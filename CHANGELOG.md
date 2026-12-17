@@ -8,9 +8,14 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Añadido
 
-- **Control de pagos en Cashea (`/cashea`):** gestión de línea disponible y nivel, cálculo automático de pago inicial (40 %, 50 %, 60 % o monto personalizado), generación de cuotas cada 14 días, calendario cronológico por fecha, alertas de cuotas próximas/vencidas en Recordatorios y registro opcional de cada pago en tus cuentas con conversión de moneda.
+- **Control de pagos en Cashea (`/cashea`):** logotipo adaptado, gestión de línea y nivel, inicial desde **0 %** (`0 %`, `40 %`, `50 %`, `60 %` o monto libre), cuotas cada 14 días sin tiendas fijas sugeridas, calendario cronológico, alertas en Recordatorios, abono desde cuentas y opción de mostrar u ocultar Cashea en la barra lateral.
+- **Calculadora de conversión y datos de pago en Inicio:** tarjeta opcional en Inicio (activable desde Ajustes) con conversión instantánea, guardado de métodos de pago (Pago Móvil, banco, cédula, teléfono, Zelle/billetera) en `/settings#datos-pago` y botones **Copiar** y **Compartir** con el monto y tus datos listos.
+- **Selector de tasa en la fila superior:** menú desplegable en la barra superior para escoger qué conversión mostrar (`1 USD = Bs.`, `1 EUR = Bs.`, `1 USDT = Bs.` o cualquier par entre monedas activas).
+- **Comparativa diaria en bolívares (`/analytics`):** gráfica de líneas con histórico diario de tasas (`rateHistory`) para comparar la evolución del dinero en Bs. frente a la tasa elegida.
+- **Gestión de garantías de productos (`/warranties`) y término «Egreso»:** al crear o editar un egreso puedes activar el seguimiento de garantía (meses, vencimiento, tienda y factura/serial) con alertas 15 días antes de vencer.
+- **Comprobantes locales (`$0` en nube):** adjunta capturas o fotos comprimidas por navegador (`src/lib/receipts.ts` en IndexedDB, sin subir archivos binarios a Supabase).
+- **Recorrido interactivo en tarjetas estilo Rial y Manual (`/guide`):** recorrido en tarjetas al entrar por primera vez a Inicio y a cada sección funcional, repetible con el botón `?` en la barra superior, junto al manual completo con buscador.
 - **Dictado por voz en español (`src/lib/voice.ts`):** modal de dictado rápido desde la barra superior (atajo `V`), micrófono integrado en el modal de movimientos y dictado de productos en Lista de compras, con soporte para números en palabras, detección de cuentas/categorías y conversión automática cuando dictas en USD sobre cuentas en bolívares.
-- **Manual y guías interactivas (`/guide`):** recorrido guiado al entrar a la app, guías contextuales activables en cada sección (botón `?` en la barra superior) y manual completo con buscador y ejemplos.
 - Cuentas nacionales e internacionales (`Nacional (Bs.)` / `Internacional ($)`) con logos adaptados para 30 bancos y billeteras de Venezuela, 12 plataformas internacionales (`Airtm`, `BofA`, `Binance`, `Facebank`, `Kontigo`, `Meru`, `OKX`, `PayPal`, `Revolut`, `Wally`, `Wise`, `Zinli`) y efectivo, con color editable y USD por defecto en cuentas internacionales.
 - Lista de compras estilo Rial (`/shopping`) con múltiples listas, moneda, presupuesto opcional, cantidades, unidades, subtotal en tiempo real en Bs./USD y registro directo de los ítems en el carrito como gasto.
 - Logotipo por dominio web en pagos recurrentes (`cantv.com.ve`, `netflix.com`, etc.) con respaldo en su icono de categoría.
@@ -27,7 +32,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Cambiado
 
-- **Barra lateral y navegación (`AppShell`, `src/lib/nav.ts`):** agrupación clara en *Principal*, *Control y metas*, *Configuración* y *Ayuda*, modo compacto contraíble en escritorio, insignia de cuotas pendientes en Cashea y menú móvil «Más» organizado por bloques.
+- Se cambia la etiqueta **Gasto** / **Gastos** por **Egreso** / **Egresos** en formularios de movimientos, dictado por voz, resúmenes y vistas principales.
+- **Barra lateral y navegación (`AppShell`, `src/lib/nav.ts`):** agrupación clara en *Principal*, *Control y metas*, *Configuración* y *Ayuda*, logotipo de Cashea integrado, visibilidad opcional de Cashea en el menú, modo compacto contraíble en escritorio y menú móvil «Más» organizado por bloques.
 - El logotipo de Marea sobre los paneles azules de portada, acceso y bienvenida se integra directamente sin recuadro ni borde exterior.
 - Actualización automática de tasas (USD/EUR BCV y USDT paralelo) cada 4 horas desde `ve.dolarapi.com`, con referencia `1 moneda ≈ Bs.` en Ajustes y desbloqueo inmediato si `USDT` seguía en `1,00`.
 - Barra superior (`Topbar`) y barra móvil (`MobileNav`) opacas en PWA iOS para eliminar el difuminado bajo la barra de estado, cierre automático de «Más» al cambiar de ruta y filtros móviles mejor ajustados.
@@ -39,6 +45,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Corregido
 
+- Los botones de porcentaje de inicial en Cashea (`0 %`, `40 %`, `50 %`, `60 %`) ya se pueden pulsar aunque el total esté vacío, y la caja de estado local en la barra lateral ya no usa un botón deshabilitado.
+- El botón `?` en la barra superior y «Iniciar recorrido» abren nuevamente el recorrido en tarjetas en cualquier vista (incluido Inicio).
 - El logotipo sobre fondo azul en la portada y en las pantallas de acceso/bienvenida ya no muestra huecos ni doble borde en las esquinas redondeadas.
 - El patrimonio neto excluye las cuentas archivadas y las marcadas para quedar fuera del cálculo.
 - Al ocultar montos, las cifras también se ocultan en los avisos, las analíticas y las etiquetas accesibles de los gráficos.

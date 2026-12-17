@@ -104,7 +104,7 @@ function CategoryForm({
             {category && !fallback && (
               <p className="mb-3 text-[13px] font-semibold text-muted">
                 Para eliminar esta categoría, primero crea otra de{' '}
-                {category.type === 'income' ? 'ingresos' : 'gastos'}.
+                {category.type === 'income' ? 'ingresos' : 'egresos'}.
               </p>
             )}
             <div className="flex items-center gap-2.5">
@@ -141,7 +141,7 @@ function CategoryForm({
                 {name.trim() || 'Nombre de la categoría'}
               </div>
               <div className="mt-0.5 text-[12px] font-semibold text-muted">
-                Categoría de {type === 'income' ? 'ingresos' : 'gastos'}
+                Categoría de {type === 'income' ? 'ingresos' : 'egresos'}
               </div>
             </div>
           </div>
@@ -163,14 +163,14 @@ function CategoryForm({
                 value={type}
                 onChange={setType}
                 options={[
-                  { value: 'expense', label: 'Gasto' },
+                  { value: 'expense', label: 'Egreso' },
                   { value: 'income', label: 'Ingreso' },
                 ]}
               />
             )}
             {category && (
               <p className="mt-1.5 text-xs font-medium text-faint">
-                {type === 'income' ? 'Ingreso' : 'Gasto'} · No se puede cambiar el tipo de una
+                {type === 'income' ? 'Ingreso' : 'Egreso'} · No se puede cambiar el tipo de una
                 categoría existente.
               </p>
             )}

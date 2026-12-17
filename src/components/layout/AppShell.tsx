@@ -1,7 +1,9 @@
 import {
   AlertTriangle,
   Bell,
+  Check,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Cloud,
   CloudOff,
@@ -28,11 +30,14 @@ import {
 import { casheaSummary } from '../../lib/cashea';
 import { type AlertItem, alertsFor } from '../../lib/finance';
 import {
+  buildSectionCards,
   findSectionGuide,
   isWelcomeTourSeen,
-  loadDismissedSectionGuides,
+  loadSeenSectionGuides,
   markWelcomeTourSeen,
-  saveDismissedSectionGuides,
+  saveSeenSectionGuides,
+  type TourCard,
+  WELCOME_TOUR_STEPS,
 } from '../../lib/guide';
 import {
   findNavMeta,
@@ -48,7 +53,8 @@ import { cn, convert, formatRate, initials } from '../../lib/utils';
 import { APP_VERSION_LABEL, IS_BETA } from '../../lib/version';
 import { type TransactionInput, useApp } from '../../store/AppProvider';
 import type { Transaction } from '../../types';
-import { SectionGuideBanner, WelcomeGuideCard } from '../GuideSystem';
+import { CasheaLogo } from '../CasheaLogo';
+import { GuideCardsModal } from '../GuideSystem';
 import { Logo } from '../Logo';
 import { TransactionModal } from '../TransactionModal';
 import { Button } from '../ui/Button';
@@ -108,7 +114,11 @@ function SidebarLink({
     >
       {({ isActive }) => (
         <>
-          <Icon className="size-[18px] shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
+          {item.to === '/cashea' ? (
+            <CasheaLogo size="xs" />
+          ) : (
+            <Icon className="size-[18px] shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
+          )}
           {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
           {badge !== undefined && badge > 0 && (
             <span
@@ -184,6 +194,10 @@ function Sidebar({
 
   const guideItem = NAV_HELP[0];
   const secondaryHelp = NAV_HELP.slice(1);
+  const showCasheaInSidebar = state.settings.showCasheaInSidebar !== false;
+  const planningItems = showCasheaInSidebar
+    ? NAV_PLANNING
+    : NAV_PLANNING.filter((item) => item.to !== '/cashea');
 
   return (
     <aside
@@ -235,7 +249,7 @@ function Sidebar({
       >
         {[
           { label: 'Principal', items: NAV_PRIMARY },
-          { label: 'Control y metas', items: NAV_PLANNING },
+          { label: 'Control y metas', items: planningItems },
           { label: 'Configuración', items: NAV_SETTINGS },
         ].map(({ label, items }) => (
           <div key={label}>
@@ -295,44 +309,68 @@ function Sidebar({
       <div
         className={cn('space-y-2 border-t border-border py-3.5', collapsed ? 'px-2.5' : 'px-3.5')}
       >
-        <button
-          type="button"
-          onClick={() => {
-            void syncNow();
-          }}
-          disabled={!cloudEnabled}
-          className={cn(
-            'focus-ring flex w-full items-center rounded-xl bg-surface-2 py-2 text-left transition-colors',
-            collapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5',
-            cloudEnabled ? 'cursor-pointer hover:bg-surface-3' : 'cursor-default',
-          )}
-          title={
-            cloudEnabled
-              ? `${statusLabel} · Sincronizar ahora`
-              : 'Modo local: los datos se guardan en este dispositivo'
-          }
-          aria-label={cloudEnabled ? `${statusLabel}. Sincronizar ahora` : statusLabel}
-        >
-          <span className="relative flex size-8 shrink-0 items-center justify-center rounded-xl bg-surface">
-            <StatusIcon className={cn('size-4 text-muted', isSyncing && 'animate-spin')} />
-            <span
-              className={cn(
-                'absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-surface-2',
-                statusColor,
-              )}
-            />
-          </span>
-          {!collapsed && (
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[12px] font-extrabold text-text">
-                {statusLabel}
-              </span>
-              <span className="block truncate text-[10.5px] font-semibold text-muted">
-                {statusSub}
-              </span>
+        {cloudEnabled ? (
+          <button
+            type="button"
+            onClick={() => {
+              void syncNow();
+            }}
+            className={cn(
+              'focus-ring flex w-full cursor-pointer items-center rounded-xl bg-surface-2 py-2 text-left transition-colors hover:bg-surface-3',
+              collapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5',
+            )}
+            title={`${statusLabel} · Sincronizar ahora`}
+            aria-label={`${statusLabel}. Sincronizar ahora`}
+          >
+            <span className="relative flex size-8 shrink-0 items-center justify-center rounded-xl bg-surface">
+              <StatusIcon className={cn('size-4 text-muted', isSyncing && 'animate-spin')} />
+              <span
+                className={cn(
+                  'absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-surface-2',
+                  statusColor,
+                )}
+              />
             </span>
-          )}
-        </button>
+            {!collapsed && (
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[12px] font-extrabold text-text">
+                  {statusLabel}
+                </span>
+                <span className="block truncate text-[10.5px] font-semibold text-muted">
+                  {statusSub}
+                </span>
+              </span>
+            )}
+          </button>
+        ) : (
+          <div
+            className={cn(
+              'flex w-full items-center rounded-xl bg-surface-2 py-2 text-left',
+              collapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5',
+            )}
+            title="Modo local: los datos se guardan en este dispositivo"
+          >
+            <span className="relative flex size-8 shrink-0 items-center justify-center rounded-xl bg-surface">
+              <StatusIcon className="size-4 text-muted" />
+              <span
+                className={cn(
+                  'absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-surface-2',
+                  statusColor,
+                )}
+              />
+            </span>
+            {!collapsed && (
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[12px] font-extrabold text-text">
+                  {statusLabel}
+                </span>
+                <span className="block truncate text-[10.5px] font-semibold text-muted">
+                  {statusSub}
+                </span>
+              </span>
+            )}
+          </div>
+        )}
 
         <div className={cn('flex items-center', collapsed ? 'justify-center' : 'gap-2.5 px-1')}>
           <div
@@ -412,14 +450,17 @@ function Topbar({
   onToggleGuide: () => void;
   guideActive: boolean;
 }) {
-  const { state, refreshRates, syncStatus, syncError, syncNow, cloudEnabled } = useApp();
+  const { state, refreshRates, updateSettings, syncStatus, syncError, syncNow, cloudEnabled } =
+    useApp();
   const location = useLocation();
   const navigate = useNavigate();
   const meta = findNavMeta(location.pathname);
   const isHome = location.pathname === '/';
   const [bellOpen, setBellOpen] = useState(false);
+  const [rateOpen, setRateOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
+  const rateRef = useRef<HTMLDivElement>(null);
 
   const alerts = useMemo(() => (state ? alertsFor(state) : []), [state]);
 
@@ -447,9 +488,34 @@ function Topbar({
     };
   }, [bellOpen]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: cerrar el popover al cambiar de ruta
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (rateRef.current && !rateRef.current.contains(e.target as Node)) setRateOpen(false);
+    };
+    if (!rateOpen) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setRateOpen(false);
+        rateRef.current?.querySelector('button')?.focus();
+      }
+    };
+    const onFocus = (event: FocusEvent) => {
+      if (!rateRef.current?.contains(event.target as Node)) setRateOpen(false);
+    };
+    document.addEventListener('focusin', onFocus);
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onEscape);
+    return () => {
+      document.removeEventListener('focusin', onFocus);
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onEscape);
+    };
+  }, [rateOpen]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cerrar los popovers al cambiar de ruta
   useEffect(() => {
     setBellOpen(false);
+    setRateOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -462,12 +528,38 @@ function Topbar({
 
   if (!state) return null;
 
-  const ves = state.settings.currencies.find((c) => c.code === 'VES' && c.enabled);
+  const enabledCurrencies = state.settings.currencies.filter((c) => c.enabled);
+  const hasCode = (code?: string) =>
+    Boolean(code && enabledCurrencies.some((c) => c.code === code));
+  const rateFrom = hasCode(state.settings.topbarRateFrom)
+    ? (state.settings.topbarRateFrom as string)
+    : hasCode('USD')
+      ? 'USD'
+      : enabledCurrencies[0]?.code;
+  const rateTo =
+    hasCode(state.settings.topbarRateTo) && state.settings.topbarRateTo !== rateFrom
+      ? (state.settings.topbarRateTo as string)
+      : hasCode('VES') && rateFrom !== 'VES'
+        ? 'VES'
+        : enabledCurrencies.find((c) => c.code !== rateFrom)?.code;
+  const toCurrency = enabledCurrencies.find((c) => c.code === rateTo);
+  const pairRate =
+    rateFrom && rateTo && enabledCurrencies.length >= 2
+      ? convert(1, rateFrom, rateTo, state.settings.currencies)
+      : null;
+
+  const quickPairs = [
+    { from: 'USD', to: 'VES', label: '1 USD → Bs. (BCV)' },
+    { from: 'EUR', to: 'VES', label: '1 EUR → Bs. (BCV)' },
+    { from: 'USDT', to: 'VES', label: '1 USDT → Bs.' },
+    { from: 'EUR', to: 'USD', label: '1 EUR → USD' },
+    { from: 'USD', to: 'USDT', label: '1 USD → USDT' },
+  ].filter((p) => hasCode(p.from) && hasCode(p.to));
+
   const today = new Date();
   const firstName = state.profile.name.trim().split(' ')[0];
   const greeting =
     firstName && state.profile.name !== 'Mis finanzas' ? `Hola, ${firstName}` : 'Mis finanzas';
-  const usdToVes = ves ? convert(1, 'USD', 'VES', state.settings.currencies) : null;
 
   const handleRefresh = async () => {
     if (refreshing) return;
@@ -507,24 +599,152 @@ function Topbar({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-          {ves && usdToVes && (
-            <button
-              type="button"
-              onClick={handleRefresh}
-              title="Actualizar tasa oficial (BCV)"
-              aria-label={`Actualizar tasa oficial. 1 USD equivale a ${formatRate(usdToVes)} ${ves.code}`}
-              disabled={refreshing}
-              className={cn(
-                'focus-ring h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-surface px-2 text-xs font-bold text-muted transition-colors hover:border-primary/40 hover:text-primary sm:gap-2 sm:px-3 sm:text-[13px]',
-                isHome ? 'flex' : 'hidden sm:flex',
+          {toCurrency && rateFrom && rateTo && pairRate !== null && (
+            <div className="relative" ref={rateRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setBellOpen(false);
+                  setRateOpen((v) => !v);
+                }}
+                aria-expanded={rateOpen}
+                title="Elegir conversión visible o actualizar tasas"
+                aria-label={`Conversión visible: 1 ${rateFrom} equivale a ${formatRate(pairRate)} ${toCurrency.code}. Cambiar conversión`}
+                className={cn(
+                  'focus-ring h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-surface px-2.5 text-xs font-bold text-muted transition-colors hover:border-primary/40 hover:text-primary sm:gap-2 sm:px-3 sm:text-[13px]',
+                  isHome ? 'flex' : 'hidden sm:flex',
+                )}
+              >
+                <span className="hidden sm:inline">1 {rateFrom} =</span>
+                <span className="sm:hidden">{rateFrom}</span>
+                <span className="tabular-nums text-text">
+                  {toCurrency.symbol} {formatRate(pairRate)}
+                </span>
+                <ChevronDown
+                  className={cn('size-3.5 transition-transform', rateOpen && 'rotate-180')}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {rateOpen && (
+                <div className="animate-pop-in fixed inset-x-4 top-[calc(env(safe-area-inset-top)+68px)] z-50 overflow-hidden rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-pop)] sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-80">
+                  <div className="flex items-center justify-between gap-2 pb-2">
+                    <span className="text-[12.5px] font-extrabold text-text">
+                      Conversión en fila superior
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void handleRefresh();
+                      }}
+                      disabled={refreshing}
+                      className="focus-ring inline-flex cursor-pointer items-center gap-1 rounded-lg bg-primary-soft px-2 py-1 text-[11px] font-extrabold text-primary transition-colors hover:bg-primary hover:text-primary-fg disabled:opacity-60"
+                    >
+                      <RefreshCw
+                        className={cn('size-3', refreshing && 'animate-spin')}
+                        aria-hidden="true"
+                      />
+                      Actualizar
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 border-y border-border py-2.5">
+                    <label className="block">
+                      <span className="mb-1 block text-[10.5px] font-bold text-muted">De</span>
+                      <select
+                        value={rateFrom}
+                        aria-label="Moneda origen en barra superior"
+                        onChange={(e) => {
+                          const nextFrom = e.target.value;
+                          const nextTo = nextFrom === rateTo ? rateFrom : rateTo;
+                          updateSettings({ topbarRateFrom: nextFrom, topbarRateTo: nextTo });
+                        }}
+                        className="field h-8.5 py-1 text-xs font-bold"
+                      >
+                        {enabledCurrencies.map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.code} ({c.symbol})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-[10.5px] font-bold text-muted">A</span>
+                      <select
+                        value={rateTo}
+                        aria-label="Moneda destino en barra superior"
+                        onChange={(e) => {
+                          const nextTo = e.target.value;
+                          const nextFrom = nextTo === rateFrom ? rateTo : rateFrom;
+                          updateSettings({ topbarRateFrom: nextFrom, topbarRateTo: nextTo });
+                        }}
+                        className="field h-8.5 py-1 text-xs font-bold"
+                      >
+                        {enabledCurrencies.map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.code} ({c.symbol})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  {quickPairs.length > 0 && (
+                    <div className="mt-2 space-y-1">
+                      {quickPairs.map((pair) => {
+                        const selected = pair.from === rateFrom && pair.to === rateTo;
+                        const pairToCur = enabledCurrencies.find((c) => c.code === pair.to);
+                        const value = convert(1, pair.from, pair.to, state.settings.currencies);
+                        return (
+                          <button
+                            key={`${pair.from}-${pair.to}`}
+                            type="button"
+                            onClick={() => {
+                              updateSettings({
+                                topbarRateFrom: pair.from,
+                                topbarRateTo: pair.to,
+                              });
+                              setRateOpen(false);
+                            }}
+                            className={cn(
+                              'focus-ring flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-bold transition-colors',
+                              selected
+                                ? 'bg-primary-soft text-primary'
+                                : 'text-text hover:bg-surface-2',
+                            )}
+                          >
+                            <span className="flex items-center gap-1.5">
+                              {selected ? (
+                                <Check className="size-3.5" aria-hidden="true" />
+                              ) : (
+                                <span className="inline-block size-3.5" />
+                              )}
+                              {pair.label}
+                            </span>
+                            <span className="tabular-nums text-muted">
+                              {pairToCur?.symbol} {formatRate(value)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="mt-2 border-t border-border pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRateOpen(false);
+                        navigate('/settings#tasas');
+                      }}
+                      className="focus-ring w-full cursor-pointer rounded-xl px-2.5 py-1.5 text-left text-[11.5px] font-bold text-primary transition-colors hover:bg-primary-soft"
+                    >
+                      Editar tasas manualmente en Ajustes →
+                    </button>
+                  </div>
+                </div>
               )}
-            >
-              <span className="hidden sm:block">1 USD =</span>
-              <span className="text-text">
-                {ves.symbol} {formatRate(usdToVes)}
-              </span>
-              <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} />
-            </button>
+            </div>
           )}
 
           <button
@@ -540,9 +760,9 @@ function Topbar({
           <button
             type="button"
             onClick={onToggleGuide}
-            aria-label="Guía de esta sección"
+            aria-label="Abrir recorrido de esta sección"
             aria-pressed={guideActive}
-            title="Mostrar u ocultar guía de esta sección"
+            title="Ver recorrido paso a paso"
             className={cn(
               'focus-ring flex size-10 cursor-pointer items-center justify-center rounded-xl border transition-colors',
               guideActive
@@ -558,7 +778,10 @@ function Topbar({
               type="button"
               aria-label={`Notificaciones${alerts.length ? ` (${alerts.length})` : ''}`}
               aria-expanded={bellOpen}
-              onClick={() => setBellOpen((v) => !v)}
+              onClick={() => {
+                setRateOpen(false);
+                setBellOpen((v) => !v);
+              }}
               className="focus-ring relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:bg-surface-2 hover:text-text"
             >
               <Bell className="h-[18px] w-[18px]" />
@@ -717,10 +940,12 @@ function MoreSheet({
   open,
   onClose,
   onOpenVoice,
+  showCashea,
 }: {
   open: boolean;
   onClose: () => void;
   onOpenVoice: () => void;
+  showCashea: boolean;
 }) {
   return (
     <Modal
@@ -747,38 +972,47 @@ function MoreSheet({
               Dictar movimiento por voz
             </span>
             <span className="mt-0.5 block truncate text-xs font-medium text-muted">
-              Anota gastos o ingresos hablando en español.
+              Anota egresos o ingresos hablando en español.
             </span>
           </span>
           <ChevronRight className="size-4 shrink-0 text-primary" />
         </button>
 
-        {NAV_MOBILE_GROUPS.map((group) => (
-          <div key={group.label}>
-            <div className="mb-1.5 px-2 text-xs font-semibold text-faint">{group.label}</div>
-            <div className="space-y-1">
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  onClick={onClose}
-                  className="focus-ring flex items-center gap-3.5 rounded-2xl px-2.5 py-2.5 transition-colors hover:bg-surface-2"
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-text">
-                    <item.icon className="h-5 w-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-extrabold text-text">{item.label}</span>
-                    <span className="mt-0.5 block truncate text-xs font-medium text-muted">
-                      {item.description}
+        {NAV_MOBILE_GROUPS.map((group) => {
+          const items = showCashea
+            ? group.items
+            : group.items.filter((item) => item.to !== '/cashea');
+          return (
+            <div key={group.label}>
+              <div className="mb-1.5 px-2 text-xs font-semibold text-faint">{group.label}</div>
+              <div className="space-y-1">
+                {items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={onClose}
+                    className="focus-ring flex items-center gap-3.5 rounded-2xl px-2.5 py-2.5 transition-colors hover:bg-surface-2"
+                  >
+                    {item.to === '/cashea' ? (
+                      <CasheaLogo size="md" />
+                    ) : (
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-text">
+                        <item.icon className="h-5 w-5" />
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-extrabold text-text">{item.label}</span>
+                      <span className="mt-0.5 block truncate text-xs font-medium text-muted">
+                        {item.description}
+                      </span>
                     </span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-faint" />
-                </NavLink>
-              ))}
+                    <ChevronRight className="h-4 w-4 shrink-0 text-faint" />
+                  </NavLink>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </Modal>
   );
@@ -794,26 +1028,58 @@ export function AppShell() {
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(loadSidebarCollapsed);
-  const [welcomeOpen, setWelcomeOpen] = useState(() => !isWelcomeTourSeen());
-  const [dismissedGuides, setDismissedGuides] = useState<string[]>(loadDismissedSectionGuides);
+  const tourSeqRef = useRef(0);
+  const seenSectionsRef = useRef<Set<string>>(new Set(loadSeenSectionGuides()));
+  const [activeTour, setActiveTour] = useState<{
+    key: number;
+    title: string;
+    cards: TourCard[];
+  } | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
   const currentGuide = useMemo(() => findSectionGuide(location.pathname), [location.pathname]);
-  const showWelcomeHere =
-    welcomeOpen && (location.pathname === '/' || location.pathname === '/guide');
-  const guideVisible = Boolean(
-    currentGuide &&
-      currentGuide.path !== '/guide' &&
-      !(location.pathname === '/' && showWelcomeHere) &&
-      !dismissedGuides.includes(currentGuide.id),
-  );
+
+  const openTour = useCallback((title: string, cards: TourCard[]) => {
+    if (cards.length === 0) return;
+    tourSeqRef.current += 1;
+    setActiveTour({ key: tourSeqRef.current, title, cards });
+  }, []);
+
+  const closeTour = useCallback(() => {
+    setActiveTour(null);
+  }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: cerrar menú y hacer scroll al inicio en cada navegación
   useEffect(() => {
     setMoreOpen(false);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
+
+  const hasLoadedState = Boolean(state);
+  useEffect(() => {
+    if (!hasLoadedState) return;
+    if (location.search.includes('new=1')) return;
+    if (document.querySelector('dialog[open]')) return;
+
+    if (location.pathname === '/') {
+      if (!isWelcomeTourSeen()) {
+        markWelcomeTourSeen(true);
+        seenSectionsRef.current.add('home');
+        saveSeenSectionGuides(Array.from(seenSectionsRef.current));
+        openTour('Recorrido de bienvenida', WELCOME_TOUR_STEPS);
+      }
+      return;
+    }
+
+    const guide = findSectionGuide(location.pathname);
+    if (!guide || guide.autoTour === false) return;
+    if (seenSectionsRef.current.has(guide.id)) return;
+
+    seenSectionsRef.current.add(guide.id);
+    saveSeenSectionGuides(Array.from(seenSectionsRef.current));
+    openTour(`Recorrido · ${guide.title}`, buildSectionCards(guide));
+  }, [hasLoadedState, location.pathname, location.search, openTour]);
 
   const toggleSidebarCollapse = () => {
     setSidebarCollapsed((prev) => {
@@ -844,42 +1110,28 @@ export function AppShell() {
   }, []);
 
   const openWelcomeTour = useCallback(() => {
-    markWelcomeTourSeen(false);
-    setWelcomeOpen(true);
-  }, []);
-
-  const closeWelcomeTour = () => {
     markWelcomeTourSeen(true);
-    setWelcomeOpen(false);
-  };
-
-  const dismissSectionGuide = (id: string) => {
-    setDismissedGuides((prev) => {
-      if (prev.includes(id)) return prev;
-      const next = [...prev, id];
-      saveDismissedSectionGuides(next);
-      return next;
-    });
-  };
+    openTour('Recorrido de bienvenida', WELCOME_TOUR_STEPS);
+  }, [openTour]);
 
   const toggleCurrentGuide = () => {
-    if (!currentGuide) return;
-    if (currentGuide.path === '/guide') {
+    if (activeTour) {
+      closeTour();
+      return;
+    }
+    if (location.pathname === '/' || !currentGuide || currentGuide.path === '/guide') {
       openWelcomeTour();
       return;
     }
-    setDismissedGuides((prev) => {
-      const next = prev.includes(currentGuide.id)
-        ? prev.filter((x) => x !== currentGuide.id)
-        : [...prev, currentGuide.id];
-      saveDismissedSectionGuides(next);
-      return next;
-    });
+    seenSectionsRef.current.add(currentGuide.id);
+    saveSeenSectionGuides(Array.from(seenSectionsRef.current));
+    openTour(`Recorrido · ${currentGuide.title}`, buildSectionCards(currentGuide));
   };
 
   const resetSectionGuides = useCallback(() => {
-    setDismissedGuides([]);
-    saveDismissedSectionGuides([]);
+    markWelcomeTourSeen(false);
+    seenSectionsRef.current = new Set();
+    saveSeenSectionGuides([]);
   }, []);
 
   useEffect(() => {
@@ -927,27 +1179,13 @@ export function AppShell() {
           onNewTransaction={() => openTransaction()}
           onOpenVoice={openVoiceDictation}
           onToggleGuide={toggleCurrentGuide}
-          guideActive={guideVisible}
+          guideActive={Boolean(activeTour)}
         />
         <main
           id="contenido"
           tabIndex={-1}
           className="mx-auto w-full max-w-[1360px] px-4 pt-2.5 pb-[calc(7rem+env(safe-area-inset-bottom))] outline-none sm:px-6 lg:px-8 lg:pt-3 lg:pb-10"
         >
-          <WelcomeGuideCard
-            open={showWelcomeHere}
-            onClose={closeWelcomeTour}
-            onNavigate={(to) => navigate(to)}
-            onOpenVoice={openVoiceDictation}
-          />
-          {currentGuide && (
-            <SectionGuideBanner
-              guide={currentGuide}
-              visible={guideVisible}
-              onDismiss={() => dismissSectionGuide(currentGuide.id)}
-              onOpenTour={location.pathname === '/' ? openWelcomeTour : undefined}
-            />
-          )}
           <Suspense
             fallback={
               <div className="flex h-64 items-center justify-center">
@@ -973,6 +1211,16 @@ export function AppShell() {
       <MoreSheet
         open={moreOpen}
         onClose={() => setMoreOpen(false)}
+        onOpenVoice={openVoiceDictation}
+        showCashea={state.settings.showCasheaInSidebar !== false}
+      />
+      <GuideCardsModal
+        key={activeTour?.key ?? 0}
+        open={Boolean(activeTour)}
+        title={activeTour?.title ?? 'Recorrido'}
+        cards={activeTour?.cards ?? []}
+        onClose={closeTour}
+        onNavigate={(to) => navigate(to)}
         onOpenVoice={openVoiceDictation}
       />
       <VoiceTransactionModal

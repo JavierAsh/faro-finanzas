@@ -17,10 +17,13 @@ import type {
   Currency,
   Debt,
   Goal,
+  PaymentProfile,
+  RateSnapshot,
   Recurring,
   ShoppingList,
   Transaction,
   TxType,
+  Warranty,
 } from '../types';
 import { buildCasheaSchedule } from './cashea';
 import {
@@ -29,7 +32,7 @@ import {
   DEFAULT_CURRENCIES,
   EXTRA_CURRENCIES,
 } from './constants';
-import { advanceRecurringDate, todayISO, toISO } from './finance';
+import { advanceRecurringDate, recordRateSnapshot, todayISO, toISO } from './finance';
 import { resolveIconName } from './icons';
 import { convert, roundTo, uid } from './utils';
 
@@ -38,6 +41,7 @@ export function cloneDefaultCurrencies(): Currency[] {
 }
 
 export function createEmptyState(name: string, baseCurrency = 'USD'): AppData {
+  const currencies = cloneDefaultCurrencies();
   return {
     schemaVersion: DATA_SCHEMA_VERSION,
     profile: { name: name.trim() || 'Bienvenido' },
@@ -46,7 +50,12 @@ export function createEmptyState(name: string, baseCurrency = 'USD'): AppData {
       hideBalances: false,
       autoUpdateRates: true,
       lastRatesUpdate: null,
-      currencies: cloneDefaultCurrencies(),
+      currencies,
+      showCasheaInSidebar: true,
+      showCalculatorOnHome: true,
+      topbarRateFrom: 'USD',
+      topbarRateTo: 'VES',
+      paymentProfiles: [],
     },
     accounts: [],
     categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
@@ -60,6 +69,8 @@ export function createEmptyState(name: string, baseCurrency = 'USD'): AppData {
       creditLimit: 0,
       purchases: [],
     },
+    warranties: [],
+    rateHistory: recordRateSnapshot([], currencies, todayISO()),
     updatedAt: new Date().toISOString(),
   };
 }
@@ -802,6 +813,62 @@ export function createDemoState(name: string, baseCurrency = 'USD'): AppData {
     purchases: casheaPurchases,
   };
 
+  data.warranties = [
+    {
+      id: 'war-cafetera',
+      product: 'Cafetera eléctrica',
+      store: 'Multimax',
+      purchaseDate: casheaMultimaxDate,
+      months: 12,
+      expiresAt: toISO(addMonths(subDays(now, 26), 12)),
+      serialOrInvoice: 'FAC-40821',
+      amount: 150,
+      currency: 'USD',
+      notes: 'Garantía directa en tienda con caja y factura.',
+      createdAt: createdStamp,
+    },
+    {
+      id: 'war-audifonos',
+      product: 'Audífonos Bluetooth',
+      store: 'Tienda Tech',
+      purchaseDate: toISO(subDays(now, 75)),
+      months: 3,
+      expiresAt: toISO(addDays(now, 12)),
+      amount: 45,
+      currency: 'USD',
+      createdAt: createdStamp,
+    },
+  ];
+
+  data.settings.paymentProfiles = [
+    {
+      id: 'pay-banesco',
+      label: 'Pago Móvil Banesco',
+      bank: 'Banesco',
+      documentId: 'V-12345678',
+      phone: '0414-0000000',
+    },
+  ];
+
+  // Historial diario de tasas para la gráfica comparativa de bolívares en Analíticas
+  const currentVes = currencies.find((c) => c.code === 'VES')?.usdRate ?? 939.5581;
+  const currentEur = currencies.find((c) => c.code === 'EUR')?.usdRate ?? 0.927;
+  const currentUsdt = currencies.find((c) => c.code === 'USDT')?.usdRate ?? 0.8853;
+  const rateHistory: RateSnapshot[] = [];
+  for (let d = 30; d >= 0; d--) {
+    const factor = 1 - d * 0.0022;
+    rateHistory.push({
+      date: toISO(subDays(now, d)),
+      rates: {
+        USD: 1,
+        VES: roundTo(currentVes * factor, 4),
+        EUR: roundTo(currentEur, 4),
+        USDT: roundTo(currentUsdt, 4),
+      },
+    });
+  }
+  data.rateHistory = rateHistory;
+
   data.updatedAt = new Date().toISOString();
   return data;
 }
@@ -1003,6 +1070,47 @@ export function normalizeAppData(input: unknown): AppData | null {
       : [],
   };
 
+  const warranties: Warranty[] = Array.isArray(raw.warranties)
+    ? raw.warranties.map((w) => ({
+        id: w.id ?? uid(),
+        product: w.product?.trim() || 'Producto',
+        store: w.store?.trim() || undefined,
+        purchaseDate: w.purchaseDate ?? todayISO(),
+        months: Number(w.months) >= 0 ? Number(w.months) : 0,
+        expiresAt: w.expiresAt ?? todayISO(),
+        serialOrInvoice: w.serialOrInvoice?.trim() || undefined,
+        amount: typeof w.amount === 'number' && w.amount > 0 ? Number(w.amount) : undefined,
+        currency: w.currency || undefined,
+        notes: w.notes?.trim() || undefined,
+        transactionId: w.transactionId || undefined,
+        createdAt: w.createdAt ?? new Date().toISOString(),
+      }))
+    : [];
+
+  const rateHistory: RateSnapshot[] = Array.isArray(raw.rateHistory)
+    ? raw.rateHistory
+        .filter((r) => r && typeof r.date === 'string' && r.rates && typeof r.rates === 'object')
+        .map((r) => ({
+          date: r.date,
+          rates: { ...r.rates },
+        }))
+        .slice(-365)
+    : recordRateSnapshot([], mergedCurrencies, todayISO());
+
+  const paymentProfiles: PaymentProfile[] = Array.isArray(raw.settings.paymentProfiles)
+    ? raw.settings.paymentProfiles
+        .filter((p) => p && typeof p.label === 'string' && p.label.trim())
+        .map((p) => ({
+          id: p.id ?? uid(),
+          label: p.label.trim(),
+          bank: p.bank?.trim() || undefined,
+          documentId: p.documentId?.trim() || undefined,
+          phone: p.phone?.trim() || undefined,
+          accountNumber: p.accountNumber?.trim() || undefined,
+          extraNote: p.extraNote?.trim() || undefined,
+        }))
+    : [];
+
   return {
     schemaVersion: DATA_SCHEMA_VERSION,
     profile: { name: raw.profile?.name ?? '', email: raw.profile?.email },
@@ -1012,6 +1120,11 @@ export function normalizeAppData(input: unknown): AppData | null {
       autoUpdateRates: raw.settings.autoUpdateRates !== false,
       lastRatesUpdate: raw.settings.lastRatesUpdate ?? null,
       currencies: mergedCurrencies,
+      showCasheaInSidebar: raw.settings.showCasheaInSidebar !== false,
+      showCalculatorOnHome: raw.settings.showCalculatorOnHome !== false,
+      topbarRateFrom: raw.settings.topbarRateFrom || 'USD',
+      topbarRateTo: raw.settings.topbarRateTo || 'VES',
+      paymentProfiles,
     },
     accounts,
     categories,
@@ -1022,6 +1135,8 @@ export function normalizeAppData(input: unknown): AppData | null {
     debts,
     shoppingLists,
     cashea,
+    warranties,
+    rateHistory,
     updatedAt: raw.updatedAt ?? new Date().toISOString(),
   };
 }

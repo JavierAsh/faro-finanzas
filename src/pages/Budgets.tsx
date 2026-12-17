@@ -153,7 +153,7 @@ export default function Budgets() {
       </div>
       {!canAdd && (
         <p className="text-sm font-medium text-muted">
-          Todas las categorías de gasto ya tienen presupuesto. Puedes editar un límite o crear una
+          Todas las categorías de egreso ya tienen presupuesto. Puedes editar un límite o crear una
           categoría nueva.
         </p>
       )}
@@ -163,7 +163,7 @@ export default function Budgets() {
           <EmptyState
             icon={<PiggyBank aria-hidden="true" className="h-6 w-6" />}
             title="Aún no tienes presupuestos"
-            description="Fija un límite mensual para cada categoría de gasto. Te avisaremos cuando uses el 85 %."
+            description="Fija un límite mensual para cada categoría de egreso. Te avisaremos cuando uses el 85 %."
             action={
               canAdd ? (
                 <Button onClick={openNew}>

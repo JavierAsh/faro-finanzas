@@ -17,6 +17,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AccountIcon, CategoryIcon, EmojiBadge } from '../components/AccountIcon';
+import { ConversionCalculatorCard } from '../components/ConversionCalculatorCard';
 import { CurrencyFlag } from '../components/CurrencyFlag';
 import { CashflowChart, CategoryDonut } from '../components/charts';
 import { useShell } from '../components/layout/AppShell';
@@ -73,7 +74,7 @@ const HERO_RATE_CODES = ['USD', 'EUR', 'USDT'] as const;
 const HERO_RATE_STORAGE_KEY = 'marea:hero-rate';
 
 export default function Dashboard() {
-  const { state, setHideBalances, postRecurring, refreshRates } = useApp();
+  const { state, setHideBalances, postRecurring, refreshRates, updateSettings } = useApp();
   const { openTransaction } = useShell();
   const now = useMemo(() => new Date(), []);
   const state0 = state!;
@@ -193,7 +194,7 @@ export default function Dashboard() {
       tone: 'bg-positive-soft text-positive',
     },
     {
-      label: 'Gastos',
+      label: 'Egresos',
       icon: ArrowUpRight,
       value: monthStats.expense,
       tone: 'bg-danger-soft text-danger',
@@ -403,6 +404,21 @@ export default function Dashboard() {
           </section>
         )}
       </div>
+
+      {settings.showCalculatorOnHome !== false ? (
+        <ConversionCalculatorCard />
+      ) : (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => updateSettings({ showCalculatorOnHome: true })}
+            className="focus-ring cursor-pointer rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-bold text-muted transition-colors hover:border-primary/40 hover:text-primary"
+          >
+            Mostrar calculadora de conversión
+          </button>
+        </div>
+      )}
+
       {/* Primeros pasos (usuario nuevo) */}
       {state0.accounts.length === 0 && (
         <section className="card p-5 sm:p-6">
@@ -478,7 +494,7 @@ export default function Dashboard() {
                     Movimientos recientes
                   </h2>
                   <p className="mt-0.5 text-[12px] font-medium text-muted">
-                    Últimos ingresos, gastos y transferencias
+                    Últimos ingresos, egresos y transferencias
                   </p>
                 </div>
                 <Link
@@ -503,7 +519,7 @@ export default function Dashboard() {
                 <EmptyState
                   icon={<ReceiptText className="size-6" />}
                   title="Aún no hay movimientos"
-                  description="Registra tu primer gasto o ingreso y aparecerá aquí."
+                  description="Registra tu primer egreso o ingreso y aparecerá aquí."
                   action={
                     <Button size="sm" onClick={() => openTransaction()}>
                       <Plus className="h-4 w-4" /> Nuevo movimiento
@@ -516,7 +532,7 @@ export default function Dashboard() {
             <section className="card min-w-0 p-4 sm:p-5 min-[1180px]:col-span-2">
               <div className="mb-1">
                 <h2 className="text-base font-extrabold tracking-tight text-text">
-                  Gastos por categoría
+                  Egresos por categoría
                 </h2>
                 <p className="mt-0.5 text-[12px] font-medium text-muted">{monthLongLabel(now)}</p>
               </div>
@@ -554,8 +570,8 @@ export default function Dashboard() {
               ) : (
                 <EmptyState
                   icon={<PieChartIcon className="h-6 w-6" />}
-                  title="Sin gastos este mes"
-                  description="Registra un gasto para ver cómo se reparte tu dinero por categoría."
+                  title="Sin egresos este mes"
+                  description="Registra un egreso para ver cómo se reparte tu dinero por categoría."
                   className="py-8"
                 />
               )}
@@ -569,7 +585,7 @@ export default function Dashboard() {
                     Flujo de los últimos 6 meses
                   </h2>
                   <p className="mt-0.5 text-[12px] font-medium text-muted">
-                    Ingresos vs. gastos en {base}
+                    Ingresos vs. egresos en {base}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-[11.5px] font-bold text-muted">
@@ -577,7 +593,7 @@ export default function Dashboard() {
                     <span className="h-2.5 w-2.5 rounded-full bg-primary" /> Ingresos
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-outflow" /> Gastos
+                    <span className="h-2.5 w-2.5 rounded-full bg-outflow" /> Egresos
                   </span>
                 </div>
               </div>
@@ -586,7 +602,7 @@ export default function Dashboard() {
               ) : (
                 <div className="flex h-[240px] items-center justify-center rounded-2xl border border-dashed border-border">
                   <p className="px-6 text-center text-[13px] font-semibold text-muted">
-                    Cuando registres movimientos verás aquí tu flujo de ingresos y gastos.
+                    Cuando registres movimientos verás aquí tu flujo de ingresos y egresos.
                   </p>
                 </div>
               )}
@@ -649,7 +665,7 @@ export default function Dashboard() {
                 <EmptyState
                   icon={<PiggyBank className="size-6" />}
                   title="Sin presupuestos"
-                  description="Crea límites mensuales por categoría para controlar tus gastos."
+                  description="Crea límites mensuales por categoría para controlar tus egresos."
                   action={
                     <Link
                       to="/budgets?new=1"

@@ -402,7 +402,7 @@ function DebtPaymentForm({
           label={isReceivable ? 'Depositar en cuenta (opcional)' : 'Pagar desde cuenta (opcional)'}
           hint={
             selectedAccount
-              ? `Se registrará un ${isReceivable ? 'ingreso' : 'gasto'} de ${formatMoney(convertedToAccount, selectedAccount.currency, currencies)} en "${selectedAccount.name}".`
+              ? `Se registrará un ${isReceivable ? 'ingreso' : 'egreso'} de ${formatMoney(convertedToAccount, selectedAccount.currency, currencies)} en "${selectedAccount.name}".`
               : 'Si no eliges cuenta, solo se descuenta la deuda sin afectar tus saldos.'
           }
         >

@@ -13,19 +13,7 @@ export const CASHEA_LEVELS = [
 ] as const;
 
 export const CASHEA_INSTALLMENT_OPTIONS = [3, 6, 9, 12] as const;
-export const CASHEA_INITIAL_PERCENTS = [40, 50, 60] as const;
-
-export const CASHEA_POPULAR_STORES = [
-  'Farmatodo',
-  'Multimax',
-  'Ivoo',
-  'Damasco',
-  'Excelsior Gama',
-  'Beco',
-  'Traki',
-  'Locatel',
-  'Canguro',
-] as const;
+export const CASHEA_INITIAL_PERCENTS = [0, 40, 50, 60] as const;
 
 /**
  * Genera el cronograma quincenal (cada 14 días) de cuotas para una compra en Cashea.

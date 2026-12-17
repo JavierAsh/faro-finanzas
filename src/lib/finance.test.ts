@@ -5,6 +5,7 @@ import {
   alertsFor,
   type CategorySlice,
   categoryBreakdown,
+  computeWarrantyExpiry,
   debtPaid,
   debtRemaining,
   financialSummary,
@@ -18,7 +19,12 @@ import {
   monthlyCashflow,
   netWorth,
   processRecurring,
+  rateOnDate,
+  recordRateSnapshot,
   toBase,
+  txLabel,
+  vesEvolutionSeries,
+  warrantyDaysRemaining,
 } from './finance';
 
 const currencies: Currency[] = [
@@ -489,5 +495,97 @@ describe('alertas', () => {
       expect(item.subtitle).toContain('••••••');
       expect(item.subtitle).not.toMatch(/\$|100,00|15,00/);
     }
+  });
+});
+
+describe('egresos, tasas históricas en bolívares y garantías', () => {
+  it('etiqueta los movimientos de salida como Egreso', () => {
+    expect(txLabel('expense')).toBe('Egreso');
+    expect(txLabel('income')).toBe('Ingreso');
+    expect(txLabel('transfer')).toBe('Transferencia');
+  });
+
+  it('registra instantáneas diarias de tasa y calcula evolución de bolívares por día', () => {
+    const baseState = makeState({
+      accounts: [
+        {
+          id: 'ves-1',
+          name: 'Banco en Bs',
+          type: 'bank',
+          currency: 'VES',
+          initialBalance: 10000,
+          color: '#000',
+          icon: 'landmark',
+          includeInNetWorth: true,
+          archived: false,
+          createdAt: '',
+        },
+      ],
+      transactions: [
+        {
+          id: 'tx-1',
+          type: 'income',
+          amount: 5000,
+          currency: 'VES',
+          accountId: 'ves-1',
+          date: '2026-12-03',
+          createdAt: '',
+        },
+      ],
+    });
+
+    let history = recordRateSnapshot(
+      [],
+      currencies.map((c) => (c.code === 'VES' ? { ...c, usdRate: 40 } : c)),
+      '2026-12-01',
+    );
+    history = recordRateSnapshot(
+      history,
+      currencies.map((c) => (c.code === 'VES' ? { ...c, usdRate: 50 } : c)),
+      '2026-12-03',
+    );
+    baseState.rateHistory = history;
+
+    expect(rateOnDate(baseState, 'USD', '2026-12-02')).toBe(40);
+    expect(rateOnDate(baseState, 'USD', '2026-12-04')).toBe(50);
+
+    const series = vesEvolutionSeries(
+      baseState,
+      'USD',
+      '2026-12-01',
+      '2026-12-04',
+      new Date(2026, 11, 10),
+    );
+    expect(series).toHaveLength(4);
+    expect(series[0].vesBalance).toBe(10000);
+    expect(series[0].convertedValue).toBe(250); // 10000 / 40
+    expect(series[2].vesBalance).toBe(15000);
+    expect(series[2].convertedValue).toBe(300); // 15000 / 50
+  });
+
+  it('calcula vencimientos de garantía y genera alerta dentro de 15 días', () => {
+    expect(computeWarrantyExpiry('2026-01-15', 12)).toBe('2027-01-15');
+    const warranty = {
+      id: 'w-1',
+      product: 'Licuadora Oster',
+      purchaseDate: '2026-06-20',
+      expiresAt: '2026-12-20',
+      months: 6,
+      createdAt: '',
+    };
+    const farWarranty = {
+      ...warranty,
+      id: 'w-2',
+      product: 'Televisor',
+      expiresAt: '2027-06-01',
+    };
+
+    const now = new Date(2026, 11, 15);
+    expect(warrantyDaysRemaining(warranty, now)).toBe(5);
+
+    const state = makeState({ warranties: [warranty, farWarranty] });
+    const alerts = alertsFor(state, now);
+    expect(alerts.some((a) => a.id === 'warranty-w-1' && a.to === '/warranties')).toBe(true);
+    expect(alerts.some((a) => a.id === 'warranty-w-2')).toBe(false);
   });
 });

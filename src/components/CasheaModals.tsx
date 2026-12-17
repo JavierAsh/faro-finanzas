@@ -6,7 +6,6 @@ import {
   CASHEA_INITIAL_PERCENTS,
   CASHEA_INSTALLMENT_OPTIONS,
   CASHEA_LEVELS,
-  CASHEA_POPULAR_STORES,
 } from '../lib/cashea';
 import { formatDateShort, parseDateSafe, todayISO, toISO } from '../lib/finance';
 import {
@@ -22,10 +21,11 @@ import {
 import { useApp } from '../store/AppProvider';
 import type { CasheaPurchase } from '../types';
 import { AccountIcon, CategoryIcon } from './AccountIcon';
+import { CasheaLogo } from './CasheaLogo';
 import { CurrencyFlag } from './CurrencyFlag';
 import { Money } from './Money';
 import { Button } from './ui/Button';
-import { Field } from './ui/Controls';
+import { Field, Toggle } from './ui/Controls';
 import { DatePicker } from './ui/DatePicker';
 import { ConfirmDialog } from './ui/Feedback';
 import { Modal, revealFormError } from './ui/Modal';
@@ -40,13 +40,14 @@ export function CasheaSettingsModal({ open, onClose }: { open: boolean; onClose:
 }
 
 function CasheaSettingsForm({ onClose }: { onClose: () => void }) {
-  const { state, updateCasheaSettings, toast } = useApp();
+  const { state, updateCasheaSettings, updateSettings, toast } = useApp();
   const cashea = state?.cashea;
 
   const [level, setLevel] = useState(cashea?.level ?? 'Nivel 1');
   const [limitStr, setLimitStr] = useState(
     cashea?.creditLimit && cashea.creditLimit > 0 ? String(cashea.creditLimit) : '',
   );
+  const [showInSidebar, setShowInSidebar] = useState(state?.settings.showCasheaInSidebar !== false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = () => {
@@ -60,6 +61,7 @@ function CasheaSettingsForm({ onClose }: { onClose: () => void }) {
       creditLimit: roundTo(Math.max(0, parsed), 2),
       level,
     });
+    updateSettings({ showCasheaInSidebar: showInSidebar });
     toast('Configuración de Cashea guardada.', 'success');
     onClose();
   };
@@ -69,7 +71,7 @@ function CasheaSettingsForm({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       title="Línea de compra Cashea"
-      subtitle="Indica tu nivel y cupo total en USD para ver cuánto saldo tienes disponible."
+      subtitle="Indica tu nivel, cupo total en USD y si quieres mostrar Cashea en el menú lateral."
       size="sm"
       footer={
         <div className="flex gap-2.5">
@@ -83,6 +85,16 @@ function CasheaSettingsForm({ onClose }: { onClose: () => void }) {
       }
     >
       <div className="space-y-4">
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface-2 px-3.5 py-2.5">
+          <CasheaLogo size="sm" />
+          <div className="min-w-0">
+            <div className="text-sm font-extrabold text-text">Cashea</div>
+            <div className="text-xs font-medium text-muted">
+              Control de inicial y cuotas cada 14 días
+            </div>
+          </div>
+        </div>
+
         <div>
           <span className="mb-2 block text-sm font-bold text-text">Nivel en Cashea</span>
           <div className="grid grid-cols-3 gap-2">
@@ -125,6 +137,15 @@ function CasheaSettingsForm({ onClose }: { onClose: () => void }) {
             <span className="text-xs font-bold text-faint">USD</span>
           </div>
         </Field>
+
+        <div className="rounded-2xl border border-border bg-surface-2 px-3.5 py-3">
+          <Toggle
+            checked={showInSidebar}
+            onChange={setShowInSidebar}
+            label="Mostrar Cashea en la barra lateral"
+            description="Si lo ocultas, puedes seguir entrando desde Deudas o Ajustes."
+          />
+        </div>
 
         {error && (
           <div
@@ -195,6 +216,7 @@ function CasheaPurchaseForm({
   const [currency, setCurrency] = useState(purchase?.currency ?? defaultCurrency);
   const [totalStr, setTotalStr] = useState(purchase ? String(purchase.totalAmount) : '');
   const [initialStr, setInitialStr] = useState(purchase ? String(purchase.initialAmount) : '');
+  const [initialPctPreset, setInitialPctPreset] = useState<number | null>(null);
   const [installmentCount, setInstallmentCount] = useState(purchase?.installmentCount ?? 3);
   const [purchaseDate, setPurchaseDate] = useState(initPurchaseDate);
   const [firstDueDate, setFirstDueDate] = useState(initFirstDue);
@@ -237,8 +259,26 @@ function CasheaPurchaseForm({
   };
 
   const applyInitialPercent = (pct: number) => {
-    if (!(totalAmount > 0)) return;
-    setInitialStr(String(roundTo((totalAmount * pct) / 100, 2)));
+    setInitialPctPreset(pct);
+    if (pct === 0) {
+      setInitialStr('0');
+      return;
+    }
+    if (totalAmount > 0) {
+      setInitialStr(String(roundTo((totalAmount * pct) / 100, 2)));
+    }
+  };
+
+  const handleTotalChange = (value: string) => {
+    setTotalStr(value);
+    if (initialPctPreset !== null) {
+      const nextTotal = parseAmount(value);
+      if (initialPctPreset === 0) {
+        setInitialStr('0');
+      } else if (nextTotal > 0) {
+        setInitialStr(String(roundTo((nextTotal * initialPctPreset) / 100, 2)));
+      }
+    }
   };
 
   const selectedInitAcc = activeAccounts.find((a) => a.id === initialAccountId);
@@ -347,34 +387,15 @@ function CasheaPurchaseForm({
         }
       >
         <div className="space-y-4">
-          <div>
-            <Field label="Comercio o tienda">
-              <input
-                className="field"
-                placeholder="Ej. Farmatodo, Multimax, Ivoo…"
-                value={store}
-                onChange={(e) => setStore(e.target.value)}
-                maxLength={60}
-              />
-            </Field>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {CASHEA_POPULAR_STORES.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setStore(s)}
-                  className={cn(
-                    'focus-ring cursor-pointer rounded-lg border px-2.5 py-1 text-[11.5px] font-bold transition-colors',
-                    store.trim().toLowerCase() === s.toLowerCase()
-                      ? 'border-primary bg-primary-soft text-primary'
-                      : 'border-border bg-surface-2 text-muted hover:text-text',
-                  )}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
+          <Field label="Comercio o tienda">
+            <input
+              className="field"
+              placeholder="Ej. Nombre de la tienda"
+              value={store}
+              onChange={(e) => setStore(e.target.value)}
+              maxLength={60}
+            />
+          </Field>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Descripción (opcional)">
@@ -386,9 +407,9 @@ function CasheaPurchaseForm({
                 maxLength={100}
               />
             </Field>
-            <Field label="Categoría de gasto">
+            <Field label="Categoría de egreso">
               <Select
-                aria-label="Categoría de gasto"
+                aria-label="Categoría de egreso"
                 value={categoryId}
                 onChange={setCategoryId}
                 options={expenseCats.map((c) => ({
@@ -410,7 +431,7 @@ function CasheaPurchaseForm({
                   inputMode="decimal"
                   aria-label="Monto total de la compra"
                   value={totalStr}
-                  onChange={(e) => setTotalStr(e.target.value)}
+                  onChange={(e) => handleTotalChange(e.target.value)}
                 />
               </div>
             </Field>
@@ -432,18 +453,26 @@ function CasheaPurchaseForm({
           <div className="rounded-2xl border border-border bg-surface-2/80 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-extrabold text-text">Pago inicial</span>
-              <div className="flex items-center gap-1.5">
-                {CASHEA_INITIAL_PERCENTS.map((pct) => (
-                  <button
-                    key={pct}
-                    type="button"
-                    disabled={!(totalAmount > 0)}
-                    onClick={() => applyInitialPercent(pct)}
-                    className="focus-ring cursor-pointer rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-extrabold text-primary transition-colors hover:border-primary/40 hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {pct}%
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {CASHEA_INITIAL_PERCENTS.map((pct) => {
+                  const active = initialPctPreset === pct;
+                  return (
+                    <button
+                      key={pct}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => applyInitialPercent(pct)}
+                      className={cn(
+                        'focus-ring cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-extrabold transition-colors',
+                        active
+                          ? 'border-primary bg-primary text-primary-fg'
+                          : 'border-border bg-surface text-primary hover:border-primary/40 hover:bg-primary-soft',
+                      )}
+                    >
+                      {pct}%
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -457,7 +486,10 @@ function CasheaPurchaseForm({
                     inputMode="decimal"
                     aria-label="Monto inicial"
                     value={initialStr}
-                    onChange={(e) => setInitialStr(e.target.value)}
+                    onChange={(e) => {
+                      setInitialPctPreset(null);
+                      setInitialStr(e.target.value);
+                    }}
                   />
                 </div>
               </Field>
@@ -476,7 +508,7 @@ function CasheaPurchaseForm({
                 label="¿Descontar la inicial de una cuenta ahora? (opcional)"
                 hint={
                   selectedInitAcc
-                    ? `Registrará un gasto de ${formatMoney(convertedInitial, selectedInitAcc.currency, currencies)} en "${selectedInitAcc.name}".`
+                    ? `Registrará un egreso de ${formatMoney(convertedInitial, selectedInitAcc.currency, currencies)} en "${selectedInitAcc.name}".`
                     : 'Déjalo sin cuenta si solo quieres llevar el control del plan.'
                 }
               >
@@ -845,7 +877,7 @@ function CasheaPaymentForm({
           label="Pagar desde cuenta (opcional)"
           hint={
             selectedAccount
-              ? 'Se creará un gasto automático en tu historial de movimientos.'
+              ? 'Se creará un egreso automático en tu historial de movimientos.'
               : 'Si no eliges cuenta, solo se marca la cuota como pagada en Cashea.'
           }
         >

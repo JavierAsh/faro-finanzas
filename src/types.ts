@@ -20,6 +20,16 @@ export interface Currency {
   decimals?: number;
 }
 
+export interface PaymentProfile {
+  id: string;
+  label: string;
+  bank?: string;
+  documentId?: string;
+  phone?: string;
+  accountNumber?: string;
+  extraNote?: string;
+}
+
 export interface Settings {
   baseCurrency: string;
   hideBalances: boolean;
@@ -27,6 +37,11 @@ export interface Settings {
   lastRatesUpdate: string | null;
   currencies: Currency[];
   /** Día del mes en que se muestran los presupuestos (1-28). Reservado. */
+  showCasheaInSidebar?: boolean;
+  showCalculatorOnHome?: boolean;
+  topbarRateFrom?: string;
+  topbarRateTo?: string;
+  paymentProfiles?: PaymentProfile[];
 }
 
 export type AccountScope = 'national' | 'international';
@@ -75,6 +90,9 @@ export interface Transaction {
   debtId?: string;
   goalId?: string;
   casheaPurchaseId?: string;
+  warrantyId?: string;
+  /** Indica si existe un comprobante local guardado en IndexedDB */
+  hasReceipt?: boolean;
 }
 
 export interface Budget {
@@ -201,6 +219,26 @@ export interface CasheaData {
   purchases: CasheaPurchase[];
 }
 
+export interface Warranty {
+  id: string;
+  product: string;
+  store?: string;
+  purchaseDate: string; // YYYY-MM-DD
+  months: number;
+  expiresAt: string; // YYYY-MM-DD
+  serialOrInvoice?: string;
+  amount?: number;
+  currency?: string;
+  notes?: string;
+  transactionId?: string;
+  createdAt: string;
+}
+
+export interface RateSnapshot {
+  date: string; // YYYY-MM-DD
+  rates: Record<string, number>;
+}
+
 export interface AppData {
   schemaVersion: number;
   profile: {
@@ -217,6 +255,8 @@ export interface AppData {
   debts: Debt[];
   shoppingLists: ShoppingList[];
   cashea?: CasheaData;
+  warranties?: Warranty[];
+  rateHistory?: RateSnapshot[];
   updatedAt: string;
 }
 

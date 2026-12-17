@@ -111,7 +111,7 @@ function BudgetForm({
                 <Target className="h-5 w-5" aria-hidden="true" />
               </span>
               <p className="mt-2 text-sm font-extrabold text-text">
-                Todas las categorías de gasto ya tienen presupuesto
+                Todas las categorías de egreso ya tienen presupuesto
               </p>
               <p className="mt-1 text-[12.5px] font-medium text-muted">
                 Edita uno existente o crea una categoría nueva en Categorías.
@@ -181,7 +181,7 @@ function BudgetForm({
               </div>
 
               <p className="text-xs leading-relaxed font-medium text-faint">
-                Los gastos en otras monedas se convierten a {currency} usando las tasas de cambio
+                Los egresos en otras monedas se convierten a {currency} usando las tasas de cambio
                 actuales.
               </p>
 

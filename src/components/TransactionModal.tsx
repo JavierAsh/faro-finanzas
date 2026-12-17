@@ -5,12 +5,14 @@ import {
   Landmark,
   Mic,
   MicOff,
+  ShieldCheck,
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSpeechDictation } from '../hooks/useSpeechDictation';
-import { todayISO } from '../lib/finance';
+import { computeWarrantyExpiry, todayISO } from '../lib/finance';
+import { deleteReceipt, saveReceipt } from '../lib/receipts';
 import {
   cn,
   convert,
@@ -24,8 +26,9 @@ import { parseVoiceTransaction } from '../lib/voice';
 import { type TransactionInput, useApp } from '../store/AppProvider';
 import type { Transaction, TxType } from '../types';
 import { AccountIcon, CategoryIcon } from './AccountIcon';
+import { ReceiptAttachment } from './ReceiptAttachment';
 import { Button } from './ui/Button';
-import { Field, Segmented } from './ui/Controls';
+import { Field, Segmented, Toggle } from './ui/Controls';
 import { DatePicker } from './ui/DatePicker';
 import { ConfirmDialog } from './ui/Feedback';
 import { Modal, revealFormError } from './ui/Modal';
@@ -63,13 +66,16 @@ function TransactionForm({
   draft: Partial<TransactionInput> | null;
   onClose: () => void;
 }) {
-  const { state, saveTransaction, deleteTransaction, toast } = useApp();
+  const { state, saveTransaction, deleteTransaction, setTransactionHasReceipt, toast } = useApp();
   const navigate = useNavigate();
 
   const appState = state!;
   const allAccounts = appState.accounts;
   const categories = appState.categories;
   const currencies = appState.settings.currencies;
+  const existingWarranty = transaction?.warrantyId
+    ? (appState.warranties ?? []).find((w) => w.id === transaction.warrantyId)
+    : undefined;
 
   const accounts = allAccounts.filter(
     (a) => !a.archived || a.id === transaction?.accountId || a.id === transaction?.toAccountId,
@@ -107,6 +113,18 @@ function TransactionForm({
   const [categoryId, setCategoryId] = useState(initCategoryId);
   const [date, setDate] = useState(transaction?.date ?? draft?.date ?? todayISO());
   const [note, setNote] = useState(transaction?.note ?? draft?.note ?? '');
+  const [hasWarranty, setHasWarranty] = useState(Boolean(existingWarranty));
+  const [warrantyProduct, setWarrantyProduct] = useState(existingWarranty?.product ?? '');
+  const [warrantyStore, setWarrantyStore] = useState(existingWarranty?.store ?? '');
+  const [warrantyMonths, setWarrantyMonths] = useState(existingWarranty?.months ?? 12);
+  const [warrantyExpiresAt, setWarrantyExpiresAt] = useState(
+    existingWarranty?.expiresAt ??
+      computeWarrantyExpiry(transaction?.date ?? draft?.date ?? todayISO(), 12),
+  );
+  const [warrantySerial, setWarrantySerial] = useState(existingWarranty?.serialOrInvoice ?? '');
+  const [pendingReceipt, setPendingReceipt] = useState<File | null>(null);
+  const [removedReceipt, setRemovedReceipt] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -210,7 +228,8 @@ function TransactionForm({
   const destSymbol = toAccount ? getCurrency(toAccount.currency, currencies).symbol : '$';
   const noAccounts = accounts.length === 0;
 
-  const submit = () => {
+  const submit = async () => {
+    if (saving) return;
     setError(null);
     if (noAccounts) {
       setError('Primero crea una cuenta para poder registrar movimientos.');
@@ -228,6 +247,18 @@ function TransactionForm({
       setError('Selecciona una fecha.');
       return;
     }
+    if (type === 'expense' && hasWarranty) {
+      if (!(warrantyProduct.trim() || note.trim())) {
+        setError('Escribe el nombre del producto para registrar la garantía.');
+        return;
+      }
+      if (!warrantyExpiresAt || warrantyExpiresAt < date) {
+        setError('La fecha de vencimiento de la garantía debe ser posterior a la compra.');
+        return;
+      }
+    }
+
+    let savedId = '';
     if (type === 'transfer') {
       if (!toAccount) {
         setError('Selecciona la cuenta de destino.');
@@ -241,7 +272,7 @@ function TransactionForm({
         setError('El monto a recibir debe ser mayor que cero.');
         return;
       }
-      saveTransaction(
+      savedId = saveTransaction(
         {
           type: 'transfer',
           amount,
@@ -260,7 +291,21 @@ function TransactionForm({
         setError('Selecciona una categoría.');
         return;
       }
-      saveTransaction(
+      const warrantyPayload =
+        type === 'expense' && hasWarranty
+          ? {
+              product: (warrantyProduct.trim() || note.trim()).slice(0, 80),
+              store: warrantyStore.trim() || undefined,
+              purchaseDate: date,
+              months: warrantyMonths,
+              expiresAt: warrantyExpiresAt,
+              serialOrInvoice: warrantySerial.trim() || undefined,
+            }
+          : existingWarranty
+            ? null
+            : undefined;
+
+      savedId = saveTransaction(
         {
           type,
           amount,
@@ -269,10 +314,24 @@ function TransactionForm({
           categoryId,
           date,
           note,
+          warranty: warrantyPayload,
         },
         transaction?.id,
       );
     }
+
+    if (savedId) {
+      if (pendingReceipt) {
+        setSaving(true);
+        const rec = await saveReceipt(savedId, pendingReceipt);
+        setTransactionHasReceipt(savedId, Boolean(rec));
+        setSaving(false);
+      } else if (removedReceipt && transaction?.hasReceipt) {
+        await deleteReceipt(savedId);
+        setTransactionHasReceipt(savedId, false);
+      }
+    }
+
     toast(transaction ? 'Movimiento actualizado.' : 'Movimiento registrado.', 'success');
     onClose();
   };
@@ -286,7 +345,7 @@ function TransactionForm({
         subtitle={
           transaction
             ? 'Cambia cualquier detalle y guarda.'
-            : 'Registra un gasto, ingreso o transferencia.'
+            : 'Registra un egreso, ingreso o transferencia.'
         }
         size="lg"
         footer={
@@ -317,8 +376,8 @@ function TransactionForm({
               <Button variant="secondary" className="h-11 flex-1 sm:flex-none" onClick={onClose}>
                 Cancelar
               </Button>
-              <Button className="h-11 flex-1" onClick={submit}>
-                {transaction ? 'Guardar cambios' : 'Guardar movimiento'}
+              <Button className="h-11 flex-1" onClick={() => void submit()} disabled={saving}>
+                {saving ? 'Guardando…' : transaction ? 'Guardar cambios' : 'Guardar movimiento'}
               </Button>
             </div>
           )
@@ -381,7 +440,7 @@ function TransactionForm({
               value={type}
               onChange={handleTypeChange}
               options={[
-                { value: 'expense', label: 'Gasto', icon: <ArrowUpRight className="h-4 w-4" /> },
+                { value: 'expense', label: 'Egreso', icon: <ArrowUpRight className="h-4 w-4" /> },
                 { value: 'income', label: 'Ingreso', icon: <ArrowDownLeft className="h-4 w-4" /> },
                 {
                   value: 'transfer',
@@ -491,7 +550,7 @@ function TransactionForm({
                 </div>
                 {visibleCats.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-border px-4 py-3 text-sm font-medium text-muted">
-                    No hay categorías de {type === 'income' ? 'ingresos' : 'gastos'}.
+                    No hay categorías de {type === 'income' ? 'ingresos' : 'egresos'}.
                   </div>
                 ) : (
                   <div className="grid max-h-[232px] grid-cols-4 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-5">
@@ -524,7 +583,16 @@ function TransactionForm({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Fecha">
-                <DatePicker aria-label="Fecha" value={date} onChange={setDate} />
+                <DatePicker
+                  aria-label="Fecha"
+                  value={date}
+                  onChange={(nextDate) => {
+                    setDate(nextDate);
+                    if (hasWarranty && warrantyMonths > 0 && nextDate) {
+                      setWarrantyExpiresAt(computeWarrantyExpiry(nextDate, warrantyMonths));
+                    }
+                  }}
+                />
               </Field>
               <Field label="Nota (opcional)">
                 <input
@@ -536,6 +604,107 @@ function TransactionForm({
                 />
               </Field>
             </div>
+
+            {type === 'expense' && (
+              <div className="rounded-2xl border border-border bg-surface-2/80 p-3.5 space-y-3">
+                <Toggle
+                  checked={hasWarranty}
+                  onChange={(next) => {
+                    setHasWarranty(next);
+                    if (next && !warrantyProduct.trim() && note.trim()) {
+                      setWarrantyProduct(note.trim());
+                    }
+                  }}
+                  label="Gestionar garantía de producto"
+                  description="Guarda vencimiento, tienda y serial en la sección Garantías."
+                />
+                {hasWarranty && (
+                  <div className="space-y-3 border-t border-border/70 pt-3">
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <Field label="Producto con garantía">
+                        <input
+                          className="field"
+                          placeholder={note.trim() || 'Ej. Cafetera, teléfono…'}
+                          value={warrantyProduct}
+                          onChange={(e) => setWarrantyProduct(e.target.value)}
+                          maxLength={80}
+                        />
+                      </Field>
+                      <Field label="Comercio / tienda (opcional)">
+                        <input
+                          className="field"
+                          placeholder="Nombre de la tienda"
+                          value={warrantyStore}
+                          onChange={(e) => setWarrantyStore(e.target.value)}
+                          maxLength={60}
+                        />
+                      </Field>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {[1, 3, 6, 12, 24].map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          aria-pressed={warrantyMonths === m}
+                          onClick={() => {
+                            setWarrantyMonths(m);
+                            setWarrantyExpiresAt(computeWarrantyExpiry(date, m));
+                          }}
+                          className={cn(
+                            'focus-ring cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-extrabold transition-colors',
+                            warrantyMonths === m
+                              ? 'border-primary bg-primary text-primary-fg'
+                              : 'border-border bg-surface text-muted hover:text-text',
+                          )}
+                        >
+                          {m === 12 ? '1 año' : m === 24 ? '2 años' : `${m} m`}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <Field label="Vence el">
+                        <DatePicker
+                          aria-label="Vencimiento de garantía"
+                          value={warrantyExpiresAt}
+                          onChange={(d) => {
+                            setWarrantyMonths(0);
+                            setWarrantyExpiresAt(d);
+                          }}
+                        />
+                      </Field>
+                      <Field label="Factura o serial (opcional)">
+                        <input
+                          className="field"
+                          placeholder="Ej. FAC-2041"
+                          value={warrantySerial}
+                          onChange={(e) => setWarrantySerial(e.target.value)}
+                          maxLength={60}
+                        />
+                      </Field>
+                    </div>
+                    <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                      <ShieldCheck className="size-3.5 text-positive" aria-hidden="true" />
+                      Recibirás aviso 15 días antes de que venza en Recordatorios.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <ReceiptAttachment
+              transactionId={transaction?.id}
+              hasExistingReceipt={transaction?.hasReceipt}
+              pendingFile={pendingReceipt}
+              removedExisting={removedReceipt}
+              onSelectFile={(file) => {
+                setPendingReceipt(file);
+                setRemovedReceipt(false);
+              }}
+              onRemove={() => {
+                setPendingReceipt(null);
+                setRemovedReceipt(true);
+              }}
+            />
 
             {error && (
               <div

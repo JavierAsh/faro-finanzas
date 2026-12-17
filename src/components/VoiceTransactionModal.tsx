@@ -152,7 +152,7 @@ function VoiceTransactionContent({
       ? { label: 'Ingreso', icon: ArrowDownLeft, cls: 'bg-positive-soft text-positive' }
       : parsed?.type === 'transfer'
         ? { label: 'Transferencia', icon: ArrowLeftRight, cls: 'bg-info-soft text-info' }
-        : { label: 'Gasto', icon: ArrowUpRight, cls: 'bg-danger-soft text-danger' };
+        : { label: 'Egreso', icon: ArrowUpRight, cls: 'bg-danger-soft text-danger' };
 
   return (
     <Modal

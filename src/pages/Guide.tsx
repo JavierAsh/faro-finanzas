@@ -79,11 +79,11 @@ export default function Guide() {
               size="sm"
               onClick={() => {
                 resetSectionGuides();
-                toast('Guías rápidas reactivadas en todas las secciones.', 'success');
+                toast('Recorridos reactivados en todas las secciones.', 'success');
               }}
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />
-              Mostrar guías en cada sección
+              Restaurar recorridos
             </Button>
             <Button size="sm" onClick={openVoiceDictation}>
               <Mic className="size-4" aria-hidden="true" />
@@ -167,8 +167,8 @@ export default function Guide() {
               <li className="flex gap-2">
                 <span className="font-extrabold text-primary">2.</span>
                 <span>
-                  Registra la compra, la inicial (40%, 50%, 60% o monto libre) y las cuotas cada 14
-                  días.
+                  Registra la compra, la inicial (0%, 40%, 50%, 60% o monto libre) y las cuotas cada
+                  14 días.
                 </span>
               </li>
               <li className="flex gap-2">

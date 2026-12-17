@@ -1,3 +1,4 @@
+import { Image as ImageIcon, ShieldCheck } from 'lucide-react';
 import { describeTransaction, formatDateShort } from '../lib/finance';
 import { cn } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
@@ -55,7 +56,15 @@ export function TransactionRow({
     >
       <EmojiBadge emoji={info.emoji} color={info.color} size="md" />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm leading-tight font-bold text-text">{info.title}</div>
+        <div className="flex items-center gap-1.5">
+          <span className="truncate text-sm leading-tight font-bold text-text">{info.title}</span>
+          {tx.warrantyId && (
+            <ShieldCheck className="size-3.5 shrink-0 text-positive" aria-label="Con garantía" />
+          )}
+          {tx.hasReceipt && (
+            <ImageIcon className="size-3.5 shrink-0 text-primary" aria-label="Con comprobante" />
+          )}
+        </div>
         <div className="mt-0.5 truncate text-xs leading-tight font-semibold text-muted">
           {subtitle}
         </div>

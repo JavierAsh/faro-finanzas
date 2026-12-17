@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CashflowPoint, CategorySlice, NetWorthPoint } from '../lib/finance';
-import { formatCompact, formatMoney } from '../lib/utils';
+import type {
+  CashflowPoint,
+  CategorySlice,
+  NetWorthPoint,
+  VesEvolutionPoint,
+} from '../lib/finance';
+import { formatCompact, formatMoney, formatRate } from '../lib/utils';
 import { useApp } from '../store/AppProvider';
 import type { Currency } from '../types';
 import { Money } from './Money';
@@ -62,7 +67,7 @@ export function CashflowChart({ data, currency }: { data: CashflowPoint[]; curre
   const top = step * 4;
   const ticks = [0, 1, 2, 3, 4].map((i) => i * step);
   return (
-    <fieldset ref={ref} className="relative my-3 h-[240px] w-full" aria-label="Ingresos y gastos">
+    <fieldset ref={ref} className="relative my-3 h-[240px] w-full" aria-label="Ingresos y egresos">
       <div className="absolute top-0 bottom-7 left-0 w-11">
         {ticks.map((tick) => (
           <span
@@ -123,7 +128,7 @@ export function CashflowChart({ data, currency }: { data: CashflowPoint[]; curre
                     />
                   </span>
                   <span>
-                    Gastos{' '}
+                    Egresos{' '}
                     <Money
                       className="font-extrabold text-text"
                       value={d.expense}
@@ -188,7 +193,7 @@ export function CategoryDonut({
         viewBox="0 0 200 200"
         className="h-full w-full -rotate-90"
         role="img"
-        aria-label={`Gastos por categoría. ${summary}`}
+        aria-label={`Egresos por categoría. ${summary}`}
       >
         <circle cx="100" cy="100" r="78" fill="none" stroke="var(--surface-2)" strokeWidth="26" />
         {data.map((slice) => {
@@ -363,6 +368,260 @@ export function NetWorthChart({
           </g>
         ))}
       </svg>
+    </div>
+  );
+}
+
+/* ------------------------------- Bolívares vs tasa por día ------------------------------- */
+
+export function VesRateLineChart({
+  data,
+  targetCurrency,
+  currencies,
+}: {
+  data: VesEvolutionPoint[];
+  targetCurrency: string;
+  currencies: Currency[];
+}) {
+  const hidden = useApp().state?.settings.hideBalances;
+  const [containerRef, width] = useContainerWidth<HTMLDivElement>();
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
+
+  const height = 248;
+  const margin = { top: 18, right: 52, bottom: 28, left: 52 };
+  const plotWidth = Math.max(80, width - margin.left - margin.right);
+  const plotHeight = height - margin.top - margin.bottom;
+
+  const targetValues = data.map((d) => d.convertedValue);
+  const vesValues = data.map((d) => d.vesBalance);
+
+  const targetMax = Math.max(1, ...targetValues);
+  const targetMin = Math.min(0, ...targetValues);
+  const targetRange = Math.max(1e-9, targetMax - targetMin);
+
+  const vesMax = Math.max(1, ...vesValues);
+  const vesMin = Math.min(0, ...vesValues);
+  const vesRange = Math.max(1e-9, vesMax - vesMin);
+
+  const x = (index: number) =>
+    data.length <= 1
+      ? margin.left + plotWidth / 2
+      : margin.left + (plotWidth * index) / (data.length - 1);
+
+  const yTarget = (val: number) => margin.top + plotHeight * (1 - (val - targetMin) / targetRange);
+  const yVes = (val: number) => margin.top + plotHeight * (1 - (val - vesMin) / vesRange);
+
+  const targetLine = data
+    .map(
+      (p, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${yTarget(p.convertedValue).toFixed(1)}`,
+    )
+    .join(' ');
+  const vesLine = data
+    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${yVes(p.vesBalance).toFixed(1)}`)
+    .join(' ');
+
+  const targetArea =
+    data.length > 0
+      ? `${targetLine} L ${x(data.length - 1).toFixed(1)} ${(margin.top + plotHeight).toFixed(1)} L ${x(0).toFixed(1)} ${(margin.top + plotHeight).toFixed(1)} Z`
+      : '';
+
+  const labelEvery = Math.max(1, Math.ceil(data.length / (width < 460 ? 5 : 8)));
+  const gridSteps = [0, 0.25, 0.5, 0.75, 1];
+  const activePoint = activeIdx !== null ? data[activeIdx] : null;
+
+  return (
+    <div ref={containerRef} className="relative w-full">
+      {activePoint && (
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-2 px-3 py-2 text-xs">
+          <span className="font-extrabold text-text">{activePoint.label}</span>
+          <div className="flex flex-wrap items-center gap-3 font-semibold text-muted">
+            <span>
+              Bs.:{' '}
+              <strong className="text-amber">
+                {hidden ? '••••••' : formatMoney(activePoint.vesBalance, 'VES', currencies)}
+              </strong>
+            </span>
+            <span>
+              En {targetCurrency}:{' '}
+              <strong className="text-primary">
+                {hidden
+                  ? '••••••'
+                  : formatMoney(activePoint.convertedValue, targetCurrency, currencies)}
+              </strong>
+            </span>
+            <span>
+              Tasa:{' '}
+              <strong className="text-text">
+                {hidden ? '••••••' : `Bs. ${formatRate(activePoint.rate)}`}
+              </strong>
+            </span>
+          </div>
+        </div>
+      )}
+
+      <div className="relative h-[248px] w-full">
+        <svg
+          width={width}
+          height={height}
+          role="img"
+          aria-label={`Comparativa diaria de bolívares frente a ${targetCurrency}`}
+          className="block max-w-full overflow-visible"
+        >
+          <title>Comparativa diaria de bolívares frente a {targetCurrency}</title>
+          <defs>
+            <linearGradient id="mareaVesRate" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+
+          {gridSteps.map((ratio) => {
+            const py = margin.top + plotHeight * (1 - ratio);
+            const leftVal = targetMin + targetRange * ratio;
+            const rightVal = vesMin + vesRange * ratio;
+            return (
+              <g key={ratio}>
+                <line
+                  x1={margin.left}
+                  x2={margin.left + plotWidth}
+                  y1={py}
+                  y2={py}
+                  stroke="var(--border)"
+                  strokeDasharray="3 3"
+                />
+                <text
+                  x={margin.left - 8}
+                  y={py}
+                  textAnchor="end"
+                  dominantBaseline="middle"
+                  fill="var(--primary)"
+                  fontSize="10.5"
+                  fontWeight="700"
+                >
+                  {hidden ? '•••' : formatCompact(leftVal)}
+                </text>
+                <text
+                  x={margin.left + plotWidth + 8}
+                  y={py}
+                  textAnchor="start"
+                  dominantBaseline="middle"
+                  fill="var(--amber)"
+                  fontSize="10.5"
+                  fontWeight="700"
+                >
+                  {hidden ? '•••' : formatCompact(rightVal)}
+                </text>
+              </g>
+            );
+          })}
+
+          {targetArea && <path d={targetArea} fill="url(#mareaVesRate)" />}
+          {data.length > 1 && (
+            <>
+              <path
+                d={vesLine}
+                fill="none"
+                stroke="var(--amber)"
+                strokeWidth="2.2"
+                strokeDasharray="5 4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d={targetLine}
+                fill="none"
+                stroke="var(--primary)"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </>
+          )}
+
+          {data.map((point, index) => {
+            const cx = x(index);
+            const cyTarget = yTarget(point.convertedValue);
+            const cyVes = yVes(point.vesBalance);
+            const isActive = activeIdx === index;
+            return (
+              <g key={point.date}>
+                {(index % labelEvery === 0 || index === data.length - 1) && (
+                  <text
+                    x={cx}
+                    y={height - 6}
+                    textAnchor="middle"
+                    fill="var(--muted)"
+                    fontSize="11"
+                    fontWeight="600"
+                  >
+                    {point.label}
+                  </text>
+                )}
+                {(isActive || index === data.length - 1) && (
+                  <>
+                    <circle
+                      cx={cx}
+                      cy={cyVes}
+                      r={isActive ? 4.5 : 3.5}
+                      fill="var(--amber)"
+                      stroke="var(--surface)"
+                      strokeWidth="2"
+                    />
+                    <circle
+                      cx={cx}
+                      cy={cyTarget}
+                      r={isActive ? 5 : 4}
+                      fill="var(--primary)"
+                      stroke="var(--surface)"
+                      strokeWidth="2"
+                    />
+                  </>
+                )}
+                {isActive && (
+                  <line
+                    x1={cx}
+                    x2={cx}
+                    y1={margin.top}
+                    y2={margin.top + plotHeight}
+                    stroke="var(--border)"
+                    strokeWidth="1.5"
+                    strokeDasharray="3 3"
+                  />
+                )}
+              </g>
+            );
+          })}
+        </svg>
+
+        {data.length > 0 && (
+          <div
+            className="absolute flex"
+            style={{
+              left: margin.left,
+              width: plotWidth,
+              top: margin.top,
+              height: plotHeight,
+            }}
+          >
+            {data.map((point, index) => {
+              const isActive = activeIdx === index;
+              return (
+                <button
+                  key={point.date}
+                  type="button"
+                  aria-label={`${point.label}: ${hidden ? 'saldo oculto' : `${formatMoney(point.vesBalance, 'VES', currencies)} equivalentes a ${formatMoney(point.convertedValue, targetCurrency, currencies)}`}`}
+                  className="focus-ring h-full min-w-0 flex-1 cursor-pointer rounded-sm bg-transparent"
+                  onPointerEnter={() => setActiveIdx(index)}
+                  onPointerLeave={() => setActiveIdx(null)}
+                  onFocus={() => setActiveIdx(index)}
+                  onBlur={() => setActiveIdx(null)}
+                  onClick={() => setActiveIdx(isActive ? null : index)}
+                />
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

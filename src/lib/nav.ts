@@ -11,6 +11,7 @@ import {
   PiggyBank,
   Repeat,
   Settings,
+  ShieldCheck,
   ShoppingCart,
   Tags,
   Target,
@@ -37,7 +38,7 @@ export const NAV_PRIMARY: NavItem[] = [
     to: '/transactions',
     label: 'Movimientos',
     icon: ArrowLeftRight,
-    description: 'Todos tus ingresos, gastos y transferencias.',
+    description: 'Todos tus ingresos, egresos y transferencias.',
   },
   {
     to: '/accounts',
@@ -88,7 +89,13 @@ export const NAV_PLANNING: NavItem[] = [
     to: '/shopping',
     label: 'Lista de compras',
     icon: ShoppingCart,
-    description: 'Calcula tu mercado y registra el gasto.',
+    description: 'Calcula tu mercado y registra el egreso.',
+  },
+  {
+    to: '/warranties',
+    label: 'Garantías',
+    icon: ShieldCheck,
+    description: 'Controla vencimientos de garantías de productos.',
   },
 ];
 
