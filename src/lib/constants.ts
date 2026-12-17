@@ -12,7 +12,7 @@ export const LEGACY_THEME_KEY = 'faro:theme';
 export const HOME_CARD_DEFAULT: HomeCardId[] = ['accounts', 'recent'];
 
 export const HOME_CARD_OPTIONS: { id: HomeCardId; label: string; description: string }[] = [
-  { id: 'accounts', label: 'Tus cuentas', description: 'Saldos actuales y acceso rápido' },
+  { id: 'accounts', label: 'Mis cuentas', description: 'Saldos actuales y acceso rápido' },
   {
     id: 'recent',
     label: 'Movimientos recientes',

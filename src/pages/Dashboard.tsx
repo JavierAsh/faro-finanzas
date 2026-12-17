@@ -390,7 +390,7 @@ export default function Dashboard() {
         {showAccountsCard && (
           <section className="card min-w-0 p-4 sm:p-5 min-[1180px]:col-span-2">
             <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-base font-extrabold tracking-tight">Tus cuentas</h2>
+              <h2 className="text-base font-extrabold tracking-tight">Mis cuentas</h2>
               <Link
                 to="/accounts"
                 className="inline-flex min-h-8 items-center gap-1 text-[13px] font-bold text-primary hover:underline"

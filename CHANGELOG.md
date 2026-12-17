@@ -8,7 +8,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Añadido
 
-- **Tarjetas configurables en Inicio:** la tarjeta principal de **Saldo total** y balance del mes permanece fija y el usuario elige con un botón sutil **Elegir tarjetas** (modal) qué bloques mostrar (2 predeterminadas: *Tus cuentas* y *Movimientos recientes*).
+- **Tarjetas configurables en Inicio:** la tarjeta principal de **Saldo total** y balance del mes permanece fija y el usuario elige con un botón sutil **Elegir tarjetas** (modal) qué bloques mostrar (2 predeterminadas: *Mis cuentas* y *Movimientos recientes*).
 - **Ajustes completos e Invita a tus amigos:** barra de atajos rápidos, datos personales ampliados (`correo`, `teléfono` y `fecha de nacimiento` con selector de año/mes en `DatePicker`) y sección para invitar amigos por enlace, WhatsApp o menú nativo de compartir.
 - **Control de pagos en Cashea (`/cashea`):** logotipo oficial de Cashea, gestión de línea y nivel, inicial desde **0 %** (`0 %`, `40 %`, `50 %`, `60 %` o monto libre), cuotas cada 14 días sin tiendas fijas sugeridas, calendario cronológico, alertas en Recordatorios, abono desde cuentas y opción de mostrar u ocultar Cashea en la barra lateral.
 - **Botón Calculadora de conversión y datos de pago:** acceso en botón compacto desde Inicio (y desde la fila superior) que abre un modal de conversión restringido exclusivamente entre monedas internacionales y bolívares (`VES`), con métodos de pago (Pago Móvil, banco, cédula, teléfono, Zelle/billetera) desde `/settings#datos-pago` y botones **Copiar** y **Compartir**.

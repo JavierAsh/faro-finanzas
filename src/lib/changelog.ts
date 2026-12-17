@@ -21,7 +21,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'added',
         items: [
-          'Personalización de tarjetas en Inicio: Saldo total siempre visible y 2 tarjetas predeterminadas (Tus cuentas y Movimientos recientes), con botón sutil «Elegir tarjetas» para abrir el selector modal.',
+          'Personalización de tarjetas en Inicio: Saldo total siempre visible y 2 tarjetas predeterminadas (Mis cuentas y Movimientos recientes), con botón sutil «Elegir tarjetas» para abrir el selector modal.',
           'Módulo dedicado de Cashea (/cashea) con su logotipo oficial (C amarilla/negra), inicial desde 0 % (0 %, 40 %, 50 %, 60 % o libre), línea y nivel, cronograma cada 14 días, calendario de cuotas, recordatorios y visibilidad opcional en la barra lateral.',
           'Botón rápido Calculadora en Inicio (y desde la fila superior) que abre el modal de conversión entre monedas internacionales y bolívares con perfiles de Pago Móvil o billetera para copiar y compartir al instante.',
           'Selector desplegable en la barra superior para elegir qué conversión entre divisa internacional y bolívares (BCV o USDT) mostrar en la fila principal.',

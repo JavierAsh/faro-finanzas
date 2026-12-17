@@ -465,9 +465,19 @@ function Topbar({
   const [bellOpen, setBellOpen] = useState(false);
   const [rateOpen, setRateOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [isMobileSm, setIsMobileSm] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false,
+  );
   const bellRef = useRef<HTMLDivElement>(null);
   const rateRef = useRef<HTMLDivElement>(null);
   const mobileRateRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = () => setIsMobileSm(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const alerts = useMemo(() => (state ? alertsFor(state) : []), [state]);
 
@@ -601,303 +611,319 @@ function Topbar({
     }
   };
 
-  return (
-    <header className="sticky top-0 z-30 border-b border-border/60 bg-bg pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex min-h-[60px] max-w-[1360px] items-center justify-between gap-2 px-3.5 py-2 sm:min-h-[68px] sm:px-6 sm:py-2.5 lg:min-h-24 lg:px-8">
-        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
-          <Logo className="lg:hidden" compact imgClassName="size-8 shrink-0 sm:size-9" />
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[17px] leading-tight font-extrabold tracking-tight text-text sm:text-xl lg:text-[28px]">
-              {isHome ? greeting : meta.title}
-            </h1>
-            {isHome ? (
-              <p className="mt-0.5 truncate text-[11.5px] font-medium text-muted first-letter:uppercase sm:mt-1 sm:text-xs lg:text-sm">
-                <span className="hidden min-[460px]:inline">
-                  {today.toLocaleDateString('es-VE', { weekday: 'long' })},{' '}
-                </span>
-                {today.toLocaleDateString('es-VE', {
-                  day: 'numeric',
-                  month: 'long',
-                })}
-              </p>
-            ) : (
-              <p className="mt-1 hidden text-sm font-medium text-muted xl:block">
-                {meta.description}
-              </p>
-            )}
-          </div>
+  const renderRatePopover = () => {
+    if (!rateOpen || !toCurrency || !rateFrom || !rateTo || pairRate === null) return null;
+    return (
+      <div className="animate-pop-in absolute inset-x-3 top-full z-40 mt-1.5 overflow-hidden rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-pop)] sm:inset-x-auto sm:right-0 sm:mt-2 sm:w-80">
+        <div className="flex items-center justify-between gap-2 pb-2">
+          <span className="text-[12.5px] font-extrabold text-text">
+            Conversión en fila superior
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              void handleRefresh();
+            }}
+            disabled={refreshing}
+            className="focus-ring inline-flex cursor-pointer items-center gap-1 rounded-lg bg-primary-soft px-2 py-1 text-[11px] font-extrabold text-primary transition-colors hover:bg-primary hover:text-primary-fg disabled:opacity-60"
+          >
+            <RefreshCw className={cn('size-3', refreshing && 'animate-spin')} aria-hidden="true" />
+            Actualizar
+          </button>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-          {toCurrency && rateFrom && rateTo && pairRate !== null && (
-            <div className="relative" ref={rateRef}>
+        <div className="grid grid-cols-2 gap-2 border-y border-border py-2.5">
+          <label className="block">
+            <span className="mb-1 block text-[10.5px] font-bold text-muted">De</span>
+            <select
+              value={rateFrom}
+              aria-label="Moneda origen en barra superior"
+              onChange={(e) => {
+                const nextFrom = e.target.value;
+                const nextTo = restrictToVesPairs
+                  ? nextFrom === 'VES'
+                    ? rateTo && rateTo !== 'VES'
+                      ? rateTo
+                      : (intlCurrencies[0]?.code ?? 'USD')
+                    : 'VES'
+                  : nextFrom === rateTo
+                    ? rateFrom
+                    : rateTo;
+                updateSettings({ topbarRateFrom: nextFrom, topbarRateTo: nextTo });
+              }}
+              className="field h-8.5 py-1 text-xs font-bold"
+            >
+              {enabledCurrencies.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code} ({c.symbol})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[10.5px] font-bold text-muted">A</span>
+            <select
+              value={rateTo}
+              aria-label="Moneda destino en barra superior"
+              onChange={(e) => {
+                const nextTo = e.target.value;
+                const nextFrom = restrictToVesPairs
+                  ? nextTo === 'VES'
+                    ? rateFrom && rateFrom !== 'VES'
+                      ? rateFrom
+                      : (intlCurrencies[0]?.code ?? 'USD')
+                    : 'VES'
+                  : nextTo === rateFrom
+                    ? rateTo
+                    : rateFrom;
+                updateSettings({ topbarRateFrom: nextFrom, topbarRateTo: nextTo });
+              }}
+              className="field h-8.5 py-1 text-xs font-bold"
+            >
+              {topbarToOptions.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code} ({c.symbol})
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {quickPairs.length > 0 && (
+          <div className="mt-2 space-y-1">
+            {quickPairs.map((pair) => {
+              const selected = pair.from === rateFrom && pair.to === rateTo;
+              const pairToCur = enabledCurrencies.find((c) => c.code === pair.to);
+              const value = convert(1, pair.from, pair.to, state.settings.currencies);
+              return (
+                <button
+                  key={`${pair.from}-${pair.to}`}
+                  type="button"
+                  onClick={() => {
+                    updateSettings({
+                      topbarRateFrom: pair.from,
+                      topbarRateTo: pair.to,
+                    });
+                    setRateOpen(false);
+                  }}
+                  className={cn(
+                    'focus-ring flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-bold transition-colors',
+                    selected ? 'bg-primary-soft text-primary' : 'text-text hover:bg-surface-2',
+                  )}
+                >
+                  <span className="flex items-center gap-1.5">
+                    {selected ? (
+                      <Check className="size-3.5" aria-hidden="true" />
+                    ) : (
+                      <span className="inline-block size-3.5" />
+                    )}
+                    {pair.label}
+                  </span>
+                  <span className="tabular-nums text-muted">
+                    {pairToCur?.symbol} {formatRate(value)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="mt-2 space-y-0.5 border-t border-border pt-2">
+          <button
+            type="button"
+            onClick={() => {
+              setRateOpen(false);
+              onOpenCalculator();
+            }}
+            className="focus-ring flex w-full cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-left text-[11.5px] font-bold text-text transition-colors hover:bg-surface-2 hover:text-primary"
+          >
+            <Calculator className="size-3.5 text-primary" aria-hidden="true" />
+            Abrir calculadora de conversión →
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setRateOpen(false);
+              navigate('/settings#tasas');
+            }}
+            className="focus-ring w-full cursor-pointer rounded-xl px-2.5 py-1.5 text-left text-[11.5px] font-bold text-primary transition-colors hover:bg-primary-soft"
+          >
+            Editar tasas manualmente en Ajustes →
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <header className="sticky top-0 z-30 border-b border-border/60 bg-bg pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex min-h-[60px] max-w-[1360px] items-center justify-between gap-2 px-3.5 py-2 sm:min-h-[68px] sm:px-6 sm:py-2.5 lg:min-h-24 lg:px-8">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+            <Logo className="lg:hidden" compact imgClassName="size-8 shrink-0 sm:size-9" />
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-[17px] leading-tight font-extrabold tracking-tight text-text sm:text-xl lg:text-[28px]">
+                {isHome ? greeting : meta.title}
+              </h1>
+              {isHome ? (
+                <p className="mt-0.5 truncate text-[11.5px] font-medium text-muted first-letter:uppercase sm:mt-1 sm:text-xs lg:text-sm">
+                  <span className="hidden min-[460px]:inline">
+                    {today.toLocaleDateString('es-VE', { weekday: 'long' })},{' '}
+                  </span>
+                  {today.toLocaleDateString('es-VE', {
+                    day: 'numeric',
+                    month: 'long',
+                  })}
+                </p>
+              ) : (
+                <p className="mt-1 hidden text-sm font-medium text-muted xl:block">
+                  {meta.description}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            {toCurrency && rateFrom && rateTo && pairRate !== null && (
+              <div className="relative" ref={rateRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBellOpen(false);
+                    setRateOpen((v) => !v);
+                  }}
+                  aria-expanded={rateOpen}
+                  title="Elegir conversión visible o actualizar tasas"
+                  aria-label={`Conversión visible: 1 ${rateFrom} equivale a ${formatRate(pairRate)} ${toCurrency.code}. Cambiar conversión`}
+                  className="focus-ring hidden h-10 cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-3 text-[13px] font-bold text-muted transition-colors hover:border-primary/40 hover:text-primary sm:flex"
+                >
+                  <span>1 {rateFrom} =</span>
+                  <span className="tabular-nums text-text">
+                    {toCurrency.symbol} {formatRate(pairRate)}
+                  </span>
+                  <ChevronDown
+                    className={cn('size-3.5 transition-transform', rateOpen && 'rotate-180')}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {!isMobileSm && renderRatePopover()}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={onOpenVoice}
+              aria-label="Dictar movimiento por voz"
+              title="Dictar por voz (tecla V)"
+              className="focus-ring flex size-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:border-primary/40 hover:text-primary sm:size-10 lg:hidden"
+            >
+              <Mic className="size-[17px] sm:size-[18px]" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleGuide}
+              aria-label="Abrir recorrido de esta sección"
+              aria-pressed={guideActive}
+              title="Ver recorrido paso a paso"
+              className={cn(
+                'focus-ring flex size-9 cursor-pointer items-center justify-center rounded-xl border transition-colors sm:size-10',
+                guideActive
+                  ? 'border-primary/40 bg-primary-soft text-primary'
+                  : 'border-border bg-surface text-muted hover:bg-surface-2 hover:text-text',
+              )}
+            >
+              <HelpCircle className="size-[17px] sm:size-[18px]" aria-hidden="true" />
+            </button>
+
+            <div className="relative" ref={bellRef}>
               <button
                 type="button"
+                aria-label={`Notificaciones${alerts.length ? ` (${alerts.length})` : ''}`}
+                aria-expanded={bellOpen}
                 onClick={() => {
-                  setBellOpen(false);
-                  setRateOpen((v) => !v);
+                  setRateOpen(false);
+                  setBellOpen((v) => !v);
                 }}
-                aria-expanded={rateOpen}
-                title="Elegir conversión visible o actualizar tasas"
-                aria-label={`Conversión visible: 1 ${rateFrom} equivale a ${formatRate(pairRate)} ${toCurrency.code}. Cambiar conversión`}
-                className="focus-ring hidden h-10 cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-3 text-[13px] font-bold text-muted transition-colors hover:border-primary/40 hover:text-primary sm:flex"
+                className="focus-ring relative flex size-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:bg-surface-2 hover:text-text sm:h-10 sm:w-10"
               >
-                <span>1 {rateFrom} =</span>
-                <span className="tabular-nums text-text">
-                  {toCurrency.symbol} {formatRate(pairRate)}
-                </span>
-                <ChevronDown
-                  className={cn('size-3.5 transition-transform', rateOpen && 'rotate-180')}
-                  aria-hidden="true"
-                />
+                <Bell className="h-[18px] w-[18px]" />
+                {alerts.length > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-extrabold text-white dark:text-bg ring-2 ring-bg">
+                    {alerts.length > 9 ? '9+' : alerts.length}
+                  </span>
+                )}
               </button>
 
-              {rateOpen && (
-                <div className="animate-pop-in fixed inset-x-3 top-[calc(env(safe-area-inset-top)+98px)] z-50 overflow-hidden rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-pop)] sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-80">
-                  <div className="flex items-center justify-between gap-2 pb-2">
-                    <span className="text-[12.5px] font-extrabold text-text">
-                      Conversión en fila superior
+              {bellOpen && (
+                <div className="animate-pop-in absolute right-0 z-50 mt-2 w-[min(90vw,370px)] overflow-hidden rounded-2xl border border-border bg-surface p-2 shadow-[var(--shadow-pop)]">
+                  <div className="flex items-center justify-between px-2.5 pt-1.5 pb-2">
+                    <span className="text-[13px] font-extrabold text-text">Recordatorios</span>
+                    <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10.5px] font-bold text-muted">
+                      {alerts.length}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void handleRefresh();
-                      }}
-                      disabled={refreshing}
-                      className="focus-ring inline-flex cursor-pointer items-center gap-1 rounded-lg bg-primary-soft px-2 py-1 text-[11px] font-extrabold text-primary transition-colors hover:bg-primary hover:text-primary-fg disabled:opacity-60"
-                    >
-                      <RefreshCw
-                        className={cn('size-3', refreshing && 'animate-spin')}
-                        aria-hidden="true"
-                      />
-                      Actualizar
-                    </button>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-2 border-y border-border py-2.5">
-                    <label className="block">
-                      <span className="mb-1 block text-[10.5px] font-bold text-muted">De</span>
-                      <select
-                        value={rateFrom}
-                        aria-label="Moneda origen en barra superior"
-                        onChange={(e) => {
-                          const nextFrom = e.target.value;
-                          const nextTo = restrictToVesPairs
-                            ? nextFrom === 'VES'
-                              ? rateTo && rateTo !== 'VES'
-                                ? rateTo
-                                : (intlCurrencies[0]?.code ?? 'USD')
-                              : 'VES'
-                            : nextFrom === rateTo
-                              ? rateFrom
-                              : rateTo;
-                          updateSettings({ topbarRateFrom: nextFrom, topbarRateTo: nextTo });
-                        }}
-                        className="field h-8.5 py-1 text-xs font-bold"
-                      >
-                        {enabledCurrencies.map((c) => (
-                          <option key={c.code} value={c.code}>
-                            {c.code} ({c.symbol})
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="block">
-                      <span className="mb-1 block text-[10.5px] font-bold text-muted">A</span>
-                      <select
-                        value={rateTo}
-                        aria-label="Moneda destino en barra superior"
-                        onChange={(e) => {
-                          const nextTo = e.target.value;
-                          const nextFrom = restrictToVesPairs
-                            ? nextTo === 'VES'
-                              ? rateFrom && rateFrom !== 'VES'
-                                ? rateFrom
-                                : (intlCurrencies[0]?.code ?? 'USD')
-                              : 'VES'
-                            : nextTo === rateFrom
-                              ? rateTo
-                              : rateFrom;
-                          updateSettings({ topbarRateFrom: nextFrom, topbarRateTo: nextTo });
-                        }}
-                        className="field h-8.5 py-1 text-xs font-bold"
-                      >
-                        {topbarToOptions.map((c) => (
-                          <option key={c.code} value={c.code}>
-                            {c.code} ({c.symbol})
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-
-                  {quickPairs.length > 0 && (
-                    <div className="mt-2 space-y-1">
-                      {quickPairs.map((pair) => {
-                        const selected = pair.from === rateFrom && pair.to === rateTo;
-                        const pairToCur = enabledCurrencies.find((c) => c.code === pair.to);
-                        const value = convert(1, pair.from, pair.to, state.settings.currencies);
-                        return (
-                          <button
-                            key={`${pair.from}-${pair.to}`}
-                            type="button"
-                            onClick={() => {
-                              updateSettings({
-                                topbarRateFrom: pair.from,
-                                topbarRateTo: pair.to,
-                              });
-                              setRateOpen(false);
-                            }}
-                            className={cn(
-                              'focus-ring flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-bold transition-colors',
-                              selected
-                                ? 'bg-primary-soft text-primary'
-                                : 'text-text hover:bg-surface-2',
-                            )}
-                          >
-                            <span className="flex items-center gap-1.5">
-                              {selected ? (
-                                <Check className="size-3.5" aria-hidden="true" />
-                              ) : (
-                                <span className="inline-block size-3.5" />
-                              )}
-                              {pair.label}
-                            </span>
-                            <span className="tabular-nums text-muted">
-                              {pairToCur?.symbol} {formatRate(value)}
-                            </span>
-                          </button>
-                        );
-                      })}
+                  {alerts.length === 0 ? (
+                    <div className="flex flex-col items-center px-4 py-7 text-center">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+                        <CheckCircle2 className="h-5 w-5" />
+                      </span>
+                      <p className="mt-2.5 text-sm font-extrabold text-text">Todo en orden</p>
+                      <p className="mt-0.5 text-xs font-medium text-muted">
+                        No hay pagos recurrentes, cuotas Cashea ni deudas por vencer.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="max-h-[360px] space-y-0.5 overflow-y-auto">
+                      {alerts.map((a) => (
+                        <AlertRow
+                          key={a.id}
+                          alert={a}
+                          onNavigate={() => {
+                            setBellOpen(false);
+                            navigate(a.to);
+                          }}
+                        />
+                      ))}
                     </div>
                   )}
-
-                  <div className="mt-2 space-y-0.5 border-t border-border pt-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRateOpen(false);
-                        onOpenCalculator();
-                      }}
-                      className="focus-ring flex w-full cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-left text-[11.5px] font-bold text-text transition-colors hover:bg-surface-2 hover:text-primary"
-                    >
-                      <Calculator className="size-3.5 text-primary" aria-hidden="true" />
-                      Abrir calculadora de conversión →
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRateOpen(false);
-                        navigate('/settings#tasas');
-                      }}
-                      className="focus-ring w-full cursor-pointer rounded-xl px-2.5 py-1.5 text-left text-[11.5px] font-bold text-primary transition-colors hover:bg-primary-soft"
-                    >
-                      Editar tasas manualmente en Ajustes →
-                    </button>
-                  </div>
                 </div>
               )}
             </div>
-          )}
 
-          <button
-            type="button"
-            onClick={onOpenVoice}
-            aria-label="Dictar movimiento por voz"
-            title="Dictar por voz (tecla V)"
-            className="focus-ring flex size-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:border-primary/40 hover:text-primary sm:size-10 lg:hidden"
-          >
-            <Mic className="size-[17px] sm:size-[18px]" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleGuide}
-            aria-label="Abrir recorrido de esta sección"
-            aria-pressed={guideActive}
-            title="Ver recorrido paso a paso"
-            className={cn(
-              'focus-ring flex size-9 cursor-pointer items-center justify-center rounded-xl border transition-colors sm:size-10',
-              guideActive
-                ? 'border-primary/40 bg-primary-soft text-primary'
-                : 'border-border bg-surface text-muted hover:bg-surface-2 hover:text-text',
-            )}
-          >
-            <HelpCircle className="size-[17px] sm:size-[18px]" aria-hidden="true" />
-          </button>
-
-          <div className="relative" ref={bellRef}>
-            <button
-              type="button"
-              aria-label={`Notificaciones${alerts.length ? ` (${alerts.length})` : ''}`}
-              aria-expanded={bellOpen}
-              onClick={() => {
-                setRateOpen(false);
-                setBellOpen((v) => !v);
-              }}
-              className="focus-ring relative flex size-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:bg-surface-2 hover:text-text sm:h-10 sm:w-10"
-            >
-              <Bell className="h-[18px] w-[18px]" />
-              {alerts.length > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-extrabold text-white dark:text-bg ring-2 ring-bg">
-                  {alerts.length > 9 ? '9+' : alerts.length}
-                </span>
-              )}
-            </button>
-
-            {bellOpen && (
-              <div className="animate-pop-in absolute right-0 z-50 mt-2 w-[min(90vw,370px)] overflow-hidden rounded-2xl border border-border bg-surface p-2 shadow-[var(--shadow-pop)]">
-                <div className="flex items-center justify-between px-2.5 pt-1.5 pb-2">
-                  <span className="text-[13px] font-extrabold text-text">Recordatorios</span>
-                  <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10.5px] font-bold text-muted">
-                    {alerts.length}
-                  </span>
-                </div>
-                {alerts.length === 0 ? (
-                  <div className="flex flex-col items-center px-4 py-7 text-center">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-                      <CheckCircle2 className="h-5 w-5" />
-                    </span>
-                    <p className="mt-2.5 text-sm font-extrabold text-text">Todo en orden</p>
-                    <p className="mt-0.5 text-xs font-medium text-muted">
-                      No hay pagos recurrentes, cuotas Cashea ni deudas por vencer.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="max-h-[360px] space-y-0.5 overflow-y-auto">
-                    {alerts.map((a) => (
-                      <AlertRow
-                        key={a.id}
-                        alert={a}
-                        onNavigate={() => {
-                          setBellOpen(false);
-                          navigate(a.to);
-                        }}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="hidden items-center gap-2 lg:flex">
-            <Button variant="secondary" onClick={onOpenVoice} title="Dictar por voz (tecla V)">
-              <Mic className="size-4 text-primary" aria-hidden="true" />
-              Dictar
-            </Button>
-            <Button onClick={onNewTransaction}>
-              <Plus className="h-4 w-4" strokeWidth={2.6} />
-              Nuevo movimiento
-            </Button>
+            <div className="hidden items-center gap-2 lg:flex">
+              <Button variant="secondary" onClick={onOpenVoice} title="Dictar por voz (tecla V)">
+                <Mic className="size-4 text-primary" aria-hidden="true" />
+                Dictar
+              </Button>
+              <Button onClick={onNewTransaction}>
+                <Plus className="h-4 w-4" strokeWidth={2.6} />
+                Nuevo movimiento
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
+
+        {cloudEnabled && state && syncStatus === 'error' && (
+          <div className="border-t border-amber/20 bg-amber-soft px-4 py-2 text-center text-[12.5px] font-semibold text-amber sm:px-6">
+            {syncError ??
+              'No se pudo conectar con la nube. Estás viendo los datos guardados en este dispositivo.'}{' '}
+            <button
+              type="button"
+              onClick={() => void syncNow()}
+              className="cursor-pointer font-extrabold underline underline-offset-2"
+            >
+              Reintentar sincronización
+            </button>
+          </div>
+        )}
+      </header>
 
       {toCurrency && rateFrom && rateTo && pairRate !== null && (
         <div
           ref={mobileRateRef}
-          className="flex items-center justify-between gap-2 border-t border-border/50 bg-surface/65 px-3.5 py-1.5 sm:hidden"
+          className="relative flex items-center justify-between gap-2 border-b border-border/50 bg-surface/65 px-3.5 py-1.5 sm:hidden"
         >
           <span className="text-[11px] font-bold text-muted">Tasa de referencia</span>
           <button
@@ -919,23 +945,10 @@ function Topbar({
               aria-hidden="true"
             />
           </button>
+          {isMobileSm && renderRatePopover()}
         </div>
       )}
-
-      {cloudEnabled && state && syncStatus === 'error' && (
-        <div className="border-t border-amber/20 bg-amber-soft px-4 py-2 text-center text-[12.5px] font-semibold text-amber sm:px-6">
-          {syncError ??
-            'No se pudo conectar con la nube. Estás viendo los datos guardados en este dispositivo.'}{' '}
-          <button
-            type="button"
-            onClick={() => void syncNow()}
-            className="cursor-pointer font-extrabold underline underline-offset-2"
-          >
-            Reintentar sincronización
-          </button>
-        </div>
-      )}
-    </header>
+    </>
   );
 }
 

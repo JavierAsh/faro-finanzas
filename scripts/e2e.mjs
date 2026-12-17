@@ -535,12 +535,19 @@ await step('Navegación móvil y gráficos de doce meses', async () => {
     true,
   );
 
-  // Verificar barra superior móvil legible y sin desborde horizontal en Ajustes/Compras a 320px
+  // Verificar barra superior móvil legible, Tasa de referencia no fija al bajar y sin desborde horizontal a 320px
   await go('/');
   const homeH1Width = await page
     .locator('header h1')
     .evaluate((el) => el.getBoundingClientRect().width);
   assert.ok(homeH1Width > 70, `Título móvil comprimido: ${homeH1Width}px`);
+  const rateStrip = page.getByText('Tasa de referencia');
+  const rateBoxTop = await rateStrip.evaluate((el) => el.getBoundingClientRect().top);
+  assert.ok(rateBoxTop > 0, 'Tasa de referencia debe verse al estar arriba');
+  await page.evaluate(() => window.scrollTo(0, 320));
+  const rateBoxAfter = await rateStrip.evaluate((el) => el.getBoundingClientRect().bottom);
+  assert.ok(rateBoxAfter <= 5, `Tasa de referencia quedó fija al bajar: bottom=${rateBoxAfter}`);
+  await page.evaluate(() => window.scrollTo(0, 0));
   for (const mobilePath of ['/settings', '/shopping', '/transactions']) {
     await go(mobilePath);
     assert.equal(
@@ -627,6 +634,7 @@ await step('Tasa desplegable, calculadora de cobro, garantías y analítica Bs.'
     .waitFor({ timeout: 4000 });
 
   await go('/');
+  assert.equal(await page.locator('main').getByRole('heading', { name: 'Mis cuentas' }).count(), 1);
   const customizerBtn = page.getByRole('button', { name: 'Elegir tarjetas', exact: true });
   assert.doesNotMatch(await customizerBtn.innerText(), /\d+\/\d+/);
   assert.equal(
