@@ -68,16 +68,43 @@ export function Modal({
     };
   }, [open]);
 
-  // Cierra solo el modal más superficial al presionar Escape.
+  // Cierra solo el modal más superficial al presionar Escape y atrapa Tab dentro del diálogo.
   useEffect(() => {
-    if (!open || hideClose) return;
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
       const sheets = document.querySelectorAll('[data-modal-sheet="1"]');
       const topmost = sheets[sheets.length - 1];
-      if (topmost === sheetRef.current) {
+      if (topmost !== sheetRef.current) return;
+
+      if (e.key === 'Escape' && !hideClose && !e.defaultPrevented) {
         e.preventDefault();
         onCloseRef.current();
+        return;
+      }
+
+      if (e.key === 'Tab' && sheetRef.current) {
+        const focusables = Array.from(
+          sheetRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null || getComputedStyle(el).position === 'fixed');
+        if (focusables.length === 0) {
+          e.preventDefault();
+          sheetRef.current.focus({ preventScroll: true });
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (
+          e.shiftKey &&
+          (document.activeElement === first || document.activeElement === sheetRef.current)
+        ) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -124,9 +151,9 @@ export function Modal({
               type="button"
               onClick={onClose}
               aria-label="Cerrar"
-              className="focus-ring -mt-1 -mr-1 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              className="focus-ring -mt-2 -mr-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-text sm:-mt-1 sm:-mr-1 sm:h-9 sm:w-9"
             >
-              <X className="h-5 w-5" />
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           )}
         </div>

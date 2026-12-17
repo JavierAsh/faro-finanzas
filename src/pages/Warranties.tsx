@@ -187,7 +187,7 @@ export default function Warranties() {
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="truncate text-base font-extrabold text-text">{w.product}</h3>
+                      <h2 className="truncate text-base font-extrabold text-text">{w.product}</h2>
                       {w.store && (
                         <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-muted">
                           <Store className="size-3.5 shrink-0" aria-hidden="true" />

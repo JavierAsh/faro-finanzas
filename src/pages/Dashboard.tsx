@@ -253,7 +253,7 @@ export default function Dashboard() {
                   type="button"
                   onClick={() => setHideBalances(!hidden)}
                   aria-label={hidden ? 'Mostrar montos' : 'Ocultar montos'}
-                  className="focus-ring flex size-9 cursor-pointer items-center justify-center rounded-full bg-white/12 transition-colors hover:bg-white/22"
+                  className="focus-ring flex size-10 cursor-pointer items-center justify-center rounded-full bg-white/12 transition-colors hover:bg-white/22 sm:size-9"
                 >
                   {hidden ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
                 </button>
@@ -272,7 +272,7 @@ export default function Dashboard() {
                         aria-pressed={active}
                         onClick={() => selectHeroCurrency(code)}
                         className={cn(
-                          'focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold transition-all',
+                          'focus-ring inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold transition-all sm:min-h-0 sm:px-2.5 sm:py-1',
                           active
                             ? 'bg-white text-navy shadow-sm'
                             : 'text-white/90 hover:bg-white/14',
@@ -307,7 +307,7 @@ export default function Dashboard() {
                   onClick={() => void handleRefreshRates()}
                   disabled={refreshingRates}
                   title="Actualizar tasas desde ve.dolarapi.com"
-                  className="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-navy/55 px-2.5 py-1 text-xs font-bold text-white ring-1 ring-white/15 backdrop-blur-xs transition-colors hover:bg-navy/70 disabled:opacity-70"
+                  className="focus-ring inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-navy/55 px-3 py-1.5 text-xs font-bold text-white ring-1 ring-white/15 backdrop-blur-xs transition-colors hover:bg-navy/70 disabled:opacity-70 sm:min-h-0 sm:px-2.5 sm:py-1"
                 >
                   <CurrencyFlag code={heroCurrency} className="size-3.5 ring-white/30" />
                   <span>
@@ -330,7 +330,7 @@ export default function Dashboard() {
                   data-tour="tour-calculator-btn"
                   onClick={openCalculator}
                   title="Abrir calculadora de conversión y cobro rápido"
-                  className="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-navy/55 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/15 backdrop-blur-xs transition-colors hover:bg-navy/70"
+                  className="focus-ring inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-navy/55 px-3 py-1.5 text-xs font-bold text-white ring-1 ring-white/15 backdrop-blur-xs transition-colors hover:bg-navy/70 sm:min-h-0 sm:py-1"
                 >
                   <Calculator className="size-3.5" aria-hidden="true" />
                   <span>Calculadora</span>
@@ -398,7 +398,7 @@ export default function Dashboard() {
               <h2 className="text-base font-extrabold tracking-tight">Mis cuentas</h2>
               <Link
                 to="/accounts"
-                className="inline-flex min-h-8 items-center gap-1 text-[13px] font-bold text-primary hover:underline"
+                className="focus-ring inline-flex min-h-10 items-center gap-1 px-1 text-[13px] font-bold text-primary hover:underline sm:min-h-8 sm:px-0"
               >
                 Ver todas <ChevronRight className="size-4" />
               </Link>
@@ -474,7 +474,7 @@ export default function Dashboard() {
               </p>
               <Link
                 to="/accounts?new=1"
-                className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-extrabold text-primary hover:underline"
+                className="focus-ring mt-2 inline-flex min-h-10 items-center gap-1 text-[12.5px] font-extrabold text-primary hover:underline sm:mt-3 sm:min-h-0"
               >
                 Ir a Cuentas <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -490,7 +490,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => openTransaction()}
-                className="mt-3 inline-flex cursor-pointer items-center gap-1 text-[12.5px] font-extrabold text-primary hover:underline"
+                className="focus-ring mt-2 inline-flex min-h-10 cursor-pointer items-center gap-1 text-[12.5px] font-extrabold text-primary hover:underline sm:mt-3 sm:min-h-0"
               >
                 Nuevo movimiento <ArrowRight className="h-3.5 w-3.5" />
               </button>
@@ -505,7 +505,7 @@ export default function Dashboard() {
               </p>
               <Link
                 to="/budgets?new=1"
-                className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-extrabold text-primary hover:underline"
+                className="focus-ring mt-2 inline-flex min-h-10 items-center gap-1 text-[12.5px] font-extrabold text-primary hover:underline sm:mt-3 sm:min-h-0"
               >
                 Ir a Presupuestos <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -540,7 +540,7 @@ export default function Dashboard() {
                 </div>
                 <Link
                   to="/transactions"
-                  className="inline-flex items-center gap-0.5 min-h-8 text-[13px] font-bold text-primary transition-colors hover:underline"
+                  className="focus-ring inline-flex min-h-10 items-center gap-0.5 px-1 text-[13px] font-bold text-primary transition-colors hover:underline sm:min-h-8 sm:px-0"
                 >
                   Ver todos <ChevronRight className="h-3.5 w-3.5" />
                 </Link>
@@ -772,7 +772,7 @@ export default function Dashboard() {
                 </div>
                 <Link
                   to="/recurring"
-                  className="inline-flex items-center gap-0.5 min-h-8 text-[13px] font-bold text-primary transition-colors hover:underline"
+                  className="focus-ring inline-flex min-h-10 items-center gap-0.5 px-1 text-[13px] font-bold text-primary transition-colors hover:underline sm:min-h-8 sm:px-0"
                 >
                   Gestionar <ChevronRight className="h-3.5 w-3.5" />
                 </Link>
@@ -900,7 +900,7 @@ export default function Dashboard() {
           type="button"
           data-tour="tour-home-customize"
           onClick={() => setCustomizerOpen(true)}
-          className="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-border-strong/75 px-3.5 py-1.5 text-xs font-bold text-muted transition-colors hover:border-primary/45 hover:bg-surface hover:text-primary"
+          className="focus-ring inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-border-strong/75 px-4 py-1.5 text-xs font-bold text-muted transition-colors hover:border-primary/45 hover:bg-surface hover:text-primary sm:min-h-0 sm:px-3.5"
         >
           <SlidersHorizontal className="size-3.5" aria-hidden="true" />
           <span>Elegir tarjetas</span>

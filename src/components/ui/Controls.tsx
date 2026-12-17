@@ -95,7 +95,9 @@ export function Segmented<T extends string>({
             onClick={() => onChange(opt.value)}
             className={cn(
               'focus-ring flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl font-bold transition duration-150',
-              size === 'sm' ? 'h-8 px-2 text-[12.5px]' : 'h-10 px-3 text-[13.5px]',
+              size === 'sm'
+                ? 'min-h-10 px-2.5 text-[12.5px] sm:min-h-8 sm:h-8 sm:px-2'
+                : 'h-10 px-3 text-[13.5px]',
               active
                 ? 'bg-surface text-primary shadow-[0_1px_2px_rgba(16,24,40,0.08),0_4px_12px_-6px_rgba(16,24,40,0.18)]'
                 : 'text-muted hover:text-text',
@@ -142,17 +144,21 @@ export function Toggle({ checked, onChange, label, description, disabled, hideTe
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={cn(
-          'focus-ring relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50',
-          checked ? 'bg-primary' : 'bg-faint',
-        )}
+        className="group -my-1.5 inline-flex h-11 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:my-0 sm:h-9"
       >
         <span
           className={cn(
-            'absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-primary-fg shadow-[0_2px_6px_rgba(16,24,40,0.25)] transition-transform duration-200',
-            checked && 'translate-x-5',
+            'relative block h-7 w-12 rounded-full transition-colors duration-200 group-focus-visible:ring-2 group-focus-visible:ring-primary group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-bg',
+            checked ? 'bg-primary' : 'bg-faint',
           )}
-        />
+        >
+          <span
+            className={cn(
+              'absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-primary-fg shadow-[0_2px_6px_rgba(16,24,40,0.25)] transition-transform duration-200',
+              checked && 'translate-x-5',
+            )}
+          />
+        </span>
       </button>
     </div>
   );

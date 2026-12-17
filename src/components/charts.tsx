@@ -440,7 +440,10 @@ export function VesRateLineChart({
   return (
     <div ref={containerRef} className="relative w-full">
       {activePoint && (
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-2 px-3 py-2 text-xs">
+        <div
+          aria-live="polite"
+          className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-2 px-3 py-2 text-xs"
+        >
           <span className="font-extrabold text-text">{activePoint.label}</span>
           <div className="flex flex-wrap items-center gap-3 font-semibold text-muted">
             <span>
@@ -603,31 +606,65 @@ export function VesRateLineChart({
 
         {data.length > 0 && (
           <div
-            className="absolute flex"
+            role="slider"
+            tabIndex={0}
+            aria-label={`Explorar días de bolívares frente a ${targetCurrency}`}
+            aria-valuemin={0}
+            aria-valuemax={Math.max(0, data.length - 1)}
+            aria-valuenow={activeIdx ?? data.length - 1}
+            aria-valuetext={
+              activePoint
+                ? `${activePoint.label}: ${hidden ? 'saldo oculto' : `${formatMoney(activePoint.vesBalance, 'VES', currencies)} equivalentes a ${formatMoney(activePoint.convertedValue, targetCurrency, currencies)}`}`
+                : undefined
+            }
+            className="focus-ring absolute touch-pan-y cursor-crosshair rounded-lg"
             style={{
               left: margin.left,
               width: plotWidth,
               top: margin.top,
               height: plotHeight,
             }}
-          >
-            {data.map((point, index) => {
-              const isActive = activeIdx === index;
-              return (
-                <button
-                  key={point.date}
-                  type="button"
-                  aria-label={`${point.label}: ${hidden ? 'saldo oculto' : `${formatMoney(point.vesBalance, 'VES', currencies)} equivalentes a ${formatMoney(point.convertedValue, targetCurrency, currencies)}`}`}
-                  className="focus-ring h-full min-w-0 flex-1 cursor-pointer rounded-sm bg-transparent"
-                  onPointerEnter={() => setActiveIdx(index)}
-                  onPointerLeave={() => setActiveIdx(null)}
-                  onFocus={() => setActiveIdx(index)}
-                  onBlur={() => setActiveIdx(null)}
-                  onClick={() => setActiveIdx(isActive ? null : index)}
-                />
+            onPointerDown={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              if (rect.width <= 0) return;
+              const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+              const idx = Math.min(
+                data.length - 1,
+                Math.max(0, Math.round(ratio * (data.length - 1))),
               );
-            })}
-          </div>
+              setActiveIdx(idx);
+            }}
+            onPointerMove={(e) => {
+              if (e.pointerType === 'touch' && e.buttons === 0) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              if (rect.width <= 0) return;
+              const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+              const idx = Math.min(
+                data.length - 1,
+                Math.max(0, Math.round(ratio * (data.length - 1))),
+              );
+              setActiveIdx(idx);
+            }}
+            onPointerLeave={() => setActiveIdx(null)}
+            onFocus={() => setActiveIdx((prev) => prev ?? data.length - 1)}
+            onBlur={() => setActiveIdx(null)}
+            onKeyDown={(e) => {
+              const cur = activeIdx ?? data.length - 1;
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                setActiveIdx(Math.max(0, cur - 1));
+              } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                setActiveIdx(Math.min(data.length - 1, cur + 1));
+              } else if (e.key === 'Home') {
+                e.preventDefault();
+                setActiveIdx(0);
+              } else if (e.key === 'End') {
+                e.preventDefault();
+                setActiveIdx(data.length - 1);
+              }
+            }}
+          />
         )}
       </div>
     </div>

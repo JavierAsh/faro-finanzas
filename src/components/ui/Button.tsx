@@ -23,11 +23,11 @@ const variantCls: Record<Variant, string> = {
 };
 
 const sizeCls: Record<Size, string> = {
-  sm: 'h-9 px-3 text-[13px] rounded-xl',
+  sm: 'min-h-10 px-3 text-[13px] rounded-xl sm:min-h-0 sm:h-9',
   md: 'h-10 px-4 text-sm rounded-xl',
   lg: 'h-12 px-5 text-[15px] rounded-xl',
   icon: 'h-10 w-10 rounded-xl',
-  'icon-sm': 'h-8 w-8 rounded-lg',
+  'icon-sm': 'min-h-10 min-w-10 rounded-xl sm:min-h-0 sm:min-w-0 sm:h-8 sm:w-8 sm:rounded-lg',
 };
 
 export function Button({

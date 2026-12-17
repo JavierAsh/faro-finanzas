@@ -181,7 +181,7 @@ export default function Guide() {
             </ol>
             <Link
               to="/cashea"
-              className="focus-ring mt-4 inline-flex items-center gap-1 text-xs font-extrabold text-primary hover:underline"
+              className="focus-ring mt-2 inline-flex min-h-10 items-center gap-1 py-1 text-xs font-extrabold text-primary hover:underline sm:mt-4 sm:min-h-8"
             >
               Ir a Cashea <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
@@ -279,8 +279,8 @@ export default function Guide() {
                     </ol>
                   </div>
 
-                  <div className="mt-4 space-y-3 border-t border-border/70 pt-3">
-                    <p className="flex items-start gap-2 text-xs font-semibold text-muted">
+                  <div className="mt-4 space-y-1 border-t border-border/70 pt-3">
+                    <p className="flex items-start gap-2 pb-1 text-xs font-semibold text-muted">
                       <Lightbulb
                         className="mt-0.5 size-3.5 shrink-0 text-amber"
                         aria-hidden="true"
@@ -289,7 +289,7 @@ export default function Guide() {
                     </p>
                     <Link
                       to={g.path}
-                      className="focus-ring inline-flex items-center gap-1.5 text-xs font-extrabold text-primary hover:underline"
+                      className="focus-ring inline-flex min-h-10 items-center gap-1.5 py-1 text-xs font-extrabold text-primary hover:underline sm:min-h-8"
                     >
                       Ir a {nav?.label ?? g.title}
                       <ArrowRight className="size-3.5" aria-hidden="true" />

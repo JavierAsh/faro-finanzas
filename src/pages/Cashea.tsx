@@ -296,9 +296,9 @@ export default function Cashea() {
                         <CalendarDays className="size-4.5" aria-hidden="true" />
                       </span>
                       <div>
-                        <h3 className="text-sm font-extrabold text-text first-letter:uppercase">
+                        <h2 className="text-sm font-extrabold text-text first-letter:uppercase">
                           {formatDayLabel(dateStr)} · {formatDateShort(dateStr)}
-                        </h3>
+                        </h2>
                         <p
                           className={cn(
                             'text-xs font-semibold',
@@ -418,9 +418,9 @@ export default function Cashea() {
                           <CasheaLogo size="sm" className="mt-0.5" />
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="truncate text-base font-extrabold text-text">
+                              <h2 className="truncate text-base font-extrabold text-text">
                                 {p.store}
-                              </h3>
+                              </h2>
                               <span
                                 className={cn(
                                   'rounded-full px-2 py-0.5 text-[10.5px] font-extrabold',
@@ -525,15 +525,15 @@ export default function Cashea() {
                                       unpayCasheaInstallment(p.id, inst.id);
                                       toast(`Cuota ${inst.number} marcada como pendiente.`, 'info');
                                     }}
-                                    className="focus-ring flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-text"
+                                    className="focus-ring flex size-10 cursor-pointer items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface hover:text-text sm:size-8 sm:rounded-lg"
                                   >
-                                    <RotateCcw className="size-3.5" aria-hidden="true" />
+                                    <RotateCcw className="size-4 sm:size-3.5" aria-hidden="true" />
                                   </button>
                                 ) : (
                                   <Button
                                     size="sm"
                                     variant="soft"
-                                    className="h-7 px-2.5 text-[11.5px]"
+                                    className="px-3 text-xs sm:h-8 sm:min-h-0"
                                     onClick={() => openPay(p, inst.id)}
                                   >
                                     Pagar

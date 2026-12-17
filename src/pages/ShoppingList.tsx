@@ -569,7 +569,7 @@ export default function ShoppingListPage() {
                 type="button"
                 onClick={() => setSelectedListId(list.id)}
                 className={cn(
-                  'focus-ring inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-all',
+                  'focus-ring inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-all sm:min-h-0',
                   selected
                     ? 'border-primary bg-primary text-primary-fg shadow-xs'
                     : 'border-border bg-surface text-text hover:border-border-strong',
@@ -809,9 +809,9 @@ export default function ShoppingListPage() {
           {/* Productos por comprar */}
           <section className="card overflow-hidden">
             <div className="border-b border-border/70 px-4 py-3 sm:px-5">
-              <h3 className="text-sm font-extrabold tracking-tight text-text">
+              <h2 className="text-sm font-extrabold tracking-tight text-text">
                 Por comprar ({summary.uncheckedItems.length})
-              </h3>
+              </h2>
             </div>
             {summary.uncheckedItems.length === 0 ? (
               <div className="px-4 py-8 text-center text-sm font-medium text-muted">
@@ -832,8 +832,10 @@ export default function ShoppingListPage() {
                         type="button"
                         aria-label={`Marcar ${item.name} como comprado`}
                         onClick={() => toggleShoppingItem(activeList.id, item.id)}
-                        className="focus-ring flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-border-strong bg-surface transition-colors hover:border-primary"
-                      />
+                        className="focus-ring group -ml-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl sm:ml-0 sm:h-8 sm:w-8"
+                      >
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-border-strong bg-surface transition-colors group-hover:border-primary" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => setEditingItem(item)}
@@ -858,17 +860,17 @@ export default function ShoppingListPage() {
                         type="button"
                         aria-label={`Editar ${item.name}`}
                         onClick={() => setEditingItem(item)}
-                        className="focus-ring flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                        className="focus-ring flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-text sm:h-8 sm:w-8 sm:rounded-lg"
                       >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Pencil className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
                         aria-label={`Eliminar ${item.name}`}
                         onClick={() => deleteShoppingItem(activeList.id, item.id)}
-                        className="focus-ring flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+                        className="focus-ring flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted transition-colors hover:bg-danger-soft hover:text-danger sm:h-8 sm:w-8 sm:rounded-lg"
                       >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                       </button>
                     </li>
                   );
@@ -881,10 +883,10 @@ export default function ShoppingListPage() {
           {summary.checkedItems.length > 0 && (
             <section className="card overflow-hidden">
               <div className="flex items-center justify-between border-b border-border/70 px-4 py-3 sm:px-5">
-                <h3 className="flex items-center gap-1.5 text-sm font-extrabold tracking-tight text-positive">
+                <h2 className="flex items-center gap-1.5 text-sm font-extrabold tracking-tight text-positive">
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   En el carrito ({summary.checkedItems.length})
-                </h3>
+                </h2>
                 <Money
                   value={summary.checked}
                   currency={activeList.currency}
@@ -903,9 +905,11 @@ export default function ShoppingListPage() {
                         type="button"
                         aria-label={`Desmarcar ${item.name}`}
                         onClick={() => toggleShoppingItem(activeList.id, item.id)}
-                        className="focus-ring flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-positive text-white"
+                        className="focus-ring -ml-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl sm:ml-0 sm:h-8 sm:w-8"
                       >
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-positive text-white">
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
                       </button>
                       <button
                         type="button"
@@ -931,9 +935,9 @@ export default function ShoppingListPage() {
                         type="button"
                         aria-label={`Eliminar ${item.name}`}
                         onClick={() => deleteShoppingItem(activeList.id, item.id)}
-                        className="focus-ring flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+                        className="focus-ring flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted transition-colors hover:bg-danger-soft hover:text-danger sm:h-8 sm:w-8 sm:rounded-lg"
                       >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                       </button>
                     </li>
                   );

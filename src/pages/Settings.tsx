@@ -498,7 +498,7 @@ export default function Settings() {
           <a
             key={item.href}
             href={item.href}
-            className="focus-ring shrink-0 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-bold text-muted transition-colors hover:border-primary/40 hover:text-primary"
+            className="focus-ring inline-flex min-h-10 shrink-0 items-center rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-bold text-muted transition-colors hover:border-primary/40 hover:text-primary sm:min-h-0 sm:px-3"
           >
             {item.label}
           </a>
@@ -835,7 +835,7 @@ export default function Settings() {
           <button
             type="button"
             onClick={() => setShowAddCurrency(true)}
-            className="focus-ring mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-2 py-1.5 text-[12.5px] font-extrabold text-primary transition-colors hover:bg-primary-soft"
+            className="focus-ring mt-3 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-2 text-[12.5px] font-extrabold text-primary transition-colors hover:bg-primary-soft sm:min-h-0 sm:px-2 sm:py-1.5"
           >
             <Plus className="h-4 w-4" />
             Agregar otra moneda

@@ -541,20 +541,48 @@ await step('Navegación móvil y gráficos de doce meses', async () => {
     true,
   );
 
-  // Verificar en móvil (320px y 375x812) que las hojas inferiores abren abajo sin parpadear arriba y Select/DatePicker no se recortan
+  // Verificar en móvil (320px y 375x812) el menú «Más» mejorado, modales sin saltos arriba y Select/DatePicker contenidos
   await go('/');
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.getByRole('button', { name: 'Más', exact: true }).click();
+  const moreTrigger = page.getByRole('button', { name: 'Más', exact: true });
+  assert.equal(await moreTrigger.getAttribute('aria-haspopup'), 'dialog');
+  assert.equal(await moreTrigger.getAttribute('aria-expanded'), 'false');
+  await moreTrigger.click();
   const moreSheet = page.locator('[data-modal-sheet="1"]');
   await moreSheet.waitFor();
+  assert.equal(await moreTrigger.getAttribute('aria-expanded'), 'true');
   await page.waitForTimeout(240);
   const moreBox = await moreSheet.evaluate((el) => el.getBoundingClientRect());
   assert.ok(
-    moreBox.top >= 14 && moreBox.bottom >= 808 && moreBox.bottom <= 813,
+    moreBox.top >= 70 && moreBox.bottom >= 808 && moreBox.bottom <= 813,
     `MoreSheet mal posicionado en móvil: top=${moreBox.top}, bottom=${moreBox.bottom}`,
+  );
+  // Verificar acciones rápidas en menú «Más», accesibilidad y navegación con ruta activa
+  await moreSheet.getByRole('button', { name: 'Ocultar montos en pantalla' }).click();
+  assert.equal(
+    await moreSheet
+      .getByRole('button', { name: 'Mostrar montos en pantalla' })
+      .getAttribute('aria-pressed'),
+    'true',
+  );
+  await moreSheet.getByRole('button', { name: 'Mostrar montos en pantalla' }).click();
+  await moreSheet.getByRole('link', { name: /Analíticas/ }).click();
+  await page.waitForURL('**/analytics');
+  await dismissTourIfOpen();
+  await moreTrigger.click();
+  await moreSheet.waitFor();
+  assert.equal(
+    await moreSheet.getByRole('link', { name: /Analíticas/ }).getAttribute('aria-current'),
+    'page',
   );
   await moreSheet.getByRole('button', { name: 'Cerrar' }).click();
   await moreSheet.waitFor({ state: 'hidden' });
+  assert.equal(
+    await moreTrigger.evaluate((el) => el === document.activeElement),
+    true,
+    'El foco debe regresar al botón Más al cerrar el menú',
+  );
+  await go('/');
 
   await page.getByRole('button', { name: 'Nuevo movimiento' }).click();
   const txSheet = page.locator('[data-modal-sheet="1"]');

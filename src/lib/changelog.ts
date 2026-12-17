@@ -44,7 +44,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         items: [
           'En cuentas internacionales, USD y USDT mantienen paridad 1:1 ($1) y solo los bolívares se adaptan a la tasa oficial o paralelo elegida (vesRate).',
           'Se unifica el término «Egreso» en la creación, filtros, dictado por voz y resúmenes de salida de dinero.',
-          'Barra lateral reorganizada por grupos claros (Principal, Control y metas, Configuración y Ayuda), insignia de cuotas próximas en Cashea y modo compacto contraíble en escritorio.',
+          'Barra lateral reorganizada por grupos claros (Principal, Control y metas, Configuración y Ayuda), insignia de cuotas próximas en Cashea, modo compacto contraíble en escritorio y menú móvil «Más» tipo lanzador en 2 columnas con perfil/sincronización, acciones rápidas (Dictar, Calculadora, Ocultar montos), insignia Cashea y ruta activa.',
           'Las cuentas internacionales usan USD por defecto (con opción de USDT o EUR) y las nacionales usan bolívares.',
           'El logotipo de Marea sobre paneles azules ahora se integra sin caja ni borde exterior.',
           'La sincronización automática de tasas (BCV, EUR y USDT paralelo) se ejecuta cada 4 horas e incluye el equivalente 1 moneda ≈ Bs. en Ajustes.',
@@ -54,7 +54,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         category: 'fixed',
         items: [
           'Apertura estable sin saltos arriba al abrir modales, hojas móviles («Más»), listas Select hacia arriba, DatePicker, alertas o la guía interactiva en webapps móviles e iOS PWA.',
-          'Rediseño móvil de la barra superior y mejoras UI/UX en pantallas pequeñas: títulos completos sin recortes, franja no fija para tasa visible al estar arriba, inputs legibles en Lista de compras, pestañas 2×2 uniformes en Movimientos, bandera tricolor VES, tooltips acotados en gráficos y cero desbordes horizontales incluso en 320 px.',
+          'Rediseño móvil y accesibilidad WCAG 2.2: áreas táctiles ampliadas en menú «Más», cabecera, interruptores, pestañas, Cashea y Lista de compras; trampa de foco en modales; slider táctil en gráfica Bolívares vs. tasa; jerarquía h1→h2 continua y cero desbordes horizontales hasta 320 px.',
           'Los botones de porcentaje de inicial en Cashea (0 %, 40 %, 50 %, 60 %) ya responden aunque el monto total aún esté en blanco, y la barra lateral dejó de renderizar un botón deshabilitado en modo local.',
           'El botón (?) de la barra superior y «Iniciar recorrido» ahora abren el recorrido en tarjetas en cualquier ruta, incluido Inicio.',
           'Actualización automática inmediata cuando la tasa USDT seguía en 1,00 junto con respaldo dual en ve.dolarapi.com.',
