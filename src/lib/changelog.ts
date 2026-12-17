@@ -21,11 +21,11 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'added',
         items: [
-          'Personalización de tarjetas en Inicio: Saldo total siempre visible y 2 tarjetas predeterminadas (Tus cuentas y Movimientos recientes), con selector inferior para elegir qué bloques mostrar.',
+          'Personalización de tarjetas en Inicio: Saldo total siempre visible y 2 tarjetas predeterminadas (Tus cuentas y Movimientos recientes), con botón sutil «Elegir tarjetas» para abrir el selector modal.',
+          'Módulo dedicado de Cashea (/cashea) con su logotipo oficial (C amarilla/negra), inicial desde 0 % (0 %, 40 %, 50 %, 60 % o libre), línea y nivel, cronograma cada 14 días, calendario de cuotas, recordatorios y visibilidad opcional en la barra lateral.',
+          'Botón rápido Calculadora en Inicio (y desde la fila superior) que abre el modal de conversión entre monedas internacionales y bolívares con perfiles de Pago Móvil o billetera para copiar y compartir al instante.',
+          'Selector desplegable en la barra superior para elegir qué conversión entre divisa internacional y bolívares (BCV o USDT) mostrar en la fila principal.',
           'Ajustes renovados con atajos rápidos, datos personales ampliados (correo visible/editable, número de teléfono y fecha de nacimiento con selector rápido de año y mes) y módulo Invita a tus amigos con enlace, WhatsApp y compartir.',
-          'Módulo dedicado de Cashea (/cashea) con logotipo oficial adaptado, inicial desde 0 % (0 %, 40 %, 50 %, 60 % o libre), línea y nivel, cronograma cada 14 días, calendario de cuotas, recordatorios y visibilidad opcional en la barra lateral.',
-          'Calculadora de conversión opcional en Inicio con perfiles de Pago Móvil, banco o billetera desde Ajustes para copiar o compartir el monto y tus datos al instante.',
-          'Selector desplegable en la barra superior para elegir qué par de monedas/tasa mostrar en la fila principal.',
           'Gráfica de líneas en Analíticas que compara diariamente tu saldo en bolívares frente a la tasa elegida (USD, EUR, USDT) según el historial de tasas.',
           'Gestión de garantías de productos (/warranties) vinculable al crear un egreso, con alertas de vencimiento 15 días antes.',
           'Comprobantes de pago locales (capturas o fotos comprimidas en el navegador con IndexedDB, $0 de costo en nube) al crear o editar movimientos.',

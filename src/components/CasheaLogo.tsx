@@ -25,15 +25,8 @@ export function CasheaLogo({
     >
       <svg viewBox="0 0 64 64" className="size-full" aria-hidden="true">
         <title>Cashea</title>
-        <rect width="64" height="64" rx="14" fill="#FFE600" />
-        <path
-          d="M42.8 22.8A13.8 13.8 0 0 0 32.5 18c-8.1 0-14.5 6.1-14.5 14s6.4 14 14.5 14c4.3 0 8-1.8 10.6-4.8"
-          fill="none"
-          stroke="#111827"
-          strokeWidth="7.5"
-          strokeLinecap="round"
-        />
-        <circle cx="43.5" cy="32" r="4" fill="#111827" />
+        <rect width="64" height="64" rx="14" fill="#FEF438" />
+        <path d="M 32 13 A 19 19 0 1 0 51 32 L 41.7 32 A 9.7 9.7 0 1 1 32 22.3 Z" fill="#111111" />
       </svg>
     </span>
   );

@@ -19,11 +19,6 @@ export const HOME_CARD_OPTIONS: { id: HomeCardId; label: string; description: st
     description: 'Últimos ingresos, egresos y envíos',
   },
   {
-    id: 'calculator',
-    label: 'Calculadora de conversión',
-    description: 'Calcula tasas y comparte tus datos de pago',
-  },
-  {
     id: 'categories',
     label: 'Egresos por categoría',
     description: 'Gráfica del mes por categoría',

@@ -30,7 +30,7 @@ import { Field, Toggle } from '../components/ui/Controls';
 import { DatePicker } from '../components/ui/DatePicker';
 import { ConfirmDialog } from '../components/ui/Feedback';
 import { Select } from '../components/ui/Select';
-import { EXTRA_CURRENCIES, HOME_CARD_DEFAULT } from '../lib/constants';
+import { EXTRA_CURRENCIES } from '../lib/constants';
 import { normalizeAppData } from '../lib/seed';
 import {
   cn,
@@ -43,7 +43,7 @@ import {
 } from '../lib/utils';
 import { APP_CHANNEL_LABEL, APP_VERSION } from '../lib/version';
 import { useApp } from '../store/AppProvider';
-import type { Currency, HomeCardId, PaymentProfile, ThemeMode } from '../types';
+import type { Currency, PaymentProfile, ThemeMode } from '../types';
 
 /* ------------------------------- Fila de moneda ------------------------------- */
 
@@ -671,18 +671,10 @@ export default function Settings() {
               description="Enmascara saldos en listas y gráficos."
             />
             <Toggle
-              checked={(state0.settings.homeCards ?? HOME_CARD_DEFAULT).includes('calculator')}
-              onChange={(checked) => {
-                const currentCards = state0.settings.homeCards ?? HOME_CARD_DEFAULT;
-                const nextCards: HomeCardId[] = checked
-                  ? currentCards.includes('calculator')
-                    ? currentCards
-                    : [...currentCards, 'calculator']
-                  : currentCards.filter((id) => id !== 'calculator');
-                updateSettings({ showCalculatorOnHome: checked, homeCards: nextCards });
-              }}
-              label="Mostrar calculadora en Inicio"
-              description="Calcula y comparte cobros desde Inicio."
+              checked={state0.settings.showCalculatorOnHome !== false}
+              onChange={(checked) => updateSettings({ showCalculatorOnHome: checked })}
+              label="Botón de calculadora en Inicio"
+              description="Muestra el acceso rápido para convertir y compartir datos de pago."
             />
             <Toggle
               checked={state0.settings.showCasheaInSidebar !== false}
@@ -861,8 +853,8 @@ export default function Settings() {
                 Datos de pago para compartir
               </h2>
               <p className="mt-0.5 text-sm font-medium text-muted">
-                Guarda tu Pago Móvil, cuentas o billeteras para enviarlos junto al monto desde la
-                calculadora de Inicio.
+                Guarda tu Pago Móvil, cuentas o billeteras para enviarlos junto al monto desde el
+                botón Calculadora.
               </p>
             </div>
           </div>

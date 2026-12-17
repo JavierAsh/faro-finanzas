@@ -627,26 +627,51 @@ await step('Tasa desplegable, calculadora de cobro, garantías y analítica Bs.'
     .waitFor({ timeout: 4000 });
 
   await go('/');
-  assert.match(await page.locator('main').innerText(), /2 de 8 activas/);
-  await page.getByRole('button', { name: 'Elegir tarjetas' }).click();
-  await page.getByRole('switch', { name: /Calculadora de conversión/ }).click();
-  assert.match(await page.locator('main').innerText(), /3 de 8 activas/);
-  await page.getByRole('button', { name: 'Listo' }).click();
+  const customizerBtn = page.getByRole('button', { name: /Elegir tarjetas/ });
+  assert.match(await customizerBtn.innerText(), /2\/7/);
+  await customizerBtn.click();
+  const homeCardsModal = page.getByRole('dialog');
+  await homeCardsModal.waitFor();
+  await homeCardsModal.getByRole('switch', { name: /Presupuestos/ }).click();
+  await homeCardsModal.getByRole('button', { name: 'Listo' }).click();
+  await homeCardsModal.waitFor({ state: 'hidden' });
+  assert.match(await customizerBtn.innerText(), /3\/7/);
+  await customizerBtn.click();
+  await homeCardsModal.waitFor();
+  await homeCardsModal.getByRole('button', { name: 'Dejar las 2 predeterminadas' }).click();
+  await homeCardsModal.getByRole('button', { name: 'Listo' }).click();
+  await homeCardsModal.waitFor({ state: 'hidden' });
+  assert.match(await customizerBtn.innerText(), /2\/7/);
 
   const rateMenuBtn = page.getByRole('button', { name: /Conversión visible:/ });
   await rateMenuBtn.click();
+  assert.equal(
+    await page
+      .locator('header')
+      .getByRole('button', { name: /1 EUR → USD/ })
+      .count(),
+    0,
+  );
   await page.getByRole('button', { name: /1 EUR → Bs\./ }).click();
   assert.match(await page.locator('header').innerText(), /1 EUR =/);
 
-  const calc = page.getByRole('region', { name: 'Calculadora de conversión y cobro rápido' });
-  await calc.getByLabel(/Monto \(/).fill('10');
+  await page.getByRole('button', { name: 'Calculadora', exact: true }).click();
+  const calc = page.getByRole('dialog');
+  await calc.waitFor();
+  assert.match(await calc.innerText(), /Calculadora de conversión/);
+  await calc.getByRole('button', { name: /Invertir sentido/ }).click();
+  assert.match(await calc.innerText(), /Monto \(VES\)/);
+  await calc.getByRole('button', { name: /Invertir sentido/ }).click();
+  await calc.getByLabel(/Monto \(USD\)/).fill('10');
   assert.match(await calc.innerText(), /Pago Móvil Prueba/);
+  await page.screenshot({ fullPage: false, path: `${outDir}/27c-dashboard-calculator.png` });
   await calc.getByRole('button', { name: 'Copiar', exact: true }).click();
   await page
     .getByRole('status')
     .filter({ hasText: 'Monto y datos de pago copiados' })
     .waitFor({ timeout: 4000 });
-  await page.screenshot({ fullPage: true, path: `${outDir}/27c-dashboard-calculator.png` });
+  await calc.getByRole('button', { name: 'Cerrar' }).click();
+  await calc.waitFor({ state: 'hidden' });
 });
 
 await step('Barra lateral colapsable y recorrido en tarjetas (? y cambio de sección)', async () => {

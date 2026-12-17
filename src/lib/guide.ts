@@ -49,9 +49,9 @@ export const WELCOME_TOUR_STEPS: TourCard[] = [
     to: '/settings#datos-pago',
     actionType: 'navigate',
     bullets: [
+      'Toca el botón Calculadora junto a la tasa o ábrelo desde la fila superior.',
       'Guarda tu Pago Móvil, banco, cédula, teléfono o Zelle en Ajustes.',
-      'Activa o esconde la calculadora en Inicio cuando tú quieras.',
-      'Pulsa Copiar o Compartir para enviar el monto convertido y tus datos listos.',
+      'Convierte solo entre monedas internacionales y bolívares y pulsa Copiar o Compartir.',
     ],
   },
   {
@@ -109,10 +109,10 @@ export const SECTION_GUIDES: SectionGuide[] = [
       'Aquí tienes el resumen de tu dinero: saldo total convertido, tus tarjetas elegidas y acciones rápidas.',
     steps: [
       'Alterna entre USD, EUR y USDT sobre el Saldo total para adaptar los bolívares a la tasa elegida (USD y USDT valen lo mismo en cuentas internacionales).',
-      'Abajo puedes elegir qué tarjetas deseas ver en Inicio (cuentas, calculadora, categorías, flujo, etc.) y mantener siempre el saldo total arriba.',
-      'Revisa «Tus cuentas» y «Movimientos recientes» para consultar tus movimientos al instante.',
+      'Abajo puedes tocar «Elegir tarjetas» para activar o quitar bloques sin recargar el panel.',
+      'Usa el botón «Calculadora» para convertir entre divisas y bolívares y compartir tus datos de pago.',
     ],
-    tip: 'Toca «Elegir tarjetas» al final de Inicio para activar la calculadora de conversión, presupuestos o alertas cuando los necesites.',
+    tip: 'Toca «Elegir tarjetas» al final de Inicio para activar presupuestos, gráficas o alertas cuando los necesites.',
     keywords: ['inicio', 'dashboard', 'saldo total', 'calculadora', 'tasas', 'privacidad'],
     autoTour: true,
   },

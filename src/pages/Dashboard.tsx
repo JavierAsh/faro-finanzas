@@ -2,12 +2,11 @@ import {
   ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
-  Check,
+  Calculator,
   ChevronRight,
   CircleCheck,
   Eye,
   EyeOff,
-  LayoutGrid,
   PieChart as PieChartIcon,
   PiggyBank,
   Plus,
@@ -21,7 +20,6 @@ import {
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AccountIcon, CategoryIcon, EmojiBadge } from '../components/AccountIcon';
-import { ConversionCalculatorCard } from '../components/ConversionCalculatorCard';
 import { CurrencyFlag } from '../components/CurrencyFlag';
 import { CashflowChart, CategoryDonut } from '../components/charts';
 import { useShell } from '../components/layout/AppShell';
@@ -29,8 +27,9 @@ import { Money } from '../components/Money';
 import { RecurringLogo } from '../components/RecurringLogo';
 import { TransactionRow } from '../components/TransactionRow';
 import { Button } from '../components/ui/Button';
-import { ProgressBar } from '../components/ui/Controls';
+import { ProgressBar, Toggle } from '../components/ui/Controls';
 import { EmptyState } from '../components/ui/Feedback';
+import { Modal } from '../components/ui/Modal';
 import {
   ACCOUNT_TYPES,
   FREQUENCY_LABEL,
@@ -85,7 +84,7 @@ const HERO_RATE_STORAGE_KEY = 'marea:hero-rate';
 
 export default function Dashboard() {
   const { state, setHideBalances, postRecurring, refreshRates, updateSettings } = useApp();
-  const { openTransaction } = useShell();
+  const { openTransaction, openCalculator } = useShell();
   const now = useMemo(() => new Date(), []);
   const state0 = state!;
   const { settings } = state0;
@@ -118,10 +117,7 @@ export default function Dashboard() {
   const toggleHomeCard = (id: HomeCardId) => {
     const exists = activeHomeCards.includes(id);
     const next = exists ? activeHomeCards.filter((c) => c !== id) : [...activeHomeCards, id];
-    updateSettings({
-      homeCards: next,
-      ...(id === 'calculator' ? { showCalculatorOnHome: !exists } : {}),
-    });
+    updateSettings({ homeCards: next });
   };
 
   const heroCurrency = heroRateOptions.includes(
@@ -216,7 +212,7 @@ export default function Dashboard() {
   const showBudgetsCard = state0.accounts.length > 0 && hasCard('budgets');
   const showUpcomingCard = hasCard('upcoming');
   const showAlertsCard = hasCard('alerts');
-  const showCalculatorCard = hasCard('calculator');
+  const showCalculatorButton = settings.showCalculatorOnHome !== false;
 
   const metrics = [
     {
@@ -302,7 +298,7 @@ export default function Dashboard() {
                   : 'text-[34px] sm:text-5xl',
               )}
             />
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold">
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm font-semibold">
               {secondaryLine && <span className="wrap-anywhere">{secondaryLine}</span>}
               {(heroRateInVes !== null || heroRateInUsd !== null) && (
                 <button
@@ -325,6 +321,17 @@ export default function Dashboard() {
                     className={cn('size-3', refreshingRates && 'animate-spin')}
                     aria-hidden="true"
                   />
+                </button>
+              )}
+              {showCalculatorButton && (
+                <button
+                  type="button"
+                  onClick={openCalculator}
+                  title="Abrir calculadora de conversión y cobro rápido"
+                  className="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-navy/55 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/15 backdrop-blur-xs transition-colors hover:bg-navy/70"
+                >
+                  <Calculator className="size-3.5" aria-hidden="true" />
+                  <span>Calculadora</span>
                 </button>
               )}
             </div>
@@ -436,8 +443,6 @@ export default function Dashboard() {
           </section>
         )}
       </div>
-
-      {showCalculatorCard && <ConversionCalculatorCard />}
 
       {/* Primeros pasos (usuario nuevo) */}
       {state0.accounts.length === 0 && (
@@ -883,89 +888,54 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Personalización de tarjetas visibles en Inicio */}
-      <section className="card p-4 sm:p-5" aria-label="Personalizar tarjetas de Inicio">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-              <LayoutGrid className="size-4.5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="text-sm font-extrabold text-text sm:text-base">Tarjetas en Inicio</h2>
-              <p className="text-xs font-medium text-muted">
-                {activeHomeCards.length} de {HOME_CARD_OPTIONS.length} activas · El saldo total
-                siempre se muestra arriba.
-              </p>
+      {/* Acceso sutil para personalizar tarjetas de Inicio */}
+      <div className="flex items-center justify-center pt-1">
+        <button
+          type="button"
+          onClick={() => setCustomizerOpen(true)}
+          className="focus-ring inline-flex cursor-pointer items-center gap-2 rounded-full border border-dashed border-border-strong/75 px-3.5 py-1.5 text-xs font-bold text-muted transition-colors hover:border-primary/45 hover:bg-surface hover:text-primary"
+        >
+          <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+          <span>Elegir tarjetas</span>
+          <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10.5px] font-extrabold text-text tabular-nums">
+            {activeHomeCards.length}/{HOME_CARD_OPTIONS.length}
+          </span>
+        </button>
+      </div>
+
+      <Modal
+        open={customizerOpen}
+        onClose={() => setCustomizerOpen(false)}
+        title="Tarjetas en Inicio"
+        subtitle="El saldo total siempre se muestra arriba."
+        size="sm"
+      >
+        <div className="divide-y divide-border/70">
+          {HOME_CARD_OPTIONS.map((opt) => (
+            <div key={opt.id} className="py-2.5 first:pt-0 last:pb-0">
+              <Toggle
+                checked={hasCard(opt.id)}
+                onChange={() => toggleHomeCard(opt.id)}
+                label={opt.label}
+                description={opt.description}
+              />
             </div>
-          </div>
+          ))}
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
           <Button
-            variant={customizerOpen ? 'soft' : 'secondary'}
+            variant="ghost"
             size="sm"
-            onClick={() => setCustomizerOpen((v) => !v)}
-            aria-expanded={customizerOpen}
+            onClick={() => updateSettings({ homeCards: [...HOME_CARD_DEFAULT] })}
           >
-            <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-            {customizerOpen ? 'Listo' : 'Elegir tarjetas'}
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+            Dejar las 2 predeterminadas
+          </Button>
+          <Button size="sm" onClick={() => setCustomizerOpen(false)}>
+            Listo
           </Button>
         </div>
-
-        {customizerOpen && (
-          <div className="mt-4 space-y-3 border-t border-border pt-4">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {HOME_CARD_OPTIONS.map((opt) => {
-                const enabled = hasCard(opt.id);
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="switch"
-                    aria-checked={enabled}
-                    onClick={() => toggleHomeCard(opt.id)}
-                    className={cn(
-                      'focus-ring flex cursor-pointer items-start gap-2.5 rounded-2xl border p-3 text-left transition-colors',
-                      enabled
-                        ? 'border-primary/40 bg-primary-soft/60 text-text'
-                        : 'border-border bg-surface-2/60 text-muted hover:bg-surface-2 hover:text-text',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors',
-                        enabled
-                          ? 'border-primary bg-primary text-primary-fg'
-                          : 'border-border-strong bg-surface text-transparent',
-                      )}
-                    >
-                      <Check className="size-3.5" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs font-extrabold text-text">{opt.label}</span>
-                      <span className="mt-0.5 block text-[11px] leading-snug font-medium text-muted">
-                        {opt.description}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex justify-end">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  updateSettings({
-                    homeCards: [...HOME_CARD_DEFAULT],
-                    showCalculatorOnHome: false,
-                  })
-                }
-              >
-                <RotateCcw className="size-3.5" aria-hidden="true" />
-                Dejar las 2 predeterminadas
-              </Button>
-            </div>
-          </div>
-        )}
-      </section>
+      </Modal>
     </div>
   );
 }

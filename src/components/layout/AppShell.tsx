@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   Bell,
+  Calculator,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -55,6 +56,7 @@ import { APP_VERSION_LABEL, IS_BETA } from '../../lib/version';
 import { type TransactionInput, useApp } from '../../store/AppProvider';
 import type { Transaction } from '../../types';
 import { CasheaLogo } from '../CasheaLogo';
+import { ConversionCalculatorModal } from '../ConversionCalculatorModal';
 import { GuideCardsModal } from '../GuideSystem';
 import { Logo } from '../Logo';
 import { TransactionModal } from '../TransactionModal';
@@ -67,6 +69,7 @@ const SIDEBAR_COLLAPSED_KEY = 'marea:sidebar-collapsed';
 export interface ShellContext {
   openTransaction: (tx?: Transaction, draft?: Partial<TransactionInput>) => void;
   openVoiceDictation: () => void;
+  openCalculator: () => void;
   openWelcomeTour: () => void;
   resetSectionGuides: () => void;
 }
@@ -443,11 +446,13 @@ function AlertRow({ alert, onNavigate }: { alert: AlertItem; onNavigate: () => v
 function Topbar({
   onNewTransaction,
   onOpenVoice,
+  onOpenCalculator,
   onToggleGuide,
   guideActive,
 }: {
   onNewTransaction: () => void;
   onOpenVoice: () => void;
+  onOpenCalculator: () => void;
   onToggleGuide: () => void;
   guideActive: boolean;
 }) {
@@ -534,32 +539,52 @@ function Topbar({
   if (!state) return null;
 
   const enabledCurrencies = state.settings.currencies.filter((c) => c.enabled);
+  const vesEnabled = enabledCurrencies.some((c) => c.code === 'VES');
+  const intlCurrencies = enabledCurrencies.filter((c) => c.code !== 'VES');
   const hasCode = (code?: string) =>
     Boolean(code && enabledCurrencies.some((c) => c.code === code));
+  const restrictToVesPairs = vesEnabled && intlCurrencies.length > 0;
+
   const rateFrom = hasCode(state.settings.topbarRateFrom)
     ? (state.settings.topbarRateFrom as string)
     : hasCode('USD')
       ? 'USD'
       : enabledCurrencies[0]?.code;
-  const rateTo =
+  let rateTo =
     hasCode(state.settings.topbarRateTo) && state.settings.topbarRateTo !== rateFrom
       ? (state.settings.topbarRateTo as string)
       : hasCode('VES') && rateFrom !== 'VES'
         ? 'VES'
         : enabledCurrencies.find((c) => c.code !== rateFrom)?.code;
+
+  if (restrictToVesPairs && rateFrom && rateTo) {
+    if (rateFrom === 'VES' && rateTo === 'VES') {
+      rateTo = intlCurrencies[0]?.code;
+    } else if (rateFrom !== 'VES' && rateTo !== 'VES') {
+      rateTo = 'VES';
+    }
+  }
+
   const toCurrency = enabledCurrencies.find((c) => c.code === rateTo);
   const pairRate =
     rateFrom && rateTo && enabledCurrencies.length >= 2
       ? convert(1, rateFrom, rateTo, state.settings.currencies)
       : null;
 
-  const quickPairs = [
-    { from: 'USD', to: 'VES', label: '1 USD → Bs. (BCV)' },
-    { from: 'EUR', to: 'VES', label: '1 EUR → Bs. (BCV)' },
-    { from: 'USDT', to: 'VES', label: '1 USDT → Bs.' },
-    { from: 'EUR', to: 'USD', label: '1 EUR → USD' },
-    { from: 'USD', to: 'USDT', label: '1 USD → USDT' },
-  ].filter((p) => hasCode(p.from) && hasCode(p.to));
+  const quickPairs = restrictToVesPairs
+    ? intlCurrencies.map((c) => ({
+        from: c.code,
+        to: 'VES',
+        label:
+          c.code === 'USD' || c.code === 'EUR' ? `1 ${c.code} → Bs. (BCV)` : `1 ${c.code} → Bs.`,
+      }))
+    : [];
+
+  const topbarToOptions = restrictToVesPairs
+    ? rateFrom === 'VES'
+      ? intlCurrencies
+      : enabledCurrencies.filter((c) => c.code === 'VES')
+    : enabledCurrencies;
 
   const today = new Date();
   const firstName = state.profile.name.trim().split(' ')[0];
@@ -657,7 +682,15 @@ function Topbar({
                         aria-label="Moneda origen en barra superior"
                         onChange={(e) => {
                           const nextFrom = e.target.value;
-                          const nextTo = nextFrom === rateTo ? rateFrom : rateTo;
+                          const nextTo = restrictToVesPairs
+                            ? nextFrom === 'VES'
+                              ? rateTo && rateTo !== 'VES'
+                                ? rateTo
+                                : (intlCurrencies[0]?.code ?? 'USD')
+                              : 'VES'
+                            : nextFrom === rateTo
+                              ? rateFrom
+                              : rateTo;
                           updateSettings({ topbarRateFrom: nextFrom, topbarRateTo: nextTo });
                         }}
                         className="field h-8.5 py-1 text-xs font-bold"
@@ -676,12 +709,20 @@ function Topbar({
                         aria-label="Moneda destino en barra superior"
                         onChange={(e) => {
                           const nextTo = e.target.value;
-                          const nextFrom = nextTo === rateFrom ? rateTo : rateFrom;
+                          const nextFrom = restrictToVesPairs
+                            ? nextTo === 'VES'
+                              ? rateFrom && rateFrom !== 'VES'
+                                ? rateFrom
+                                : (intlCurrencies[0]?.code ?? 'USD')
+                              : 'VES'
+                            : nextTo === rateFrom
+                              ? rateTo
+                              : rateFrom;
                           updateSettings({ topbarRateFrom: nextFrom, topbarRateTo: nextTo });
                         }}
                         className="field h-8.5 py-1 text-xs font-bold"
                       >
-                        {enabledCurrencies.map((c) => (
+                        {topbarToOptions.map((c) => (
                           <option key={c.code} value={c.code}>
                             {c.code} ({c.symbol})
                           </option>
@@ -731,7 +772,18 @@ function Topbar({
                     </div>
                   )}
 
-                  <div className="mt-2 border-t border-border pt-2">
+                  <div className="mt-2 space-y-0.5 border-t border-border pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRateOpen(false);
+                        onOpenCalculator();
+                      }}
+                      className="focus-ring flex w-full cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-left text-[11.5px] font-bold text-text transition-colors hover:bg-surface-2 hover:text-primary"
+                    >
+                      <Calculator className="size-3.5 text-primary" aria-hidden="true" />
+                      Abrir calculadora de conversión →
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -1072,6 +1124,7 @@ export function AppShell() {
   const [txEditing, setTxEditing] = useState<Transaction | null>(null);
   const [txDraft, setTxDraft] = useState<Partial<TransactionInput> | null>(null);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [calcOpen, setCalcOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(loadSidebarCollapsed);
   const tourSeqRef = useRef(0);
@@ -1155,6 +1208,10 @@ export function AppShell() {
     setVoiceOpen(true);
   }, []);
 
+  const openCalculator = useCallback(() => {
+    setCalcOpen(true);
+  }, []);
+
   const openWelcomeTour = useCallback(() => {
     markWelcomeTourSeen(true);
     openTour('Recorrido de bienvenida', WELCOME_TOUR_STEPS);
@@ -1224,6 +1281,7 @@ export function AppShell() {
         <Topbar
           onNewTransaction={() => openTransaction()}
           onOpenVoice={openVoiceDictation}
+          onOpenCalculator={openCalculator}
           onToggleGuide={toggleCurrentGuide}
           guideActive={Boolean(activeTour)}
         />
@@ -1244,6 +1302,7 @@ export function AppShell() {
                 {
                   openTransaction,
                   openVoiceDictation,
+                  openCalculator,
                   openWelcomeTour,
                   resetSectionGuides,
                 } satisfies ShellContext
@@ -1280,6 +1339,7 @@ export function AppShell() {
         transaction={txEditing}
         draft={txDraft}
       />
+      <ConversionCalculatorModal open={calcOpen} onClose={() => setCalcOpen(false)} />
     </div>
   );
 }

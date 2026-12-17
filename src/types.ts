@@ -9,14 +9,7 @@ export type Frequency = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'yearly';
 export type DebtType = 'receivable' | 'payable';
 
 export type HomeCardId =
-  | 'accounts'
-  | 'recent'
-  | 'calculator'
-  | 'categories'
-  | 'cashflow'
-  | 'budgets'
-  | 'upcoming'
-  | 'alerts';
+  'accounts' | 'recent' | 'categories' | 'cashflow' | 'budgets' | 'upcoming' | 'alerts';
 
 export interface Currency {
   code: string;
