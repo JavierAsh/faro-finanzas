@@ -112,10 +112,7 @@ export default function Landing() {
               aria-label="Principal"
               className="flex items-center justify-between gap-4 text-sm font-bold lg:text-[15px]"
             >
-              <Logo
-                className="text-white"
-                imgClassName="size-10 rounded-xl ring-1 ring-white/40 sm:size-11"
-              />
+              <Logo className="text-white" imgClassName="size-10 sm:size-11" framed />
               <div className="hidden items-center gap-8 md:flex lg:gap-10">
                 <a
                   href="#funciones"

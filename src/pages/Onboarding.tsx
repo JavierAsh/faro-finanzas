@@ -13,9 +13,7 @@ const BASE_OPTIONS = DEFAULT_CURRENCIES.filter(({ code }) => ['USD', 'VES', 'EUR
 
 export function BrandPanel() {
   const { user } = useApp();
-  const brand = (
-    <Logo className="text-white" imgClassName="size-11 rounded-xl ring-1 ring-white/40" />
-  );
+  const brand = <Logo className="text-white" imgClassName="size-11" framed />;
   return (
     <div className="entry-brand">
       {user ? (

@@ -23,6 +23,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Corregido
 
+- El logotipo sobre fondo azul en la portada y en las pantallas de acceso/bienvenida ya no muestra huecos ni doble borde en las esquinas redondeadas.
 - El patrimonio neto excluye las cuentas archivadas y las marcadas para quedar fuera del cálculo.
 - Al ocultar montos, las cifras también se ocultan en los avisos, las analíticas y las etiquetas accesibles de los gráficos.
 - Los recordatorios usan la fecha de consulta y distinguen un presupuesto al límite de uno excedido.
